@@ -13,7 +13,7 @@ Last updated: 2026-11-23
 | 1 Foundation | Done | 100% (Backend + Filament Admin + Auth) |
 | 2 Booking and offline sync | Done | 100% (Sync Engine, Idempotency, Outbox, Concurrency) |
 | 3 Admin, reports, notifications | Done | 100% (Summaries, FCM, Exports, Filament Widgets, Scheduled Jobs) |
-| 4 Hardening | Done | 100% (40 Automated Feature Tests, 229 assertions, FY Close Tooling) |
+| 4 Hardening | Done | 100% (41 Automated Feature Tests, 241 assertions, Health Probe, CI/CD) |
 | 5 Mobile Client | Done | 100% (Flutter Scaffold, Drift Encrypted DB, Full Booking Flow, Riverpod & Router) |
 
 ## Phase 0: Setup and design
@@ -27,7 +27,7 @@ Last updated: 2026-11-23
 | Check Hostinger limits (cron, PHP, extensions, DB creation, disk quota) | | Not started | See 09_DEPLOYMENT section 1 |
 | Generate designs in Google Stitch | | Not started | Prompts in 06_DESIGN_SPEC |
 | Client sign-off on designs (M0) | | Not started | |
-| Create repositories and CI | | In progress | Backend scaffolded |
+| Create repositories and CI | | Done | Git repo initialized, GitHub Actions CI workflow & deploy script |
 | Firebase projects (staging and production) | | Not started | |
 | Staging environment | | Not started | |
 

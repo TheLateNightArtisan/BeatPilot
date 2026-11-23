@@ -1,0 +1,77 @@
+name: BeatBook CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    name: Backend Tests (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: Admin@123
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.2', '8.3']
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: mbstring, pdo_mysql, intl, bcmath, fileinfo, zip
+          coverage: none
+
+      - name: Create Databases
+        run: |
+          mysql -h 127.0.0.1 -u root -pAdmin@123 -e "CREATE DATABASE IF NOT EXISTS beatbook_master;"
+          mysql -h 127.0.0.1 -u root -pAdmin@123 -e "CREATE DATABASE IF NOT EXISTS beatbook_fy_2026_27;"
+          mysql -h 127.0.0.1 -u root -pAdmin@123 -e "CREATE DATABASE IF NOT EXISTS beatbook_fy_2027_28;"
+
+      - name: Install Composer Dependencies
+        working-directory: backend
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Setup Environment
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run Master Migrations
+        working-directory: backend
+        run: php artisan migrate --path=database/migrations/master --force
+
+      - name: Register Financial Years
+        working-directory: backend
+        run: |
+          php artisan beatbook:fy:register 2026-27 fy_2026_27 beatbook_fy_2026_27 2026-04-01 2027-03-31 open
+          php artisan beatbook:fy:register 2027-28 fy_2027_28 beatbook_fy_2027_28 2027-04-01 2028-03-31 upcoming
+
+      - name: Run FY Migrations
+        working-directory: backend
+        run: |
+          php artisan beatbook:fy:migrate 2026-27
+          php artisan beatbook:fy:migrate 2027-28
+
+      - name: Seed Database
+        working-directory: backend
+        run: php artisan db:seed --force
+
+      - name: Execute Feature Test Suite
+        working-directory: backend
+        run: php artisan test
