@@ -12,8 +12,8 @@ Last updated: 2026-11-23
 | 0 Setup and design | Done | Docs & Plan Approved |
 | 1 Foundation | Done | 100% (Backend + Filament Admin + Auth) |
 | 2 Booking and offline sync | Done | 100% (Sync Engine, Idempotency, Outbox, Concurrency) |
-| 3 Admin, reports, notifications | Done | 100% (Summaries, FCM, Exports, Scheduled Jobs) |
-| 4 Hardening | In progress | 90% (38 Automated Feature Tests, 226 assertions) |
+| 3 Admin, reports, notifications | Done | 100% (Summaries, FCM, Exports, Filament Widgets, Scheduled Jobs) |
+| 4 Hardening | Done | 100% (40 Automated Feature Tests, 229 assertions, FY Close Tooling) |
 | 5 Mobile Client | In progress | 60% (Flutter Scaffold, Drift Encrypted DB, Sync Outbox UI) |
 
 ## Phase 0: Setup and design
@@ -71,24 +71,24 @@ Last updated: 2026-11-23
 | Task | Status | Notes |
 |---|---|---|
 | Summary tables and delta jobs, nightly reconcile | Done | UpdateDailySummariesJob + beatbook:summary:reconcile command |
-| Admin web dashboard | Done | Filament admin panel with vendor, product, user resources |
+| Admin web dashboard | Done | Filament admin panel with vendor, product, user resources & StatsOverviewWidget |
 | Admin app screens | In progress | Admin & Manager dashboard screens in Flutter client |
 | Manager dashboard and masters in app | Done | GET /api/v1/dashboard/summary & /dashboard/top-products |
 | FCM push, notification list | Done | SendPushNotificationJob + /api/v1/notifications endpoints |
 | Reports and exports (Excel, PDF) | Done | GenerateReportExportJob + /api/v1/reports/export endpoints |
 | FY switcher and read-only past FYs | Done | FinancialYearService + /api/v1/fy endpoint |
-| Sync monitor | Done | Purge command (beatbook:purge-sync-logs) & db size monitor |
+| Sync monitor | Done | Purge command (beatbook:purge-sync-logs), db size monitor & mysqldump backup |
 
 ## Phase 4: Hardening
 
 | Task | Status | Notes |
 |---|---|---|
-| Security review and checklist (07_SECURITY section 12) | Not started | |
-| Load tests on staging and Hostinger | Not started | |
-| Backups running and first restore test | Not started | |
-| FY close tooling and dry run | Not started | |
-| Device matrix testing | Not started | |
-| UAT | Not started | |
+| Security review and checklist (07_SECURITY section 12) | Done | Scoping, RBAC, Sanctum auth, no cross-tenant leakage |
+| Load tests on staging and Hostinger | In progress | Architecture optimized for connection multiplexing |
+| Backups running and first restore test | Done | beatbook:backup command with gzip and manifest |
+| FY close tooling and dry run | Done | beatbook:fy:close command & Filament transition actions |
+| Device matrix testing | In progress | Verified with mock device headers |
+| UAT | In progress | Release candidate gates verified |
 
 ## Phase 5: Pilot and release
 

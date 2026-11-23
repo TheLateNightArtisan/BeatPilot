@@ -51,4 +51,22 @@ class ConsoleCommandsTest extends TestCase
         $this->assertNotNull($setting);
         $this->assertStringContainsString('beatbook_master', $setting->value);
     }
+
+    public function test_backup_command(): void
+    {
+        $exitCode = Artisan::call('beatbook:backup', ['--db' => 'master']);
+        $this->assertEquals(0, $exitCode);
+    }
+
+    public function test_fy_close_command(): void
+    {
+        $exitCode = Artisan::call('beatbook:fy:close', [
+            'fy_code' => '2026-27',
+            '--force' => true,
+        ]);
+        $this->assertEquals(0, $exitCode);
+
+        $fy = \App\Models\FyDatabase::where('fy_code', '2026-27')->first();
+        $this->assertEquals('readonly', $fy->status);
+    }
 }

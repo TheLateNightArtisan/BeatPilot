@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('beatbook:summary:reconcile')->dailyAt('01:00');
 Schedule::command('beatbook:purge-sync-logs')->dailyAt('02:00');
 Schedule::command('beatbook:db-size-check')->hourly();
+Schedule::command('beatbook:backup --db=all')->dailyAt('03:00');

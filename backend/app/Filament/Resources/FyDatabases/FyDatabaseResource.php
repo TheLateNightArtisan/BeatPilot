@@ -8,10 +8,12 @@ use App\Filament\Resources\FyDatabases\Pages\ListFyDatabases;
 use App\Models\FyDatabase;
 use BackedEnum;
 use UnitEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Illuminate\Support\Facades\Artisan;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -108,6 +110,37 @@ class FyDatabaseResource extends Resource
                     ->dateTime(),
             ])
             ->recordActions([
+                Action::make('setGrace')
+                    ->label('Enter Grace')
+                    ->icon(Heroicon::OutlinedClock)
+                    ->color('warning')
+                    ->visible(fn (FyDatabase $record): bool => $record->status === 'open')
+                    ->form([
+                        DateTimePicker::make('writable_until')
+                            ->label('Grace Period Deadline')
+                            ->default(now()->addDays(30))
+                            ->required(),
+                    ])
+                    ->action(function (FyDatabase $record, array $data): void {
+                        $record->update([
+                            'status' => 'grace',
+                            'writable_until' => $data['writable_until'],
+                        ]);
+                    }),
+                Action::make('closeFy')
+                    ->label('Close FY')
+                    ->icon(Heroicon::OutlinedLockClosed)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Close Financial Year')
+                    ->modalDescription('This will run the final reconciliation, snapshot metrics, and permanently set this database to READONLY. Are you sure?')
+                    ->visible(fn (FyDatabase $record): bool => in_array($record->status, ['open', 'grace'], true))
+                    ->action(function (FyDatabase $record): void {
+                        Artisan::call('beatbook:fy:close', [
+                            'fy_code' => $record->fy_code,
+                            '--force' => true,
+                        ]);
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
