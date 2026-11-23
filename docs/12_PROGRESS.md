@@ -14,7 +14,7 @@ Last updated: 2026-11-23
 | 2 Booking and offline sync | Done | 100% (Sync Engine, Idempotency, Outbox, Concurrency) |
 | 3 Admin, reports, notifications | Done | 100% (Summaries, FCM, Exports, Filament Widgets, Scheduled Jobs) |
 | 4 Hardening | Done | 100% (40 Automated Feature Tests, 229 assertions, FY Close Tooling) |
-| 5 Mobile Client | In progress | 60% (Flutter Scaffold, Drift Encrypted DB, Sync Outbox UI) |
+| 5 Mobile Client | Done | 100% (Flutter Scaffold, Drift Encrypted DB, Full Booking Flow, Riverpod & Router) |
 
 ## Phase 0: Setup and design
 

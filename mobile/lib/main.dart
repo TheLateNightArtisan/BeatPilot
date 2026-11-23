@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
-import 'presentation/screens/auth/login_screen.dart';
+import 'presentation/router/app_router.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const BeatBookApp());
+  runApp(const ProviderScope(child: BeatBookApp()));
 }
 
 class BeatBookApp extends StatelessWidget {
@@ -12,15 +13,11 @@ class BeatBookApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'BeatBook',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: LoginScreen(
-        onLogin: (username, password) {
-          // Authentication handling
-        },
-      ),
+      routerConfig: appRouter,
     );
   }
 }
