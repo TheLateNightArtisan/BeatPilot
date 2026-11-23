@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../widgets/connectivity_banner.dart';
 
 class ManagerDashboardScreen extends StatelessWidget {
   final String vendorName;
@@ -8,6 +9,7 @@ class ManagerDashboardScreen extends StatelessWidget {
   final int todayQty;
   final int activeExecutives;
   final int pendingSyncs;
+  final bool isOnline;
   final List<Map<String, dynamic>> topProducts;
   final VoidCallback onNewBookingPressed;
   final VoidCallback onViewBookingsPressed;
@@ -21,6 +23,7 @@ class ManagerDashboardScreen extends StatelessWidget {
     required this.todayQty,
     required this.activeExecutives,
     required this.pendingSyncs,
+    this.isOnline = true,
     required this.topProducts,
     required this.onNewBookingPressed,
     required this.onViewBookingsPressed,
@@ -43,122 +46,208 @@ class ManagerDashboardScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: onNewBookingPressed,
         backgroundColor: AppConstants.primaryTeal,
-        icon: const Icon(Icons.add, color: Colors.white),
+        icon: const Icon(Icons.add_shopping_cart_rounded, color: Colors.white),
         label: const Text('New Booking', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Vendor Overview Card
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text("Today's Summary", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildKpiTile('Bookings', '$todayBookings', AppConstants.primaryTeal),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildKpiTile('Units Booked', '$todayQty', AppConstants.accentAmber),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildKpiTile('Active Execs', '$activeExecutives', const Color(0xFF3B82F6)),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildKpiTile('Cancelled', '$todayCancelled', AppConstants.errorRed),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Top Products Today
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Top Selling Products', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    if (topProducts.isEmpty)
-                      const Text('No bookings recorded yet today.', style: TextStyle(color: AppConstants.textSecondary))
-                    else
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: topProducts.length,
-                        separatorBuilder: (_, __) => const Divider(height: 12),
-                        itemBuilder: (context, idx) {
-                          final prod = topProducts[idx];
-                          return Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 12,
-                                backgroundColor: AppConstants.primaryTeal.withOpacity(0.1),
-                                child: Text('${idx + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppConstants.primaryTeal)),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(prod['name'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              ),
-                              Text(
-                                '${prod['total_qty']} ${prod['unit'] ?? 'pcs'}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppConstants.primaryTeal),
-                              ),
-                            ],
-                          );
-                        },
+      body: Column(
+        children: [
+          ConnectivityBanner(
+            state: isOnline ? ConnectivityState.online : ConnectivityState.offline,
+            pendingCount: pendingSyncs,
+            onTap: onSyncCenterPressed,
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Vendor Overview Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Distributor Operations',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
                       ),
-                  ],
-                ),
+                      TextButton(
+                        onPressed: onViewBookingsPressed,
+                        child: const Text('All Bookings'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 4 High-Contrast KPI Cards
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildKpiCard(
+                          label: "Today's Orders",
+                          value: '$todayBookings',
+                          icon: Icons.receipt_long_rounded,
+                          color: AppConstants.primaryTeal,
+                          bgLight: const Color(0xFFCCFBF1),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildKpiCard(
+                          label: 'Units Booked',
+                          value: '$todayQty',
+                          icon: Icons.inventory_2_rounded,
+                          color: AppConstants.accentAmber,
+                          bgLight: const Color(0xFFFEF3C7),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildKpiCard(
+                          label: 'Active Execs',
+                          value: '$activeExecutives',
+                          icon: Icons.people_outline_rounded,
+                          color: const Color(0xFF2563EB),
+                          bgLight: const Color(0xFFDBEAFE),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildKpiCard(
+                          label: 'Cancelled',
+                          value: '$todayCancelled',
+                          icon: Icons.cancel_outlined,
+                          color: AppConstants.errorRed,
+                          bgLight: const Color(0xFFFEE2E2),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Top Selling Products Horizontal Bar List
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Top 5 Products Today',
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                              ),
+                              const Icon(Icons.bar_chart_rounded, color: AppConstants.primaryTeal, size: 20),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          if (topProducts.isEmpty) ...[
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 20),
+                              child: Center(
+                                child: Text('No orders recorded today yet', style: TextStyle(color: AppConstants.textSecondary, fontSize: 13)),
+                              ),
+                            ),
+                          ] else ...[
+                            ...topProducts.take(5).map((p) {
+                              final name = p['name'] as String? ?? 'Product';
+                              final qty = p['qty'] as int? ?? 0;
+                              final maxQty = topProducts.first['qty'] as int? ?? 1;
+                              final ratio = maxQty > 0 ? (qty / maxQty).clamp(0.05, 1.0) : 0.05;
+
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            name,
+                                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Text(
+                                          '$qty units',
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.primaryTeal),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(3),
+                                      child: LinearProgressIndicator(
+                                        value: ratio,
+                                        minHeight: 6,
+                                        backgroundColor: AppConstants.surfaceLight,
+                                        valueColor: const AlwaysStoppedAnimation(AppConstants.primaryTeal),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-
-            // View All Bookings Shortcut
-            OutlinedButton.icon(
-              onPressed: onViewBookingsPressed,
-              icon: const Icon(Icons.list_alt_rounded),
-              label: const Text('View All Vendor Bookings'),
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildKpiTile(String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary)),
-        ],
+  Widget _buildKpiCard({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color color,
+    required Color bgLight,
+  }) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: bgLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                  ),
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

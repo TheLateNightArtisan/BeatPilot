@@ -1,15 +1,15 @@
 class BookingItemDraft {
   final String productId;
   final String productName;
-  final String? unit;
+  final String unit;
   int quantity;
 
   BookingItemDraft({
     required this.productId,
     required this.productName,
-    this.unit,
+    String? unit,
     required this.quantity,
-  });
+  }) : unit = unit ?? 'unit';
 
   Map<String, dynamic> toJson() => {
     'product_id': productId,
@@ -27,7 +27,18 @@ class BookingDraft {
   String? partyId;
   String? partyName;
   String? remarks;
-  final Map<String, BookingItemDraft> items = {};
+  final Map<String, BookingItemDraft> items;
+
+  BookingDraft({
+    this.beatId,
+    this.beatName,
+    this.areaId,
+    this.areaName,
+    this.partyId,
+    this.partyName,
+    this.remarks,
+    Map<String, BookingItemDraft>? items,
+  }) : items = items != null ? Map.from(items) : {};
 
   bool get isValid =>
       beatId != null &&
@@ -67,7 +78,7 @@ class BookingDraft {
         items[productId] = BookingItemDraft(
           productId: productId,
           productName: productName,
-          unit: unit,
+          unit: unit ?? 'unit',
           quantity: quantity,
         );
       }

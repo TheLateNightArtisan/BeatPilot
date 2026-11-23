@@ -37,9 +37,19 @@ class PartyResource extends Resource
     protected static ?string $model = Party::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Catalog';
     protected static ?string $modelLabel = 'Shop / Party';
     protected static ?string $pluralModelLabel = 'Shops & Parties';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::where('is_active', true)->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'primary';
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -87,19 +97,23 @@ class PartyResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Shop Name')
+                    ->label('Shop / Retailer')
+                    ->weight('bold')
                     ->searchable()
-                    ->sortable(),
-                TextColumn::make('owner_name')
-                    ->label('Owner')
-                    ->searchable(),
+                    ->sortable()
+                    ->description(fn (Party $record) => $record->owner_name ? "Contact: {$record->owner_name}" : null),
                 TextColumn::make('phone')
+                    ->icon('heroicon-m-phone')
                     ->searchable(),
                 TextColumn::make('beat.name')
                     ->label('Beat')
+                    ->badge()
+                    ->color('gray')
                     ->sortable(),
                 TextColumn::make('area.name')
                     ->label('Area')
+                    ->badge()
+                    ->color('info')
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')

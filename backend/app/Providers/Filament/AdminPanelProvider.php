@@ -6,12 +6,13 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -28,8 +29,28 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(\App\Filament\Pages\Auth\Login::class)
+            ->brandName('BeatBook')
+            ->font('Inter')
             ->colors([
-                'primary' => Color::Teal,
+                'primary' => Color::hex('#0F766E'),   // Deep Teal
+                'secondary' => Color::hex('#F59E0B'), // Coral Amber
+                'gray' => Color::Slate,
+                'success' => Color::hex('#16A34A'),
+                'warning' => Color::hex('#D97706'),
+                'danger' => Color::hex('#DC2626'),
+                'info' => Color::hex('#0284C7'),
+            ])
+            ->sidebarCollapsibleOnDesktop()
+            ->navigationGroups([
+                NavigationGroup::make('Master Catalog')
+                    ->icon(Heroicon::OutlinedBuildingStorefront)
+                    ->collapsible(),
+                NavigationGroup::make('Organization & Team')
+                    ->icon(Heroicon::OutlinedUsers)
+                    ->collapsible(),
+                NavigationGroup::make('System & Financial Year')
+                    ->icon(Heroicon::OutlinedCircleStack)
+                    ->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -39,6 +60,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 \App\Filament\Widgets\StatsOverviewWidget::class,
+                \App\Filament\Widgets\RecentBookingsWidget::class,
                 AccountWidget::class,
             ])
             ->middleware([

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../widgets/connectivity_banner.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   final int totalBookings;
   final int totalQty;
   final int activeVendors;
   final String activeFy;
+  final int pendingSyncs;
+  final bool isOnline;
   final VoidCallback onSyncCenterPressed;
 
   const AdminDashboardScreen({
@@ -14,6 +17,8 @@ class AdminDashboardScreen extends StatelessWidget {
     required this.totalQty,
     required this.activeVendors,
     required this.activeFy,
+    this.pendingSyncs = 0,
+    this.isOnline = true,
     required this.onSyncCenterPressed,
   });
 
@@ -21,95 +26,185 @@ class AdminDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('BeatBook Client Admin'),
+        title: const Text('BeatBook Head Office'),
         actions: [
           IconButton(
             icon: const Icon(Icons.sync_rounded),
             onPressed: onSyncCenterPressed,
+            tooltip: 'Sync Monitor',
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Head Office Overview
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Platform Activity Today', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMetricTile('Total Orders', '$totalBookings', AppConstants.primaryTeal),
+      body: Column(
+        children: [
+          ConnectivityBanner(
+            state: isOnline ? ConnectivityState.online : ConnectivityState.offline,
+            pendingCount: pendingSyncs,
+            onTap: onSyncCenterPressed,
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Client Head Office Overview
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Enterprise Overview',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFCCFBF1),
+                          borderRadius: BorderRadius.circular(AppConstants.chipRadius),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildMetricTile('Total Units', '$totalQty', AppConstants.accentAmber),
+                        child: Text(
+                          'FY $activeFy',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.primaryTealDark),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMetricTile('Active Vendors', '$activeVendors', const Color(0xFF3B82F6)),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildMetricTile('Financial Year', activeFy, AppConstants.successGreen),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
 
-            // Super Admin Notice Card
-            Card(
-              color: AppConstants.primaryTeal.withOpacity(0.04),
-              child: const Padding(
-                padding: EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline, color: AppConstants.primaryTeal),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Full vendor management, products lock tooling, and database close controls are available in the Web Admin Panel.',
-                        style: TextStyle(fontSize: 13, color: AppConstants.textPrimary),
+                  // KPI Metric Grid
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'Platform Orders',
+                          value: '$totalBookings',
+                          icon: Icons.receipt_long_rounded,
+                          color: AppConstants.primaryTeal,
+                          bgLight: const Color(0xFFCCFBF1),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'Total Units',
+                          value: '$totalQty',
+                          icon: Icons.inventory_2_rounded,
+                          color: AppConstants.accentAmber,
+                          bgLight: const Color(0xFFFEF3C7),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'Active Vendors',
+                          value: '$activeVendors',
+                          icon: Icons.business_rounded,
+                          color: const Color(0xFF2563EB),
+                          bgLight: const Color(0xFFDBEAFE),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'Sync Outbox',
+                          value: '$pendingSyncs',
+                          icon: Icons.cloud_sync_rounded,
+                          color: AppConstants.successGreen,
+                          bgLight: const Color(0xFFDCFCE7),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Web Admin Guidance Card
+                  Card(
+                    color: const Color(0xFFF8FAFC),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppConstants.primaryTeal.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.laptop_chromebook_rounded, color: AppConstants.primaryTeal, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Web Admin Panel Available',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'For complete distributor onboarding, financial year close wizards, user roles, and Excel/PDF reporting, access the web panel at http://localhost:8000/admin.',
+                                  style: TextStyle(fontSize: 12, color: AppConstants.textSecondary, height: 1.3),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildMetricTile(String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary)),
-        ],
+  Widget _buildMetricTile({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color color,
+    required Color bgLight,
+  }) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: bgLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                  ),
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

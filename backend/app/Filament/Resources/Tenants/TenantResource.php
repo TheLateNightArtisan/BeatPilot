@@ -20,7 +20,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -32,9 +31,19 @@ class TenantResource extends Resource
     protected static ?string $model = Tenant::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
-    protected static string|UnitEnum|null $navigationGroup = 'Organization';
+    protected static string|UnitEnum|null $navigationGroup = 'Organization & Team';
     protected static ?string $modelLabel = 'Vendor';
     protected static ?string $pluralModelLabel = 'Vendors';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::where('status', 'active')->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'success';
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -44,7 +53,8 @@ class TenantResource extends Resource
                     ->label('Vendor Code')
                     ->required()
                     ->unique(ignoreRecord: true)
-                    ->maxLength(20),
+                    ->maxLength(20)
+                    ->helperText('Unique 3-6 letter identifier (e.g. ACME, HUL).'),
                 TextInput::make('name')
                     ->label('Company / Vendor Name')
                     ->required()
@@ -61,6 +71,7 @@ class TenantResource extends Resource
                 Select::make('status')
                     ->options([
                         'active' => 'Active',
+                        'suspended' => 'Suspended',
                         'inactive' => 'Inactive',
                     ])
                     ->default('active')
@@ -77,26 +88,32 @@ class TenantResource extends Resource
             ->columns([
                 TextColumn::make('code')
                     ->label('Code')
+                    ->badge()
+                    ->color('info')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
                     ->label('Vendor Name')
+                    ->weight('bold')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('contact_name')
                     ->label('Contact')
                     ->searchable(),
                 TextColumn::make('phone')
+                    ->icon('heroicon-m-phone')
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'active' => 'success',
+                        'suspended' => 'warning',
                         'inactive' => 'danger',
                         default => 'gray',
-                    }),
+                    })
+                    ->formatStateUsing(fn (string $state): string => ucfirst($state)),
                 TextColumn::make('created_at')
-                    ->dateTime()
+                    ->dateTime('M d, Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

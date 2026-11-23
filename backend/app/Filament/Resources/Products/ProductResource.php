@@ -35,7 +35,17 @@ class ProductResource extends Resource
     protected static ?string $model = Product::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Catalog';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::where('is_active', true)->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'primary';
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -51,7 +61,7 @@ class ProductResource extends Resource
                     ->required()
                     ->maxLength(150)
                     ->disabled(fn (?Product $record) => (bool) $record?->has_bookings)
-                    ->helperText(fn (?Product $record) => $record?->has_bookings ? 'Locked: product has recorded bookings and cannot be renamed.' : null),
+                    ->helperText(fn (?Product $record) => $record?->has_bookings ? '🔒 Permanently locked: this product has recorded bookings in the financial year database and cannot be renamed.' : 'Standard commercial product name.'),
                 TextInput::make('unit')
                     ->placeholder('e.g. box, case, tin, pack')
                     ->maxLength(20),
@@ -59,7 +69,7 @@ class ProductResource extends Resource
                     ->numeric()
                     ->default(0),
                 Toggle::make('is_active')
-                    ->label('Active for Bookings')
+                    ->label('Active for Field Bookings')
                     ->default(true),
                 Toggle::make('has_bookings')
                     ->label('Has Existing Bookings (Locked)')
@@ -76,24 +86,36 @@ class ProductResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Product')
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Product $record) => $record->has_bookings ? '🔒 Locked' : null),
+                    ->weight('bold')
+                    ->description(fn (Product $record) => $record->has_bookings ? '🔒 Locked (has bookings)' : null),
                 TextColumn::make('unit')
+                    ->label('Packaging Unit')
+                    ->badge()
+                    ->color('gray')
                     ->searchable(),
                 TextColumn::make('sort_order')
+                    ->label('Order')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->alignCenter(),
+                IconColumn::make('has_bookings')
+                    ->label('Lock Status')
+                    ->boolean()
+                    ->trueIcon('heroicon-s-lock-closed')
+                    ->falseIcon('heroicon-o-lock-open')
+                    ->trueColor('warning')
+                    ->falseColor('gray'),
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean(),
-                IconColumn::make('has_bookings')
-                    ->label('Booked')
-                    ->boolean(),
                 TextColumn::make('first_booked_at')
                     ->label('First Booked')
-                    ->dateTime()
-                    ->sortable(),
+                    ->dateTime('M d, Y H:i')
+                    ->sortable()
+                    ->placeholder('Never'),
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../widgets/connectivity_banner.dart';
+import '../../widgets/status_badge.dart';
 
 class SyncCenterScreen extends StatelessWidget {
   final int pendingCount;
@@ -7,7 +9,10 @@ class SyncCenterScreen extends StatelessWidget {
   final int conflictCount;
   final int failedCount;
   final bool isSyncing;
+  final bool isOnline;
+  final String? lastSyncTime;
   final VoidCallback onSyncNow;
+  final Function(String opId)? onRetryOp;
   final List<Map<String, dynamic>> operations;
 
   const SyncCenterScreen({
@@ -17,7 +22,10 @@ class SyncCenterScreen extends StatelessWidget {
     required this.conflictCount,
     required this.failedCount,
     required this.isSyncing,
+    this.isOnline = true,
+    this.lastSyncTime = 'Just now',
     required this.onSyncNow,
+    this.onRetryOp,
     required this.operations,
   });
 
@@ -29,22 +37,43 @@ class SyncCenterScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          // Metrics Header
+          // Ambient Connectivity Banner
+          ConnectivityBanner(
+            state: isSyncing
+                ? ConnectivityState.syncing
+                : (!isOnline ? ConnectivityState.offline : ConnectivityState.online),
+            pendingCount: pendingCount,
+          ),
+
+          // Sync Status & Metrics Header Card
           Container(
             padding: const EdgeInsets.all(16),
             color: Colors.white,
             child: Column(
               children: [
+                // 4 Status Counters
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildStatusChip('Pending', pendingCount, AppConstants.statusPending),
-                    _buildStatusChip('Synced', syncedCount, AppConstants.statusSynced),
-                    _buildStatusChip('Conflict', conflictCount, AppConstants.statusConflict),
-                    _buildStatusChip('Failed', failedCount, AppConstants.statusFailed),
+                    Expanded(
+                      child: _buildMetricPill('Pending', pendingCount, AppConstants.accentAmber, const Color(0xFFFEF3C7)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricPill('Synced', syncedCount, AppConstants.successGreen, const Color(0xFFDCFCE7)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricPill('Conflict', conflictCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricPill('Failed', failedCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
+
+                // Sync CTA Button
                 ElevatedButton.icon(
                   onPressed: isSyncing ? null : onSyncNow,
                   icon: isSyncing
@@ -54,20 +83,61 @@ class SyncCenterScreen extends StatelessWidget {
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
                       : const Icon(Icons.sync_rounded),
-                  label: Text(isSyncing ? 'Syncing...' : 'Sync Now'),
+                  label: Text(
+                    isSyncing ? 'Synchronizing Operations...' : 'Sync Outbox Now',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppConstants.primaryTeal,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
+                    ),
+                  ),
                 ),
+
+                if (lastSyncTime != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Last synchronized: $lastSyncTime',
+                    style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                  ),
+                ],
               ],
             ),
           ),
           const Divider(height: 1),
 
-          // Outbox Items List
+          // Outbox Operations Queue
           Expanded(
             child: operations.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Outbox is empty. All operations synced.',
-                      style: TextStyle(color: AppConstants.textSecondary),
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFDCFCE7),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.cloud_done_rounded, size: 48, color: AppConstants.successGreen),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'All operations synchronized',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Your offline outbox is empty. All field bookings and edits are saved on the central server.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : ListView.separated(
@@ -76,28 +146,85 @@ class SyncCenterScreen extends StatelessWidget {
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final op = operations[index];
-                      final status = op['status'] ?? 'pending';
-                      final type = op['type'] ?? 'booking.create';
-                      final bookingId = op['booking_id'] ?? '';
+                      final opId = op['id'] as String? ?? '';
+                      final status = op['status'] as String? ?? 'pending';
+                      final type = op['type'] as String? ?? 'booking.create';
+                      final bookingId = op['booking_id'] as String? ?? '';
+                      final errorMessage = op['error_message'] as String?;
 
                       return Card(
-                        child: ListTile(
-                          leading: _buildOpIcon(status),
-                          title: Text(
-                            type,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                          ),
-                          subtitle: Text(
-                            'Booking: ${bookingId.length > 8 ? bookingId.substring(0, 8) : bookingId}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          trailing: Chip(
-                            label: Text(
-                              status.toUpperCase(),
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                            backgroundColor: _getStatusColor(status),
-                            padding: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: AppConstants.primaryTeal.withOpacity(0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      type.contains('cancel') ? Icons.cancel_outlined : Icons.receipt_long_rounded,
+                                      size: 20,
+                                      color: AppConstants.primaryTeal,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          type.toUpperCase(),
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppConstants.textPrimary),
+                                        ),
+                                        Text(
+                                          'Booking ID: ${bookingId.length > 8 ? bookingId.substring(0, 8) : bookingId}',
+                                          style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  StatusBadge(status: status, compact: true),
+                                ],
+                              ),
+                              if (errorMessage != null && errorMessage.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEE2E2),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.info_outline_rounded, size: 14, color: AppConstants.errorRed),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          errorMessage,
+                                          style: const TextStyle(fontSize: 12, color: AppConstants.errorRed),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              if (status == 'failed' && onRetryOp != null) ...[
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => onRetryOp!(opId),
+                                    icon: const Icon(Icons.replay_rounded, size: 16),
+                                    label: const Text('Retry Operation'),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       );
@@ -109,36 +236,34 @@ class SyncCenterScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusChip(String label, int count, Color color) {
-    return Column(
-      children: [
-        Text(
-          '$count',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color),
-        ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
-        ),
-      ],
+  Widget _buildMetricPill(String label, int count, Color color, Color bgColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
-  }
-
-  Widget _buildOpIcon(String status) {
-    return switch (status) {
-      'synced' => const Icon(Icons.check_circle_rounded, color: AppConstants.statusSynced),
-      'conflict' => const Icon(Icons.warning_amber_rounded, color: AppConstants.statusConflict),
-      'failed' => const Icon(Icons.error_outline_rounded, color: AppConstants.statusFailed),
-      _ => const Icon(Icons.schedule_rounded, color: AppConstants.statusPending),
-    };
-  }
-
-  Color _getStatusColor(String status) {
-    return switch (status) {
-      'synced' => AppConstants.statusSynced,
-      'conflict' => AppConstants.statusConflict,
-      'failed' => AppConstants.statusFailed,
-      _ => AppConstants.statusPending,
-    };
   }
 }

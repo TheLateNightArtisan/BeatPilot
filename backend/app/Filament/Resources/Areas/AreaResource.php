@@ -35,7 +35,14 @@ class AreaResource extends Resource
     protected static ?string $model = Area::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Catalog';
+    protected static ?string $modelLabel = 'Beat Area';
+    protected static ?string $pluralModelLabel = 'Beat Areas';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::where('is_active', true)->count();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -48,14 +55,17 @@ class AreaResource extends Resource
                     ->reactive()
                     ->required(),
                 Select::make('beat_id')
-                    ->label('Parent Beat')
+                    ->label('Beat Route')
                     ->options(fn (callable $get) => Beat::when($get('tenant_id'), fn ($q, $tid) => $q->where('tenant_id', $tid))->pluck('name', 'id'))
                     ->searchable()
                     ->required(),
                 TextInput::make('name')
-                    ->label('Area / Locality Name')
+                    ->label('Area / Sector Name')
                     ->required()
                     ->maxLength(150),
+                TextInput::make('code')
+                    ->label('Area Code')
+                    ->maxLength(50),
                 Toggle::make('is_active')
                     ->label('Active')
                     ->default(true),
@@ -68,21 +78,27 @@ class AreaResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label('Area Name')
+                    ->weight('bold')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('code')
+                    ->label('Code')
+                    ->badge()
+                    ->color('info')
+                    ->searchable(),
                 TextColumn::make('beat.name')
-                    ->label('Beat')
+                    ->label('Beat Route')
+                    ->badge()
+                    ->color('gray')
                     ->sortable(),
-                TextColumn::make('parties_count')
-                    ->counts('parties')
-                    ->label('Parties'),
+                TextColumn::make('tenant.name')
+                    ->label('Vendor')
+                    ->badge()
+                    ->color('gray')
+                    ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean(),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('beat_id')

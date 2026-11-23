@@ -35,7 +35,17 @@ class UserResource extends Resource
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
-    protected static string|UnitEnum|null $navigationGroup = 'Organization';
+    protected static string|UnitEnum|null $navigationGroup = 'Organization & Team';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::where('is_active', true)->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'info';
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -45,7 +55,7 @@ class UserResource extends Resource
                     ->label('Vendor (Tenant)')
                     ->options(Tenant::pluck('name', 'id'))
                     ->searchable()
-                    ->placeholder('None (Global Admin)'),
+                    ->placeholder('None (Global Head Office)'),
                 Select::make('role')
                     ->options([
                         'super_admin' => 'Super Admin',
@@ -55,6 +65,7 @@ class UserResource extends Resource
                     ])
                     ->required(),
                 TextInput::make('name')
+                    ->label('Full Name')
                     ->required()
                     ->maxLength(120),
                 TextInput::make('username')
@@ -71,10 +82,10 @@ class UserResource extends Resource
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->maxLength(255),
                 Toggle::make('must_change_password')
-                    ->label('Must Change Password on First Login')
+                    ->label('Force Password Change on First Login')
                     ->default(false),
                 Toggle::make('is_active')
-                    ->label('Active')
+                    ->label('Account Active')
                     ->default(true),
             ]);
     }
@@ -84,12 +95,13 @@ class UserResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('User Name')
+                    ->weight('bold')
                     ->searchable()
-                    ->sortable(),
-                TextColumn::make('username')
-                    ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (User $record) => "@{$record->username}"),
                 TextColumn::make('role')
+                    ->label('Role')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'super_admin' => 'danger',
@@ -97,18 +109,30 @@ class UserResource extends Resource
                         'manager' => 'primary',
                         'executive' => 'info',
                         default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'super_admin' => 'Super Admin',
+                        'admin' => 'Head Office Admin',
+                        'manager' => 'Booking Manager',
+                        'executive' => 'Booking Executive',
+                        default => ucfirst($state),
                     }),
                 TextColumn::make('tenant.name')
                     ->label('Vendor')
-                    ->placeholder('All (Admin)')
+                    ->placeholder('Global Admin')
+                    ->badge()
+                    ->color('gray')
                     ->sortable(),
                 TextColumn::make('phone')
+                    ->icon('heroicon-m-phone')
                     ->searchable(),
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean(),
                 TextColumn::make('last_login_at')
-                    ->dateTime()
+                    ->label('Last Seen')
+                    ->dateTime('M d, H:i')
+                    ->placeholder('Never')
                     ->sortable(),
             ])
             ->filters([

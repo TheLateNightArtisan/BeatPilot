@@ -16,15 +16,33 @@ class StatsOverviewWidget extends BaseWidget
     protected function getStats(): array
     {
         $tz = config('app.business_timezone', 'Asia/Kolkata');
-        $today = Carbon::now($tz)->toDateString();
+        $now = Carbon::now($tz);
+        $today = $now->toDateString();
 
-        $todayBookings = (int) DB::connection('master')->table('summary_beat_daily')
-            ->where('summary_date', $today)
-            ->sum('bookings');
+        // 7-day trend sparklines calculation from active FY database
+        $bookingsSparkline = [];
+        $qtySparkline = [];
 
-        $todayQty = (int) DB::connection('master')->table('summary_beat_daily')
-            ->where('summary_date', $today)
-            ->sum('qty');
+        try {
+            for ($i = 6; $i >= 0; $i--) {
+                $dateStr = $now->copy()->subDays($i)->toDateString();
+                $dayBookings = (int) DB::connection('fy')->table('bookings')
+                    ->where('booking_date', $dateStr)
+                    ->count();
+                $dayQty = (int) DB::connection('fy')->table('bookings')
+                    ->where('booking_date', $dateStr)
+                    ->sum('total_qty');
+
+                $bookingsSparkline[] = $dayBookings;
+                $qtySparkline[] = $dayQty;
+            }
+        } catch (\Throwable $e) {
+            $bookingsSparkline = [0, 0, 0, 0, 0, 0, 0];
+            $qtySparkline = [0, 0, 0, 0, 0, 0, 0];
+        }
+
+        $todayBookings = end($bookingsSparkline) ?: 0;
+        $todayQty = end($qtySparkline) ?: 0;
 
         $activeVendors = Tenant::where('status', 'active')->count();
 
@@ -34,20 +52,25 @@ class StatsOverviewWidget extends BaseWidget
 
         return [
             Stat::make("Today's Bookings", number_format($todayBookings))
-                ->description('All active vendors combined')
+                ->description('Field orders booked today')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->chart($bookingsSparkline)
                 ->color('success'),
 
             Stat::make("Today's Booked Qty", number_format($todayQty))
-                ->description('Total item units booked')
+                ->description('Total product units across beats')
+                ->descriptionIcon('heroicon-m-shopping-bag')
+                ->chart($qtySparkline)
                 ->color('primary'),
 
             Stat::make('Active Vendors', (string) $activeVendors)
-                ->description('FMCG distributors on platform')
+                ->description('Licensed FMCG distributors')
+                ->descriptionIcon('heroicon-m-building-office-2')
                 ->color('info'),
 
-            Stat::make('Current Financial Year', $fyText)
-                ->description("Database: {$fyDb}")
+            Stat::make('Active Financial Year', $fyText)
+                ->description("Operational DB: {$fyDb}")
+                ->descriptionIcon('heroicon-m-circle-stack')
                 ->color('warning'),
         ];
     }

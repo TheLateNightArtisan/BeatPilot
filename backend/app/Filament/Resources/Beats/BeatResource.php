@@ -34,9 +34,14 @@ class BeatResource extends Resource
     protected static ?string $model = Beat::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Catalog';
     protected static ?string $modelLabel = 'Sales Beat';
     protected static ?string $pluralModelLabel = 'Sales Beats';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::where('is_active', true)->count();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -66,19 +71,24 @@ class BeatResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label('Beat Name')
+                    ->weight('bold')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('code')
                     ->label('Code')
+                    ->badge()
+                    ->color('info')
                     ->searchable(),
-                TextColumn::make('areas_count')
-                    ->counts('areas')
-                    ->label('Areas'),
+                TextColumn::make('tenant.name')
+                    ->label('Vendor')
+                    ->badge()
+                    ->color('gray')
+                    ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean(),
-                TextColumn::make('updated_at')
-                    ->dateTime()
+                TextColumn::make('created_at')
+                    ->dateTime('M d, Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
