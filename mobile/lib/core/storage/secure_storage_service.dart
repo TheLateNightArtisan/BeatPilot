@@ -1,0 +1,60 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:uuid/uuid.dart';
+import '../constants/app_constants.dart';
+
+class SecureStorageService {
+  final FlutterSecureStorage _storage;
+
+  SecureStorageService([FlutterSecureStorage? storage])
+      : _storage = storage ?? const FlutterSecureStorage();
+
+  Future<void> saveToken(String token) async {
+    await _storage.write(key: AppConstants.keyAuthToken, value: token);
+  }
+
+  Future<String?> getToken() async {
+    return await _storage.read(key: AppConstants.keyAuthToken);
+  }
+
+  Future<void> clearToken() async {
+    await _storage.delete(key: AppConstants.keyAuthToken);
+  }
+
+  Future<String> getOrCreateDeviceUid() async {
+    String? uid = await _storage.read(key: AppConstants.keyDeviceUid);
+    if (uid == null || uid.isEmpty) {
+      uid = 'DEV-${const Uuid().v4().substring(0, 8).toUpperCase()}';
+      await _storage.write(key: AppConstants.keyDeviceUid, value: uid);
+    }
+    return uid;
+  }
+
+  Future<String?> getDeviceUid() async {
+    return await _storage.read(key: AppConstants.keyDeviceUid);
+  }
+
+  Future<void> saveUserSession({
+    required String token,
+    required String role,
+    required String userId,
+    required String tenantId,
+  }) async {
+    await _storage.write(key: AppConstants.keyAuthToken, value: token);
+    await _storage.write(key: AppConstants.keyUserRole, value: role);
+    await _storage.write(key: AppConstants.keyUserId, value: userId);
+    await _storage.write(key: AppConstants.keyTenantId, value: tenantId);
+  }
+
+  Future<Map<String, String?>> getUserSession() async {
+    return {
+      'token': await _storage.read(key: AppConstants.keyAuthToken),
+      'role': await _storage.read(key: AppConstants.keyUserRole),
+      'userId': await _storage.read(key: AppConstants.keyUserId),
+      'tenantId': await _storage.read(key: AppConstants.keyTenantId),
+    };
+  }
+
+  Future<void> clearAll() async {
+    await _storage.deleteAll();
+  }
+}

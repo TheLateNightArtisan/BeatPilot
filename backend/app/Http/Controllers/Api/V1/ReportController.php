@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\GenerateReportExportJob;
+use App\Services\FinancialYearService;
+use App\Support\BinaryUuid;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class ReportController extends Controller
+{
+    public function __construct(
+        protected FinancialYearService $fyService
+    ) {}
+
+    /**
+     * GET /api/v1/reports/bookings
+     */
+    public function bookings(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user->isExecutive()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Executives do not have access to reports.',
+            ], 403);
+        }
+
+        $tenantId = $user->isSuperAdmin() || $user->isAdmin()
+            ? $request->input('tenant_id')
+            : $user->tenant_id;
+
+        $fromDate = $request->input('from_date', Carbon::now()->subDays(30)->toDateString());
+        $toDate = $request->input('to_date', Carbon::now()->toDateString());
+
+        // Resolve FY database
+        $fy = $this->fyService->resolveForDate($fromDate);
+        $this->fyService->switchToDatabase($fy->db_name);
+
+        $query = DB::connection('fy')->table('bookings')
+            ->whereBetween('booking_date', [$fromDate, $toDate])
+            ->orderByDesc('booking_date')
+            ->orderByDesc('booking_no');
+
+        if ($tenantId) {
+            $query->where('tenant_id', BinaryUuid::uuidToBinary($tenantId));
+        }
+        if ($beatId = $request->input('beat_id')) {
+            $query->where('beat_id', BinaryUuid::uuidToBinary($beatId));
+        }
+        if ($areaId = $request->input('area_id')) {
+            $query->where('area_id', BinaryUuid::uuidToBinary($areaId));
+        }
+        if ($partyId = $request->input('party_id')) {
+            $query->where('party_id', BinaryUuid::uuidToBinary($partyId));
+        }
+        if ($executiveId = $request->input('executive_id')) {
+            $query->where('executive_id', BinaryUuid::uuidToBinary($executiveId));
+        }
+        if ($status = $request->input('status')) {
+            $query->where('status', $status);
+        }
+
+        $perPage = min((int) $request->input('per_page', 25), 100);
+        $paginator = $query->paginate($perPage);
+
+        $items = collect($paginator->items())->map(fn ($row) => [
+            'id' => BinaryUuid::binaryToUuid($row->id),
+            'booking_no' => sprintf('BB-%s-%06d', str_replace('-', '', substr($fy->fy_code, 2)), $row->booking_no),
+            'booking_date' => $row->booking_date,
+            'status' => $row->status,
+            'beat_name' => $row->beat_name,
+            'area_name' => $row->area_name,
+            'party_name' => $row->party_name,
+            'item_count' => (int) $row->item_count,
+            'total_qty' => (int) $row->total_qty,
+            'remarks' => $row->remarks,
+            'created_at' => $row->created_at,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $items,
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/v1/reports/export
+     */
+    public function export(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user->isExecutive()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Executives cannot export reports.',
+            ], 403);
+        }
+
+        $format = strtolower($request->input('format', 'csv'));
+        if (!in_array($format, ['csv', 'excel', 'pdf'])) {
+            $format = 'csv';
+        }
+
+        $exportId = (string) Str::uuid();
+        $tenantId = $user->isSuperAdmin() || $user->isAdmin()
+            ? $request->input('tenant_id')
+            : $user->tenant_id;
+
+        $filters = [
+            'tenant_id' => $tenantId,
+            'from_date' => $request->input('from_date', Carbon::now()->subDays(30)->toDateString()),
+            'to_date' => $request->input('to_date', Carbon::now()->toDateString()),
+            'beat_id' => $request->input('beat_id'),
+            'area_id' => $request->input('area_id'),
+            'executive_id' => $request->input('executive_id'),
+            'status' => $request->input('status'),
+            'format' => $format,
+        ];
+
+        // Store initial pending state in cache
+        Cache::put("export_{$exportId}", [
+            'status' => 'pending',
+            'format' => $format,
+            'created_at' => Carbon::now()->toISOString(),
+        ], 3600);
+
+        GenerateReportExportJob::dispatch($exportId, $filters);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'export_id' => $exportId,
+                'status' => 'pending',
+                'format' => $format,
+                'poll_url' => url("/api/v1/reports/export/{$exportId}"),
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/v1/reports/export/{id}
+     */
+    public function showExport(string $id): JsonResponse
+    {
+        $info = Cache::get("export_{$id}");
+        if (!$info) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Export not found or expired.',
+            ], 404);
+        }
+
+        $status = $info['status'] ?? 'pending';
+        $downloadUrl = $status === 'completed' ? url("/api/v1/reports/export/{$id}/download") : null;
+
+        return response()->json([
+            'status' => 'success',
+            'data' => array_merge($info, [
+                'export_id' => $id,
+                'download_url' => $downloadUrl,
+            ]),
+        ]);
+    }
+
+    /**
+     * GET /api/v1/reports/export/{id}/download
+     */
+    public function downloadExport(string $id): BinaryFileResponse|JsonResponse
+    {
+        $info = Cache::get("export_{$id}");
+        $format = $info['format'] ?? 'csv';
+        $path = storage_path("app/exports/{$id}.{$format}");
+
+        if (!file_exists($path)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Export file does not exist.',
+            ], 404);
+        }
+
+        return response()->download($path, "booking_report_{$id}.{$format}");
+    }
+}

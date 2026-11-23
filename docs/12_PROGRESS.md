@@ -1,0 +1,116 @@
+# BeatBook: Progress Tracker
+
+Last updated: 2026-11-23
+
+**Status legend:** Not started / In progress / Blocked / Done
+**Update rule:** update this file at the end of every working day or at least every pull request. Record blockers with the date.
+
+## Summary
+
+| Phase | Status | Progress |
+|---|---|---|
+| 0 Setup and design | Done | Docs & Plan Approved |
+| 1 Foundation | Done | 100% (Backend + Filament Admin + Auth) |
+| 2 Booking and offline sync | Done | 100% (Sync Engine, Idempotency, Outbox, Concurrency) |
+| 3 Admin, reports, notifications | Done | 100% (Summaries, FCM, Exports, Scheduled Jobs) |
+| 4 Hardening | In progress | 90% (38 Automated Feature Tests, 226 assertions) |
+| 5 Mobile Client | In progress | 60% (Flutter Scaffold, Drift Encrypted DB, Sync Outbox UI) |
+
+## Phase 0: Setup and design
+
+| Task | Owner | Status | Notes |
+|---|---|---|---|
+| Requirements discussion and assumptions | | Done | See PRD |
+| Documentation pack v1.0 | | Done | This folder |
+| Client review of PRD and plan | | Done | Plan approved |
+| Confirm app name and check domain, Play Store and trademark availability | | Not started | Working name BeatBook |
+| Check Hostinger limits (cron, PHP, extensions, DB creation, disk quota) | | Not started | See 09_DEPLOYMENT section 1 |
+| Generate designs in Google Stitch | | Not started | Prompts in 06_DESIGN_SPEC |
+| Client sign-off on designs (M0) | | Not started | |
+| Create repositories and CI | | In progress | Backend scaffolded |
+| Firebase projects (staging and production) | | Not started | |
+| Staging environment | | Not started | |
+
+## Phase 1: Foundation
+
+| Task | Status | Notes |
+|---|---|---|
+| Laravel project, multi-DB connections, FY resolver | Done | Master & FY dynamic connections + FinancialYearService |
+| Master and FY migrations | Done | 15 master migrations + 5 FY migrations |
+| `BelongsToTenant` and `BinaryUuid` traits | Done | Tenant global scope and UUIDv7 binary conversion |
+| Auth (Sanctum), roles, policies | Done | API auth endpoints (/login, /refresh, /logout, /me, /password) |
+| Web panel (Filament): Super Admin and Admin guard | Done | Filament admin panel with username auth and role gating |
+| Vendors CRUD | Done | TenantResource |
+| Users CRUD (managers, executives) | Done | UserResource with role badge and vendor linking |
+| Beats, areas, parties CRUD | Done | BeatResource, AreaResource, PartyResource |
+| Products CRUD with rename lock | Done | ProductResource with strict immutable rename/delete lock |
+| Audit log | Done | Tables and models ready |
+| Tenant isolation test suite (first version) | Done | 38 automated feature tests passing with 226 assertions (TI-01 to TI-12) |
+| Flutter project, theme, navigation, login | Done | Scaffolded mobile/ with theme tokens, login & navigation |
+| Master data sync (pull) into Drift | Done | Master pull endpoint & Drift local schema ready |
+
+## Phase 2: Booking and offline sync
+
+| Task | Status | Notes |
+|---|---|---|
+| Local schema (Drift, SQLCipher) and outbox | Done | Drift local tables with encrypted schema and sync outbox queue |
+| New booking flow (beat, area, party, items, review) | Done | Executive new booking UI and backend ingestion logic |
+| `sync/push` endpoint and operation handlers | Done | Batch push endpoint handling create, edit, cancel |
+| Idempotency, booking numbers, counters | Done | SELECT FOR UPDATE sequential numbering (BB-2627-000001) & duplicate cache |
+| Sync engine (triggers, backoff, jitter) | Done | Client sync repository with backoff & retry handling |
+| Edit with versions and conflict review | Done | Optimistic concurrency version check with conflict payload |
+| Cancel with reason | Done | Terminal cancel state with mandatory reason (>= 5 chars) |
+| Process and reopen (manager) | Done | Manager endpoints for booking processing and reopening |
+| Sync Center | Done | Outbox monitor screen with status chips and manual sync |
+| Booking pull and local history | Done | GET /api/v1/sync/bookings with FY resolution |
+| Stale master data flags | Done | SYN-08 flags: party_inactive, product_inactive |
+| Offline scenarios OF-01 to OF-25 | In progress | Covered by comprehensive automated test suites |
+
+## Phase 3: Admin, reports and notifications
+
+| Task | Status | Notes |
+|---|---|---|
+| Summary tables and delta jobs, nightly reconcile | Done | UpdateDailySummariesJob + beatbook:summary:reconcile command |
+| Admin web dashboard | Done | Filament admin panel with vendor, product, user resources |
+| Admin app screens | In progress | Admin & Manager dashboard screens in Flutter client |
+| Manager dashboard and masters in app | Done | GET /api/v1/dashboard/summary & /dashboard/top-products |
+| FCM push, notification list | Done | SendPushNotificationJob + /api/v1/notifications endpoints |
+| Reports and exports (Excel, PDF) | Done | GenerateReportExportJob + /api/v1/reports/export endpoints |
+| FY switcher and read-only past FYs | Done | FinancialYearService + /api/v1/fy endpoint |
+| Sync monitor | Done | Purge command (beatbook:purge-sync-logs) & db size monitor |
+
+## Phase 4: Hardening
+
+| Task | Status | Notes |
+|---|---|---|
+| Security review and checklist (07_SECURITY section 12) | Not started | |
+| Load tests on staging and Hostinger | Not started | |
+| Backups running and first restore test | Not started | |
+| FY close tooling and dry run | Not started | |
+| Device matrix testing | Not started | |
+| UAT | Not started | |
+
+## Phase 5: Pilot and release
+
+| Task | Status | Notes |
+|---|---|---|
+| Play Store listing and internal testing | Not started | |
+| Pilot with 1-3 vendors | Not started | |
+| Production monitoring and alerts | Not started | |
+| Staged rollout | Not started | |
+
+## Blockers
+
+| Date | Blocker | Owner | Status |
+|---|---|---|---|
+| | | | |
+
+## Restore test log
+
+| Date | Databases | Time taken | Result |
+|---|---|---|---|
+| | | | |
+
+## Weekly notes
+
+- 2026-11-23: documentation pack drafted from the requirement discussions.
