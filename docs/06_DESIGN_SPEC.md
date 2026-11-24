@@ -46,13 +46,14 @@ BeatPilot follows the official Brand Style Board: [brand_identity_guide.jpg](fil
 #### Deliverables & Asset Matrix
 | Asset Lockup | Aspect Ratio / Specs | File Path | Usage |
 |---|---|---|---|
-| **Web Portal Logo** | 3000 × 1000 (3:1) | `backend/public/images/beatpilot_logo.png`<br>`docs/assets/beatpilot_logo.png` | Web portals, invoices, official report headers. |
-| **App Icon** | 1024 × 1024 (1:1) | `backend/public/images/beatpilot_icon.png`<br>`docs/assets/beatpilot_icon.png` | Android adaptive icon base, Google Play, app stores. |
-| **Compact Logo** | 1200 × 400 (3:1) | `backend/public/images/beatpilot_logo_compact.png`<br>`docs/assets/beatpilot_logo_compact.png` | Admin topbar compact view, mobile drawer headers. |
-| **Dark Mode Version** | 320 × 70 | `backend/public/images/beatpilot_logo_dark.png`<br>`docs/assets/beatpilot_logo_dark.png` | Filament Admin top navigation bar (Dark theme). |
-| **Light Mode Version** | 300 × 70 | `backend/public/images/beatpilot_logo_light.png`<br>`docs/assets/beatpilot_logo_light.png` | Filament Admin top navigation bar (Light theme). |
-| **Favicon** | 512 × 512 & 32 × 32 | `backend/public/images/beatpilot_favicon.png`<br>`backend/public/images/favicon-32x32.png` | Browser tab icon, web bookmarks. |
-| **Monochrome & White** | High Contrast | `docs/assets/beatpilot_logo_monochrome.png`<br>`docs/assets/beatpilot_logo_white.png` | Single-color thermal receipts, stamps, embossing. |
+| **Web Portal Logo (Light)** | 1660 × 500 (~3.3:1) | `docs/assets/beatpilot-logo-light-mode.png` (SVG/PNG)<br>`backend/public/images/beatpilot_logo.png` | Web portals, invoices, official report headers. |
+| **Web Portal Logo (Dark)** | 1660 × 500 (~3.3:1) | `docs/assets/beatpilot-logo-dark-mode.png` (SVG/PNG)<br>`backend/public/images/beatpilot_logo_dark.png` | Dark mode web portal headers, splash screen, dark banners. |
+| **App Icon (Master)** | 1024 × 1024 (1:1) | `docs/assets/beatpilot-app-icon-1024x1024.png` (SVG/PNG)<br>`backend/public/images/beatpilot_icon.png`<br>`mobile/assets/icon/beatpilot_icon.png` | Android adaptive icon base, Google Play Store listing. |
+| **Emblem Mark (Light & Dark)** | 1024 × 700 (~1.46:1) | `docs/assets/beatpilot-emblem-mark-light.png`<br>`docs/assets/beatpilot-emblem-mark-dark.png` | Standalone icon without wordmark, badges, watermarks. |
+| **Monochrome & Knockout** | 1660 × 500 (~3.3:1) | `docs/assets/beatpilot-logo-monochrome.png`<br>`docs/assets/beatpilot-logo-white-knockout.png` | Thermal receipt printing, single-ink packaging, embossing. |
+| **Favicon Master** | 512 × 512 & 32 × 32 | `docs/assets/beatpilot-favicon-512x512.png`<br>`docs/assets/beatpilot-favicon-32x32.png` | Browser favicon master sources. |
+| **Web Root Favicon Pack** | Multi-Res ICO & PNG | `backend/public/favicon.ico` (16/32/48)<br>`backend/public/favicon.svg`<br>`backend/public/apple-touch-icon.png` (180×180)<br>`backend/public/android-chrome-192x192.png`<br>`backend/public/android-chrome-512x512.png` | Web browser tabs, mobile bookmarks, PWA home screen. |
+| **Android Launcher Mipmaps** | mdpi (48) to xxxhdpi (192) | `mobile/android/app/src/main/res/mipmap-*/ic_launcher.png` | Native Android home screen launcher icons. |
 | **Brand Guide Reference** | Full Board | `docs/assets/brand_identity_guide.jpg` | Complete visual brand identity reference sheet. |
 
 ### Status chips

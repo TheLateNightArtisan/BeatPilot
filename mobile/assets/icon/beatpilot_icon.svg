@@ -1,43 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <!-- Deep Navy Squircle Base -->
-  <rect width="512" height="512" rx="116" fill="#012468"/>
-
-  <!-- Symbol Scaled inside safe zone -->
-  <g transform="translate(256, 256) scale(0.53) translate(-511, -238)">
-    <!-- Orange Wings -->
-    <g fill="#FE7D00">
-      <path d="M 86,148 L 87,146 L 322,146 L 335,149 L 354,160 L 373,180 L 367,194 L 141,194 L 126,191 L 112,184 L 96,168 L 87,149 Z"/><path d="M 935,155 L 926,170 L 911,184 L 897,191 L 882,194 L 656,194 L 650,181 L 676,155 L 688,149 L 700,146 L 936,146 L 937,150 L 935,154 Z"/><path d="M 138,209 L 362,209 L 363,213 L 361,217 L 359,239 L 361,259 L 365,272 L 365,275 L 342,251 L 176,250 L 164,245 L 152,236 L 142,223 L 138,210 Z"/><path d="M 886,209 L 882,222 L 879,224 L 879,227 L 875,232 L 863,243 L 850,249 L 848,248 L 847,250 L 681,251 L 671,260 L 671,262 L 659,275 L 664,249 L 664,226 L 661,209 L 885,209 Z"/><path d="M 190,267 L 338,266 L 380,311 L 240,311 L 230,309 L 216,303 L 203,292 L 196,282 L 190,268 Z"/><path d="M 832,271 L 827,283 L 814,298 L 797,308 L 783,311 L 643,311 L 679,272 L 688,266 L 831,266 L 833,267 L 833,270 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>BeatPilot App Icon (1024x1024)</title>
+  <defs>
+    <clipPath id="bp_appicon1024_squircleClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" />
+    </clipPath>
+    <linearGradient id="bp_appicon1024_bgGrad" x1="80" y1="40" x2="940" y2="984" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1456D2" />
+      <stop offset="46%" stop-color="#0B3385" />
+      <stop offset="100%" stop-color="#04153D" />
+    </linearGradient>
+    <linearGradient id="bp_appicon1024_waveTop" x1="0" y1="0" x2="720" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2975F5" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#1546B0" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="bp_appicon1024_waveBot" x1="250" y1="540" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#03102E" stop-opacity="0" />
+      <stop offset="100%" stop-color="#020B21" stop-opacity="0.58" />
+    </linearGradient>
+    
+        <linearGradient id="bp_appicon1024_wingGrad" x1="0" y1="102" x2="0" y2="247" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFC60A" />
+          <stop offset="48%" stop-color="#FF9100" />
+          <stop offset="100%" stop-color="#FF6500" />
+        </linearGradient>
+        <linearGradient id="bp_appicon1024_planeTop" x1="206" y1="126" x2="289" y2="174" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFB800" />
+          <stop offset="100%" stop-color="#FF8C00" />
+        </linearGradient>
+        <linearGradient id="bp_appicon1024_planeBot" x1="242" y1="126" x2="289" y2="197" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FF9A00" />
+          <stop offset="100%" stop-color="#F56600" />
+        </linearGradient>
+        <linearGradient id="bp_appicon1024_pinGrad" x1="250" y1="64" x2="250" y2="338" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0E3B8A" />
+          <stop offset="55%" stop-color="#0A2D6B" />
+          <stop offset="100%" stop-color="#072152" />
+        </linearGradient>
+        
+        <filter id="bp_appicon1024_shadow" x="-15%" y="-15%" width="130%" height="140%">
+          <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020A1E" flood-opacity="0.38" />
+        </filter>
+      
+  </defs>
+  <g clip-path="url(#bp_appicon1024_squircleClip)">
+    <!-- Base Royal-to-Deep Blue Gradient -->
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#bp_appicon1024_bgGrad)" />
+    <!-- Subtle Upper-Left Glossy Curve -->
+    <path d="M 0 0 L 820 0 C 660 220 340 380 0 560 Z" fill="url(#bp_appicon1024_waveTop)" />
+    <!-- Subtle Lower-Right Deep Navy Wave -->
+    <path d="M 1024 1024 L 180 1024 C 480 910 780 710 1024 440 Z" fill="url(#bp_appicon1024_waveBot)" />
+    <!-- Centered BeatPilot Emblem -->
+    <g transform="translate(37.0, 142.1) scale(1.9)">
+      
+        <g filter="url(#bp_appicon1024_shadow)">
+          <!-- Left Wing (Exact horizontal mirror around x = 250) -->
+          <g transform="translate(500, 0) scale(-1, 1)">
+            
+          <path d="M 343 103 L 463 103 Q 469 103 466 110 L 453 138 Q 449 145 441 145 L 361 145 Q 357 123 343 103 Z" fill="url(#bp_appicon1024_wingGrad)" />
+          <path d="M 362 157 L 442 157 Q 448 157 445 164 L 433 190 Q 429 197 421 197 L 352 197 Q 361 178 362 157 Z" fill="url(#bp_appicon1024_wingGrad)" />
+          <path d="M 346 209 L 418 209 Q 424 209 421 216 L 410 239 Q 406 246 398 246 L 323 246 Q 337 229 346 209 Z" fill="url(#bp_appicon1024_wingGrad)" />
+        
+          </g>
+          <!-- Right Wing -->
+          <g>
+            
+          <path d="M 343 103 L 463 103 Q 469 103 466 110 L 453 138 Q 449 145 441 145 L 361 145 Q 357 123 343 103 Z" fill="url(#bp_appicon1024_wingGrad)" />
+          <path d="M 362 157 L 442 157 Q 448 157 445 164 L 433 190 Q 429 197 421 197 L 352 197 Q 361 178 362 157 Z" fill="url(#bp_appicon1024_wingGrad)" />
+          <path d="M 346 209 L 418 209 Q 424 209 421 216 L 410 239 Q 406 246 398 246 L 323 246 Q 337 229 346 209 Z" fill="url(#bp_appicon1024_wingGrad)" />
+        
+          </g>
+          <!-- Teardrop Location Pin -->
+          
+        <path fill-rule="evenodd" clip-rule="evenodd" fill="#FFFFFF"
+          d="M 250 64
+             A 98 98 0 0 1 348 162
+             C 348 224 294 296 250 338
+             C 206 296 152 224 152 162
+             A 98 98 0 0 1 250 64 Z
+             M 250 104
+             A 58 58 0 1 0 250 220
+             A 58 58 0 1 0 250 104 Z" />
+      
+          <!-- Origami Paper Plane -->
+          
+          <g>
+            <!-- Top-left sunlit wing facet -->
+            <path d="M 289 126 L 206 163 L 235 174 Z" fill="url(#bp_appicon1024_planeTop)" />
+            <!-- Deep blue underside fold accent -->
+            <path d="M 282 132 L 235 174 L 239 195 L 249 183 Z" fill="#0A2D6B" />
+            <!-- Lower-right primary orange wing facet -->
+            <path d="M 289 126 L 242 179 L 265 197 Z" fill="url(#bp_appicon1024_planeBot)" />
+          </g>
+        
+        </g>
+      
     </g>
-
-    <!-- White Circle Halo / Backdrop so pin and wings pop against navy container -->
-    <circle cx="511" cy="238" r="138" fill="#012468" stroke="#FFFFFF" stroke-width="4" stroke-opacity="0.15"/>
-
-    <!-- White Location Pin -->
-    <path d="
-    M 511,134 
-    C 470,134 438,166 438,206 
-    C 438,245 480,298 511,348 
-    C 542,298 584,245 584,206 
-    C 584,166 552,134 511,134 Z
-    " fill="#FFFFFF"/>
-
-    <!-- Telegram Paper Plane (In Orange Feather Color) -->
-    <path d="
-    M 548 168 
-    C 546 166 542 165 538 167
-    L 476 193 
-    C 471 195 470 199 473 202
-    L 489 214
-    L 532 182
-    C 534 180 536 181 534 183
-    L 495 218
-    L 494 236
-    C 494 239 497 241 499 239
-    L 508 230
-    L 522 240
-    C 525 242 529 241 530 238
-    L 550 174
-    C 551 170 550 168 548 168 Z
-    " fill="#FE7D00"/>
   </g>
 </svg>
