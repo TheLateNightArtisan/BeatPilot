@@ -34,6 +34,32 @@
 | Touch target | Minimum 48 x 48 dp |
 | Icons | Material Symbols (rounded) |
 
+### 2.1 Brand Identity System & Logo Guidelines
+
+The BeatPilot brand mark symbolizes precision navigation, flight velocity, and grounded operational trust for field sales teams.
+
+#### Geometry & Core Symbolism
+- **Central Foundation Roundel (`#1E3A8A` Deep Navy):** Represents stability, operational grounding, and the central control tower. Radius `R=60px`.
+- **Location Pin (`#FFFFFF` Pure White):** Golden-proportion teardrop silhouette representing retail beats, geotargeted outlets, and field visits.
+- **Dynamic Supersonic Paper Plane (`#F97316` Bold Orange / `#EA580C` Facet):** Represents agile order booking, speed, velocity, and direct communication between field executives and headquarters.
+- **Symmetrical 3-Feather Pilot Wings (`#F97316` Bold Orange):** Flank the roundel with concentric negative-space clearance (`6px` channel). Feathers sweep upward at a dihedral flight angle of +15° to +25°, conveying lift, progress, and victory:
+  - *Top Feather:* Longest leading-edge sweep (`130px` span) with a 45° aerodynamic chamfer tip.
+  - *Middle Feather:* Airfoil stabilizing channel (`100px` span).
+  - *Bottom Feather:* Base grounding stabilizer (`76px` span).
+
+#### Brand Lockups & Asset Matrix
+| Lockup | Ratio / Canvas | File Path | Application |
+|---|---|---|---|
+| **Stacked Emblem (Primary)** | 4:3 (640×480) | `images/beatpilot_logo.svg`<br>`docs/assets/beatpilot_logo.png` | Splash screens, auth screens, marketing collateral, official reports. |
+| **Square App Icon** | 1:1 (512×512) | `images/beatpilot_icon.svg`<br>`docs/assets/beatpilot_icon.png` | Android adaptive launcher icons (mdpi to xxxhdpi), app stores, web favicons. |
+| **Horizontal Navbar (Light)** | 4.75:1 (380×80) | `images/beatpilot_logo_horizontal.svg` | Light theme web headers, email headers, printed invoices. |
+| **Horizontal Navbar (Dark)** | 4.75:1 (380×80) | `images/beatpilot_logo_horizontal_dark.svg` | Filament admin topbar, dark mode navigation headers. |
+| **Standalone Badge** | 2.1:1 (420×200) | `images/beatpilot_symbol.svg` | Watermarks, status stamps, app headers. |
+
+#### Typography
+- **Wordmark:** `Plus Jakarta Sans` / `Inter`, 800 ExtraBold, letter-spacing `-0.02em` (`-1px`).
+- **Category Subtitle:** `Inter`, 700 Bold uppercase, letter-spacing `0.5em` (`6px`).
+
 ### Status chips
 
 | State | Colour | Label |

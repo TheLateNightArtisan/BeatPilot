@@ -29,8 +29,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(\App\Filament\Pages\Auth\Login::class)
             ->brandName('BeatPilot')
-            ->brandLogo(fn () => asset('images/beatpilot_logo.svg'))
-            ->brandLogoHeight('2.4rem')
+            ->brandLogo(fn () => asset('images/beatpilot_logo_horizontal.svg'))
+            ->darkModeBrandLogo(fn () => asset('images/beatpilot_logo_horizontal_dark.svg'))
+            ->brandLogoHeight('2.6rem')
             ->font('Inter')
             ->colors([
                 'primary' => Color::hex('#1E3A8A'),   // Deep Navy (Pilot Blue)

@@ -1,40 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320" width="100%" height="100%">
-  <!-- Background -->
-  <rect width="500" height="320" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="100%" height="100%">
+  <defs>
+    
+    <g id="beatpilot-emblem">
+      <!-- LEFT PILOT WINGS (Symmetrical via scale(-1, 1)) -->
+      <g transform="scale(-1, 1)">
+        <!-- Feather 1 (Top) -->
+        <path d="M 58.3,-31.0 L 188,-64 L 178,-48 L 65.4,-9.2 A 66 66 0 0 1 58.3,-31.0 Z" fill="#F97316"/>
+        <!-- Feather 2 (Mid) -->
+        <path d="M 65.8,-4.6 L 165,-28 L 155,-13 L 63.4,18.2 A 66 66 0 0 1 65.8,-4.6 Z" fill="#F97316"/>
+        <!-- Feather 3 (Bottom) -->
+        <path d="M 62.0,22.6 L 138,5 L 128,19 L 52.0,40.6 A 66 66 0 0 1 62.0,22.6 Z" fill="#F97316"/>
+      </g>
 
-  <!-- Left Pilot Wing (3 geometric feathers) -->
-  <g fill="#F97316">
-    <!-- Top feather -->
-    <path d="M 175 110 L 90 95 C 80 93 75 105 85 110 L 175 130 Z"/>
-    <!-- Middle feather -->
-    <path d="M 175 128 L 105 120 C 95 119 92 130 100 134 L 175 148 Z"/>
-    <!-- Bottom feather -->
-    <path d="M 175 146 L 125 144 C 117 143 115 152 122 155 L 175 162 Z"/>
+      <!-- RIGHT PILOT WINGS -->
+      <g>
+        <!-- Feather 1 (Top) -->
+        <path d="M 58.3,-31.0 L 188,-64 L 178,-48 L 65.4,-9.2 A 66 66 0 0 1 58.3,-31.0 Z" fill="#F97316"/>
+        <!-- Feather 2 (Mid) -->
+        <path d="M 65.8,-4.6 L 165,-28 L 155,-13 L 63.4,18.2 A 66 66 0 0 1 65.8,-4.6 Z" fill="#F97316"/>
+        <!-- Feather 3 (Bottom) -->
+        <path d="M 62.0,22.6 L 138,5 L 128,19 L 52.0,40.6 A 66 66 0 0 1 62.0,22.6 Z" fill="#F97316"/>
+      </g>
+
+      <!-- CENTER NAVY CIRCLE -->
+      <circle cx="0" cy="0" r="60" fill="#1E3A8A"/>
+
+      <!-- WHITE LOCATION PIN -->
+      <path d="M 0,-40 C 22,-40 36,-25 36,-8 C 36 14 17 32 0 44 C -17 32 -36 14 -36 -8 C -36 -25 -22 -40 0 -40 Z" fill="#FFFFFF"/>
+
+      <!-- ORANGE PAPER PLANE INSIDE PIN -->
+      <g transform="translate(0, -6)">
+        <!-- Left Wing -->
+        <polygon points="0,-25 0,4 -18,10" fill="#F97316"/>
+        <!-- Right Wing (Faceted for flat origami dimensionality) -->
+        <polygon points="0,-25 18,10 0,4" fill="#EA580C"/>
+        <!-- Keel Underfold -->
+        <polygon points="0,4 0,11 -5,7" fill="#EA580C"/>
+        <polygon points="0,4 5,7 0,11" fill="#F97316"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Plain White Background -->
+  <rect width="640" height="480" fill="#FFFFFF"/>
+
+  <!-- Centered Emblem -->
+  <g transform="translate(320, 185)">
+    <use href="#beatpilot-emblem"/>
   </g>
 
-  <!-- Right Pilot Wing (3 geometric feathers) -->
-  <g fill="#F97316">
-    <!-- Top feather -->
-    <path d="M 325 110 L 410 95 C 420 93 425 105 415 110 L 325 130 Z"/>
-    <!-- Middle feather -->
-    <path d="M 325 128 L 395 120 C 405 119 408 130 400 134 L 325 148 Z"/>
-    <!-- Bottom feather -->
-    <path d="M 325 146 L 375 144 C 383 143 385 152 378 155 L 325 162 Z"/>
-  </g>
+  <!-- Wordmark "BeatPilot" in bold geometric sans-serif, navy -->
+  <text x="320" y="344" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="52" font-weight="800" fill="#1E3A8A" letter-spacing="-1">BeatPilot</text>
 
-  <!-- Centered Navy Circle -->
-  <circle cx="250" cy="130" r="62" fill="#1E3A8A"/>
-
-  <!-- White Location Pin -->
-  <path d="M 250 82 C 230 82 215 97 215 117 C 215 137 238 165 250 176 C 262 165 285 137 285 117 C 285 97 270 82 250 82 Z" fill="#FFFFFF"/>
-
-  <!-- Orange Paper Plane Inside Pin -->
-  <g fill="#F97316">
-    <path d="M 250 96 L 268 132 L 250 124 L 232 132 Z"/>
-    <path d="M 250 96 L 250 124 L 268 132 Z" fill="#EA580C"/>
-  </g>
-
-  <!-- Wordmark "BeatPilot" -->
-  <text x="250" y="255" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#1E3A8A" letter-spacing="-1">BeatPilot</text>
-  <text x="250" y="285" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#F97316" letter-spacing="4">FIELD SALES &amp; OPERATIONS</text>
+  <!-- Subtitle -->
+  <text x="320" y="378" text-anchor="middle" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#F97316" letter-spacing="6">FIELD SALES &amp; OPERATIONS</text>
 </svg>
