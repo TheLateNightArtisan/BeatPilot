@@ -21,7 +21,7 @@
     C 584,166 552,134 511,134 Z
     " fill="#FFFFFF"/>
 
-    <!-- Telegram Paper Plane (In Navy) -->
+    <!-- Telegram Paper Plane (In Orange Feather Color) -->
     <path d="
     M 548 168 
     C 546 166 542 165 538 167
@@ -38,6 +38,6 @@
     C 525 242 529 241 530 238
     L 550 174
     C 551 170 550 168 548 168 Z
-    " fill="#012468"/>
+    " fill="#FE7D00"/>
   </g>
 </svg>
