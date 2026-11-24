@@ -133,11 +133,11 @@ class _SelectBeatPartyScreenState extends State<SelectBeatPartyScreen> {
                         ChoiceChip(
                           label: const Text('All Areas'),
                           selected: _selectedAreaId == null,
-                          selectedColor: AppConstants.primaryTeal.withOpacity(0.12),
+                          selectedColor: AppConstants.softBlueTint,
                           labelStyle: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: _selectedAreaId == null ? AppConstants.primaryTeal : AppConstants.textPrimary,
+                            color: _selectedAreaId == null ? AppConstants.royalBlue : AppConstants.textPrimary,
                           ),
                           onSelected: (_) => setState(() => _selectedAreaId = null),
                         ),
@@ -148,11 +148,11 @@ class _SelectBeatPartyScreenState extends State<SelectBeatPartyScreen> {
                             child: ChoiceChip(
                               label: Text(a['name'] as String),
                               selected: isSelected,
-                              selectedColor: AppConstants.primaryTeal.withOpacity(0.12),
+                              selectedColor: AppConstants.softBlueTint,
                               labelStyle: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: isSelected ? AppConstants.primaryTeal : AppConstants.textPrimary,
+                                color: isSelected ? AppConstants.royalBlue : AppConstants.textPrimary,
                               ),
                               onSelected: (_) => setState(() => _selectedAreaId = a['id'] as String),
                             ),
@@ -247,7 +247,7 @@ class _SelectBeatPartyScreenState extends State<SelectBeatPartyScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isActive ? AppConstants.primaryTeal : (isDone ? const Color(0xFFCCFBF1) : AppConstants.surfaceLight),
+        color: isActive ? AppConstants.deepBlue : (isDone ? AppConstants.softBlueTint : AppConstants.surfaceLight),
         borderRadius: BorderRadius.circular(AppConstants.chipRadius),
       ),
       child: Text(
@@ -255,7 +255,7 @@ class _SelectBeatPartyScreenState extends State<SelectBeatPartyScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          color: isActive ? Colors.white : (isDone ? AppConstants.primaryTealDark : AppConstants.textSecondary),
+          color: isActive ? Colors.white : (isDone ? AppConstants.deepBlue : AppConstants.textSecondary),
         ),
       ),
     );

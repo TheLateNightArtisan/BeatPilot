@@ -63,7 +63,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(
-                      color: AppConstants.accentAmber,
+                      color: AppConstants.primaryOrange,
                       shape: BoxShape.circle,
                     ),
                     constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -133,7 +133,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppConstants.primaryTeal.withOpacity(0.08),
+                          color: AppConstants.softBlueTint,
                           borderRadius: BorderRadius.circular(AppConstants.chipRadius),
                         ),
                         child: Text(
@@ -141,7 +141,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: isOnline ? AppConstants.successGreen : AppConstants.accentAmber,
+                            color: isOnline ? AppConstants.successGreen : AppConstants.primaryOrange,
                           ),
                         ),
                       ),
@@ -151,7 +151,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
 
                   // Today's Route Hero Card
                   Card(
-                    color: AppConstants.primaryTealDark,
+                    color: AppConstants.deepBlue,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -160,14 +160,14 @@ class ExecutiveHomeScreen extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
+                              const Row(
                                 children: [
-                                  const Icon(Icons.route_rounded, color: AppConstants.primaryTealLight, size: 20),
-                                  const SizedBox(width: 8),
-                                  const Text(
+                                  Icon(Icons.route_rounded, color: AppConstants.accentYellow, size: 20),
+                                  SizedBox(width: 8),
+                                  Text(
                                     'TODAY\'S ASSIGNED BEAT',
                                     style: TextStyle(
-                                      color: AppConstants.primaryTealLight,
+                                      color: AppConstants.accentYellow,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 0.8,
@@ -201,7 +201,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                               value: totalShops > 0 ? (visitedShops / totalShops).clamp(0.0, 1.0) : 0,
                               minHeight: 6,
                               backgroundColor: Colors.white.withOpacity(0.2),
-                              valueColor: const AlwaysStoppedAnimation<Color>(AppConstants.accentAmber),
+                              valueColor: const AlwaysStoppedAnimation<Color>(AppConstants.primaryOrange),
                             ),
                           ),
                         ],
@@ -218,8 +218,8 @@ class ExecutiveHomeScreen extends StatelessWidget {
                           label: "Today's Orders",
                           value: '$todayBookingsCount',
                           icon: Icons.receipt_long_rounded,
-                          color: AppConstants.primaryTeal,
-                          bgLight: const Color(0xFFCCFBF1),
+                          color: AppConstants.royalBlue,
+                          bgLight: AppConstants.softBlueTint,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -228,8 +228,8 @@ class ExecutiveHomeScreen extends StatelessWidget {
                           label: 'Total Qty',
                           value: '$todayTotalQty',
                           icon: Icons.inventory_2_rounded,
-                          color: AppConstants.accentAmber,
-                          bgLight: const Color(0xFFFEF3C7),
+                          color: AppConstants.primaryOrange,
+                          bgLight: AppConstants.softOrangeTint,
                         ),
                       ),
                     ],
@@ -245,7 +245,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryTeal,
+                      backgroundColor: AppConstants.primaryOrange,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
@@ -324,11 +324,11 @@ class ExecutiveHomeScreen extends StatelessWidget {
                                     width: 40,
                                     height: 40,
                                     decoration: BoxDecoration(
-                                      color: AppConstants.primaryTeal.withOpacity(0.08),
+                                      color: AppConstants.softBlueTint,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     alignment: Alignment.center,
-                                    child: const Icon(Icons.receipt_rounded, color: AppConstants.primaryTeal, size: 20),
+                                    child: const Icon(Icons.receipt_rounded, color: AppConstants.royalBlue, size: 20),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(

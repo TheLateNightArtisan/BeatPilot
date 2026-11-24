@@ -37,7 +37,7 @@ class PartyCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppConstants.cardRadius),
         side: BorderSide(
-          color: isSelected ? AppConstants.primaryTeal : AppConstants.borderLight,
+          color: isSelected ? AppConstants.royalBlue : AppConstants.borderLight,
           width: isSelected ? 2 : 1,
         ),
       ),
@@ -54,7 +54,7 @@ class PartyCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppConstants.primaryTeal : const Color(0xFFCCFBF1),
+                  color: isSelected ? AppConstants.royalBlue : AppConstants.softBlueTint,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
@@ -63,7 +63,7 @@ class PartyCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : AppConstants.primaryTealDark,
+                    color: isSelected ? Colors.white : AppConstants.deepBlue,
                   ),
                 ),
               ),
@@ -119,11 +119,11 @@ class PartyCard extends StatelessWidget {
                           const SizedBox(width: 8),
                         ],
                         if (phone != null && phone.isNotEmpty) ...[
-                          Icon(Icons.phone_rounded, size: 12, color: AppConstants.primaryTeal),
+                          Icon(Icons.phone_rounded, size: 12, color: AppConstants.royalBlue),
                           const SizedBox(width: 4),
                           Text(
                             phone,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppConstants.primaryTeal),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppConstants.royalBlue),
                           ),
                         ],
                       ],
@@ -137,7 +137,7 @@ class PartyCard extends StatelessWidget {
                 value: true,
                 groupValue: isSelected ? true : null,
                 onChanged: (_) => onTap(),
-                activeColor: AppConstants.primaryTeal,
+                activeColor: AppConstants.royalBlue,
               ),
             ],
           ),

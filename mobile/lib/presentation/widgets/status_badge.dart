@@ -35,24 +35,24 @@ class StatusBadge extends StatelessWidget {
 
     switch (statusNormalized) {
       case 'pending':
-        bgColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFB45309);
-        borderColor = const Color(0xFFFDE68A);
+        bgColor = AppConstants.softOrangeTint;
+        textColor = const Color(0xFFC2410C);
+        borderColor = const Color(0xFFFDBA74);
         icon = Icons.schedule_rounded;
         label = 'Pending sync';
         break;
 
       case 'syncing':
-        bgColor = const Color(0xFFCCFBF1);
-        textColor = AppConstants.primaryTealDark;
-        borderColor = AppConstants.primaryTeal;
+        bgColor = AppConstants.softBlueTint;
+        textColor = AppConstants.royalBlue;
+        borderColor = AppConstants.royalBlue;
         icon = Icons.sync_rounded;
         label = 'Syncing';
         break;
 
       case 'synced':
       case 'active':
-        bgColor = const Color(0xFFDCFCE7);
+        bgColor = AppConstants.softGreenTint;
         textColor = const Color(0xFF15803D);
         borderColor = const Color(0xFFBBF7D0);
         icon = Icons.check_circle_outline_rounded;

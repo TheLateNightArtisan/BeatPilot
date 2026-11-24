@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
         title: const Row(
           children: [
-            Icon(Icons.dns_rounded, color: AppConstants.primaryTeal, size: 20),
+            Icon(Icons.dns_rounded, color: AppConstants.royalBlue, size: 20),
             SizedBox(width: 8),
             Text('Server Endpoint', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -292,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ElevatedButton(
                             onPressed: widget.isLoading ? null : _handleSubmit,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppConstants.primaryTeal,
+                              backgroundColor: AppConstants.deepBlue,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -326,20 +326,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppConstants.accentAmber.withOpacity(0.08),
+                      color: AppConstants.softOrangeTint,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppConstants.accentAmber.withOpacity(0.3)),
+                      border: Border.all(color: AppConstants.primaryOrange.withOpacity(0.3)),
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.wifi_outlined, size: 18, color: AppConstants.accentAmber),
+                        Icon(Icons.wifi_outlined, size: 18, color: AppConstants.primaryOrange),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Internet is required for first sign-in. After login, all field bookings work completely offline.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF92400E),
+                              color: Color(0xFFC2410C),
                               height: 1.3,
                             ),
                           ),

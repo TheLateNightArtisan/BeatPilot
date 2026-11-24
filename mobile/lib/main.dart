@@ -5,11 +5,11 @@ import 'presentation/router/app_router.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProviderScope(child: BeatBookApp()));
+  runApp(const ProviderScope(child: BeatPilotApp()));
 }
 
-class BeatBookApp extends StatelessWidget {
-  const BeatBookApp({super.key});
+class BeatPilotApp extends StatelessWidget {
+  const BeatPilotApp({super.key});
 
   @override
   Widget build(BuildContext context) {

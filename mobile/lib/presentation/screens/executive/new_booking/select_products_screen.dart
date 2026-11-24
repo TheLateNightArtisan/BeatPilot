@@ -105,7 +105,7 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
               children: [
                 _buildStepItem('1. Retailer', isActive: false, isDone: true),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.primaryTeal),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.royalBlue),
                 const SizedBox(width: 8),
                 _buildStepItem('2. Products', isActive: true, isDone: false),
                 const SizedBox(width: 8),
@@ -119,10 +119,10 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
           // Target Retailer Context Banner
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: const Color(0xFFCCFBF1),
+            color: AppConstants.softBlueTint,
             child: Row(
               children: [
-                const Icon(Icons.store_rounded, size: 20, color: AppConstants.primaryTealDark),
+                const Icon(Icons.store_rounded, size: 20, color: AppConstants.deepBlue),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -130,14 +130,14 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                     children: [
                       Text(
                         widget.partyName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppConstants.primaryTealDark),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppConstants.deepBlue),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (widget.beatName.isNotEmpty || widget.areaName.isNotEmpty) ...[
                         Text(
                           '${widget.beatName} • ${widget.areaName}',
-                          style: const TextStyle(fontSize: 11, color: AppConstants.primaryTeal),
+                          style: const TextStyle(fontSize: 11, color: AppConstants.royalBlue),
                         ),
                       ],
                     ],
@@ -147,7 +147,7 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppConstants.primaryTeal,
+                      color: AppConstants.royalBlue,
                       borderRadius: BorderRadius.circular(AppConstants.chipRadius),
                     ),
                     child: Text(
@@ -193,11 +193,11 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                       ChoiceChip(
                         label: const Text('All Products'),
                         selected: _selectedFilter == 'all',
-                        selectedColor: AppConstants.primaryTeal.withOpacity(0.12),
+                        selectedColor: AppConstants.softBlueTint,
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: _selectedFilter == 'all' ? AppConstants.primaryTeal : AppConstants.textPrimary,
+                          color: _selectedFilter == 'all' ? AppConstants.royalBlue : AppConstants.textPrimary,
                         ),
                         onSelected: (_) => setState(() => _selectedFilter = 'all'),
                       ),
@@ -212,7 +212,7 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                               Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: const BoxDecoration(
-                                  color: AppConstants.primaryTeal,
+                                  color: AppConstants.primaryOrange,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Text(
@@ -224,11 +224,11 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                           ],
                         ),
                         selected: _selectedFilter == 'ordered',
-                        selectedColor: AppConstants.primaryTeal.withOpacity(0.12),
+                        selectedColor: AppConstants.softBlueTint,
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: _selectedFilter == 'ordered' ? AppConstants.primaryTeal : AppConstants.textPrimary,
+                          color: _selectedFilter == 'ordered' ? AppConstants.royalBlue : AppConstants.textPrimary,
                         ),
                         onSelected: (_) => setState(() => _selectedFilter = 'ordered'),
                       ),
@@ -239,11 +239,11 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                           child: ChoiceChip(
                             label: Text(unit.toUpperCase()),
                             selected: isSelected,
-                            selectedColor: AppConstants.primaryTeal.withOpacity(0.12),
+                            selectedColor: AppConstants.softBlueTint,
                             labelStyle: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: isSelected ? AppConstants.primaryTeal : AppConstants.textPrimary,
+                              color: isSelected ? AppConstants.royalBlue : AppConstants.textPrimary,
                             ),
                             onSelected: (_) => setState(() => _selectedFilter = unit),
                           ),
@@ -346,7 +346,7 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
                   ElevatedButton(
                     onPressed: _totalQuantity > 0 ? widget.onReviewPressed : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryTeal,
+                      backgroundColor: AppConstants.primaryOrange,
                       disabledBackgroundColor: AppConstants.textTertiary.withOpacity(0.3),
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -378,7 +378,7 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isActive ? AppConstants.primaryTeal : (isDone ? const Color(0xFFCCFBF1) : AppConstants.surfaceLight),
+        color: isActive ? AppConstants.deepBlue : (isDone ? AppConstants.softBlueTint : AppConstants.surfaceLight),
         borderRadius: BorderRadius.circular(AppConstants.chipRadius),
       ),
       child: Text(
@@ -386,7 +386,7 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          color: isActive ? Colors.white : (isDone ? AppConstants.primaryTealDark : AppConstants.textSecondary),
+          color: isActive ? Colors.white : (isDone ? AppConstants.deepBlue : AppConstants.textSecondary),
         ),
       ),
     );

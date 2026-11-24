@@ -59,12 +59,12 @@ class AdminDashboardScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFCCFBF1),
+                          color: AppConstants.softBlueTint,
                           borderRadius: BorderRadius.circular(AppConstants.chipRadius),
                         ),
                         child: Text(
                           'FY $activeFy',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.primaryTealDark),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
                         ),
                       ),
                     ],
@@ -79,8 +79,8 @@ class AdminDashboardScreen extends StatelessWidget {
                           label: 'Platform Orders',
                           value: '$totalBookings',
                           icon: Icons.receipt_long_rounded,
-                          color: AppConstants.primaryTeal,
-                          bgLight: const Color(0xFFCCFBF1),
+                          color: AppConstants.royalBlue,
+                          bgLight: AppConstants.softBlueTint,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -89,8 +89,8 @@ class AdminDashboardScreen extends StatelessWidget {
                           label: 'Total Units',
                           value: '$totalQty',
                           icon: Icons.inventory_2_rounded,
-                          color: AppConstants.accentAmber,
-                          bgLight: const Color(0xFFFEF3C7),
+                          color: AppConstants.primaryOrange,
+                          bgLight: AppConstants.softOrangeTint,
                         ),
                       ),
                     ],
@@ -131,11 +131,11 @@ class AdminDashboardScreen extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppConstants.primaryTeal.withOpacity(0.1),
+                            decoration: const BoxDecoration(
+                              color: AppConstants.softBlueTint,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.laptop_chromebook_rounded, color: AppConstants.primaryTeal, size: 22),
+                            child: const Icon(Icons.laptop_chromebook_rounded, color: AppConstants.royalBlue, size: 22),
                           ),
                           const SizedBox(width: 12),
                           const Expanded(

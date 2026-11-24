@@ -26,7 +26,7 @@ class ProductCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppConstants.cardRadius),
         side: BorderSide(
-          color: hasQuantity ? AppConstants.primaryTeal.withOpacity(0.5) : AppConstants.borderLight,
+          color: hasQuantity ? AppConstants.royalBlue.withOpacity(0.6) : AppConstants.borderLight,
           width: hasQuantity ? 1.5 : 1,
         ),
       ),
@@ -39,7 +39,7 @@ class ProductCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: hasQuantity ? AppConstants.primaryTeal : const Color(0xFFF1F5F9),
+                color: hasQuantity ? AppConstants.deepBlue : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,

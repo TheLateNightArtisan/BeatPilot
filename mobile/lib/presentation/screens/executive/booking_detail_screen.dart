@@ -193,12 +193,12 @@ class BookingDetailScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCCFBF1),
+                                color: AppConstants.softBlueTint,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '$qty $unit',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.primaryTealDark),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
                               ),
                             ),
                           ],
@@ -218,7 +218,7 @@ class BookingDetailScreen extends StatelessWidget {
                         ),
                         Text(
                           '$totalQty Units',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.primaryTeal),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
                         ),
                       ],
                     ),

@@ -83,7 +83,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: widget.onNewBookingPressed,
-        backgroundColor: AppConstants.primaryTeal,
+        backgroundColor: AppConstants.primaryOrange,
         tooltip: 'New Booking',
         child: const Icon(Icons.add_shopping_cart_rounded, color: Colors.white),
       ),
@@ -222,7 +222,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
-                                        color: AppConstants.primaryTeal,
+                                        color: AppConstants.royalBlue,
                                       ),
                                     ),
                                     if (beatName.isNotEmpty) ...[
@@ -272,14 +272,14 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: AppConstants.primaryTeal.withOpacity(0.12),
+      selectedColor: AppConstants.softBlueTint,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-        color: isSelected ? AppConstants.primaryTeal : AppConstants.textPrimary,
+        color: isSelected ? AppConstants.royalBlue : AppConstants.textPrimary,
       ),
       side: BorderSide(
-        color: isSelected ? AppConstants.primaryTeal : AppConstants.borderLight,
+        color: isSelected ? AppConstants.royalBlue : AppConstants.borderLight,
       ),
       onSelected: (_) => setState(() => _selectedStatusFilter = key),
     );

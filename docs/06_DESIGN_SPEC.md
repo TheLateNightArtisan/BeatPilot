@@ -60,17 +60,17 @@ BeatPilot follows the official Brand Style Board: [brand_identity_guide.jpg](fil
 
 | State | Colour | Label |
 |---|---|---|
-| Pending | Amber | Pending sync |
-| Syncing | Teal outline | Syncing |
-| Synced | Green | Synced |
-| Failed | Red | Failed |
-| Conflict | Red outline | Review needed |
-| Cancelled | Grey | Cancelled |
-| Processed | Blue | Processed |
-| Flagged | Amber outline | Needs review |
+| Pending | Orange (`#FFF7ED` / `#C2410C`) | Pending sync |
+| Syncing | Royal Blue (`#EBF2FF` / `#1546B0`) | Syncing |
+| Synced | Green (`#DCFCE7` / `#15803D`) | Synced |
+| Failed | Red (`#FEE2E2` / `#DC2626`) | Failed |
+| Conflict | Red outline (`#FEF2F2` / `#DC2626`) | Review needed |
+| Cancelled | Grey (`#F1F5F9` / `#64748B`) | Cancelled |
+| Processed | Royal Blue (`#DBEAFE` / `#1D4ED8`) | Processed |
+| Flagged | Accent Yellow outline (`#FEF9C3` / `#D97706`) | Needs review |
 
 ### Connectivity banner
-A slim bar below the app bar: **Offline: bookings will sync automatically** (amber), **Syncing 3 bookings...** (teal), hidden when online with nothing pending. Tapping opens Sync Center.
+A slim bar below the app bar: **Offline: bookings will sync automatically** (Primary Orange), **Syncing 3 bookings...** (Royal Blue soft banner), hidden when online with nothing pending. Tapping opens Sync Center.
 
 ## 3. Navigation map
 

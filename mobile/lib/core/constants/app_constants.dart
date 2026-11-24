@@ -24,11 +24,18 @@ class AppConstants {
   static const Color accentOrangeDark = Color(0xFFE67E00);
   static const Color accentOrangeLight = accentYellow;
 
+  // Soft Surface & Badge Tints
+  static const Color softBlueTint = Color(0xFFEBF2FF);   // Royal Blue 10% tint
+  static const Color softOrangeTint = Color(0xFFFFF7ED); // Primary Orange 10% tint
+  static const Color softYellowTint = Color(0xFFFEF9C3); // Accent Yellow 10% tint
+  static const Color softGreenTint = Color(0xFFDCFCE7);  // Success Green 10% tint
+  static const Color softRedTint = Color(0xFFFEE2E2);    // Error Red 10% tint
+
   // Backward-compatible Theme Aliases
-  static const Color primaryTeal = primaryNavy;
-  static const Color primaryTealDark = primaryNavyDark;
-  static const Color primaryTealLight = primaryNavyLight;
-  static const Color accentAmber = accentOrange;
+  static const Color primaryTeal = deepBlue;
+  static const Color primaryTealDark = deepBlue;
+  static const Color primaryTealLight = royalBlue;
+  static const Color accentAmber = primaryOrange;
 
   // Feedback Colors
   static const Color successGreen = Color(0xFF16A34A);

@@ -55,7 +55,7 @@ class SyncCenterScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMetricPill('Pending', pendingCount, AppConstants.accentAmber, const Color(0xFFFEF3C7)),
+                      child: _buildMetricPill('Pending', pendingCount, AppConstants.primaryOrange, AppConstants.softOrangeTint),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -88,7 +88,7 @@ class SyncCenterScreen extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppConstants.primaryTeal,
+                    backgroundColor: AppConstants.deepBlue,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
@@ -163,13 +163,13 @@ class SyncCenterScreen extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppConstants.primaryTeal.withOpacity(0.08),
+                                      color: AppConstants.softBlueTint,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Icon(
                                       type.contains('cancel') ? Icons.cancel_outlined : Icons.receipt_long_rounded,
                                       size: 20,
-                                      color: AppConstants.primaryTeal,
+                                      color: AppConstants.royalBlue,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
