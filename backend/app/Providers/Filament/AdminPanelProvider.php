@@ -29,18 +29,18 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(\App\Filament\Pages\Auth\Login::class)
             ->brandName('BeatPilot')
-            ->brandLogo(fn () => asset('images/beatpilot_logo_horizontal.svg'))
-            ->darkModeBrandLogo(fn () => asset('images/beatpilot_logo_horizontal_dark.svg'))
-            ->brandLogoHeight('2.6rem')
-            ->font('Inter')
+            ->brandLogo(fn () => asset('images/beatpilot_logo.png'))
+            ->darkModeBrandLogo(fn () => asset('images/beatpilot_logo_dark.png'))
+            ->brandLogoHeight('2.4rem')
+            ->font('Montserrat')
             ->colors([
-                'primary' => Color::hex('#1E3A8A'),   // Deep Navy (Pilot Blue)
-                'secondary' => Color::hex('#F97316'), // Bold Orange (Pilot Wings)
+                'primary' => Color::hex('#0A2D6B'),   // Deep Blue
+                'secondary' => Color::hex('#FF8C00'), // Primary Orange
+                'info' => Color::hex('#1546B0'),      // Royal Blue
+                'warning' => Color::hex('#FFC107'),   // Accent Yellow
                 'gray' => Color::Slate,
                 'success' => Color::hex('#16A34A'),
-                'warning' => Color::hex('#F59E0B'),
                 'danger' => Color::hex('#DC2626'),
-                'info' => Color::hex('#0284C7'),
             ])
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups([

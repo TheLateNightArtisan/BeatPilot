@@ -8,13 +8,21 @@ class AppConstants {
   // Base API URL (can be customized dynamically via server settings dialog)
   static const String defaultBaseUrl = 'http://127.0.0.1:8000/api/v1';
 
-  // Primary Palette (BeatPilot: Navy & Vibrant Pilot Orange)
-  static const Color primaryNavy = Color(0xFF1E3A8A); // Deep Navy (#1E3A8A)
-  static const Color primaryNavyDark = Color(0xFF172554);
-  static const Color primaryNavyLight = Color(0xFF2563EB);
-  static const Color accentOrange = Color(0xFFF97316); // Bold Orange (#F97316)
-  static const Color accentOrangeDark = Color(0xFFEA580C);
-  static const Color accentOrangeLight = Color(0xFFFB923C);
+  // Primary Palette (BeatPilot Official Brand System)
+  static const Color deepBlue = Color(0xFF0A2D6B);     // Deep Blue (#0A2D6B)
+  static const Color royalBlue = Color(0xFF1546B0);    // Royal Blue (#1546B0)
+  static const Color primaryOrange = Color(0xFFFF8C00); // Primary Orange (#FF8C00)
+  static const Color accentYellow = Color(0xFFFFC107);  // Accent Yellow (#FFC107)
+  static const Color lightGray = Color(0xFFF5F7FA);     // Light Gray (#F5F7FA)
+  static const Color textDark = Color(0xFF1F2937);      // Text Dark (#1F2937)
+
+  // Primary Theme Aliases
+  static const Color primaryNavy = deepBlue;
+  static const Color primaryNavyDark = Color(0xFF061A40);
+  static const Color primaryNavyLight = royalBlue;
+  static const Color accentOrange = primaryOrange;
+  static const Color accentOrangeDark = Color(0xFFE67E00);
+  static const Color accentOrangeLight = accentYellow;
 
   // Backward-compatible Theme Aliases
   static const Color primaryTeal = primaryNavy;
@@ -25,25 +33,25 @@ class AppConstants {
   // Feedback Colors
   static const Color successGreen = Color(0xFF16A34A);
   static const Color errorRed = Color(0xFFDC2626);
-  static const Color warningOrange = Color(0xFFD97706);
-  static const Color infoBlue = Color(0xFF2563EB);
+  static const Color warningOrange = accentYellow;
+  static const Color infoBlue = royalBlue;
 
   // Neutral Colors (Light Theme)
   static const Color backgroundLight = Color(0xFFFFFFFF);
-  static const Color surfaceLight = Color(0xFFF8FAFC);
+  static const Color surfaceLight = Color(0xFFF5F7FA); // #F5F7FA Light Gray
   static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color textTertiary = Color(0xFF94A3B8);
+  static const Color textPrimary = Color(0xFF1F2937);   // #1F2937 Text Dark
+  static const Color textSecondary = Color(0xFF4B5563);
+  static const Color textTertiary = Color(0xFF9CA3AF);
 
   // Neutral Colors (Dark Theme)
-  static const Color backgroundDark = Color(0xFF0A0F1D);
-  static const Color surfaceDark = Color(0xFF111827);
-  static const Color borderDark = Color(0xFF1E293B);
+  static const Color backgroundDark = Color(0xFF061A40);
+  static const Color surfaceDark = Color(0xFF0A2D6B);
+  static const Color borderDark = Color(0xFF1546B0);
 
   // Status Chip Colors
-  static const Color statusPending = Color(0xFFF97316);
-  static const Color statusSyncing = Color(0xFF1E3A8A);
+  static const Color statusPending = primaryOrange;
+  static const Color statusSyncing = royalBlue;
   static const Color statusSynced = Color(0xFF16A34A);
   static const Color statusFailed = Color(0xFFDC2626);
   static const Color statusConflict = Color(0xFFDC2626);

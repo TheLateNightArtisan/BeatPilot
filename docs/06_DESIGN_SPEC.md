@@ -16,49 +16,44 @@
 
 ## 2. Visual system
 
-| Token | Value |
-|---|---|
-| Primary | Deep Navy `#1E3A8A` |
-| Primary dark | `#172554` |
-| Accent | Bold Orange `#F97316` |
-| Success | `#16A34A` |
-| Error | `#DC2626` |
-| Warning | `#F59E0B` |
-| Neutral text | `#111827` (primary), `#6B7280` (secondary) |
-| Background | `#FFFFFF`, surface `#F3F4F6`, border `#E5E7EB` |
-| Dark theme | Background `#0B1220`, surface `#111827`, same accents adjusted for contrast |
-| Font | Inter (fall back to system sans) |
+| Token | Value | Meaning |
+|---|---|---|
+| Deep Blue (Primary) | `#0A2D6B` | Brand foundation, control tower, primary buttons & headers |
+| Royal Blue | `#1546B0` | Active states, app icon gradient highlight, info links |
+| Primary Orange (Accent) | `#FF8C00` | Pilot wings, Telegram flight icon, call-to-actions, pending sync |
+| Accent Yellow | `#FFC107` | Wing gradient tips, warning badges, highlights |
+| Light Gray | `#F5F7FA` | Primary background, surface canvas |
+| Text Dark | `#1F2937` | High-contrast body text, primary labels |
+| Success | `#16A34A` | Synced status, completed routes |
+| Error | `#DC2626` | Sync conflicts, form errors |
+| Font | Montserrat (Bold / SemiBold) | Modern, clean geometric sans-serif |
 | Type scale | Title 22/28, Heading 18/24, Body 16/24, Caption 13/18 |
 | Spacing | 4 dp grid (4, 8, 12, 16, 24, 32) |
 | Radius | Cards 12 dp, buttons 12 dp, chips 999 dp |
 | Touch target | Minimum 48 x 48 dp |
 | Icons | Material Symbols (rounded) |
 
-### 2.1 Brand Identity System & Logo Guidelines
+### 2.1 Brand Identity System & Official Brand Board
 
-The BeatPilot brand mark symbolizes precision navigation, flight velocity, and grounded operational trust for field sales teams.
+BeatPilot follows the official Brand Style Board: [brand_identity_guide.jpg](file:///opt/homebrew/var/www/beatbook/docs/assets/brand_identity_guide.jpg).
 
-#### Geometry & Core Symbolism
-- **Central Foundation Roundel (`#1E3A8A` Deep Navy):** Represents stability, operational grounding, and the central control tower. Radius `R=60px`.
-- **Location Pin (`#FFFFFF` Pure White):** Golden-proportion teardrop silhouette representing retail beats, geotargeted outlets, and field visits.
-- **Dynamic Supersonic Paper Plane (`#F97316` Bold Orange / `#EA580C` Facet):** Represents agile order booking, speed, velocity, and direct communication between field executives and headquarters.
-- **Symmetrical 3-Feather Pilot Wings (`#F97316` Bold Orange):** Flank the roundel with concentric negative-space clearance (`6px` channel). Feathers sweep upward at a dihedral flight angle of +15° to +25°, conveying lift, progress, and victory:
-  - *Top Feather:* Longest leading-edge sweep (`130px` span) with a 45° aerodynamic chamfer tip.
-  - *Middle Feather:* Airfoil stabilizing channel (`100px` span).
-  - *Bottom Feather:* Base grounding stabilizer (`76px` span).
+#### Symbol Architecture
+- **Location Pin Frame:** Deep Blue (`#0A2D6B`) location pin with an inner crisp white border and deep blue core.
+- **Telegram Flight Plane:** Sits within the pin core, styled with an energetic gradient from Primary Orange (`#FF8C00`) to Accent Yellow (`#FFC107`).
+- **Aerodynamic Pilot Wings:** 3 horizontal tiered feathers flanking the pin with an energetic gradient (`#FF8C00` to `#FFC107`), concentric clearance around the pin, and lower 45° chamfers.
+- **Wordmark ("BeatPilot"):** Set in `Montserrat` Bold / SemiBold in Deep Blue (`#0A2D6B`), featuring the signature **Primary Orange Dot on the 'i'** (`#FF8C00`).
 
-#### Brand Lockups & Asset Matrix
-| Lockup | Ratio / Canvas | File Path | Application |
+#### Deliverables & Asset Matrix
+| Asset Lockup | Aspect Ratio / Specs | File Path | Usage |
 |---|---|---|---|
-| **Stacked Emblem (Primary)** | 4:3 (640×480) | `images/beatpilot_logo.svg`<br>`docs/assets/beatpilot_logo.png` | Splash screens, auth screens, marketing collateral, official reports. |
-| **Square App Icon** | 1:1 (512×512) | `images/beatpilot_icon.svg`<br>`docs/assets/beatpilot_icon.png` | Android adaptive launcher icons (mdpi to xxxhdpi), app stores, web favicons. |
-| **Horizontal Navbar (Light)** | 4.75:1 (380×80) | `images/beatpilot_logo_horizontal.svg` | Light theme web headers, email headers, printed invoices. |
-| **Horizontal Navbar (Dark)** | 4.75:1 (380×80) | `images/beatpilot_logo_horizontal_dark.svg` | Filament admin topbar, dark mode navigation headers. |
-| **Standalone Badge** | 2.1:1 (420×200) | `images/beatpilot_symbol.svg` | Watermarks, status stamps, app headers. |
-
-#### Typography
-- **Wordmark:** `Plus Jakarta Sans` / `Inter`, 800 ExtraBold, letter-spacing `-0.02em` (`-1px`).
-- **Category Subtitle:** `Inter`, 700 Bold uppercase, letter-spacing `0.5em` (`6px`).
+| **Web Portal Logo** | 3000 × 1000 (3:1) | `backend/public/images/beatpilot_logo.png`<br>`docs/assets/beatpilot_logo.png` | Web portals, invoices, official report headers. |
+| **App Icon** | 1024 × 1024 (1:1) | `backend/public/images/beatpilot_icon.png`<br>`docs/assets/beatpilot_icon.png` | Android adaptive icon base, Google Play, app stores. |
+| **Compact Logo** | 1200 × 400 (3:1) | `backend/public/images/beatpilot_logo_compact.png`<br>`docs/assets/beatpilot_logo_compact.png` | Admin topbar compact view, mobile drawer headers. |
+| **Dark Mode Version** | 320 × 70 | `backend/public/images/beatpilot_logo_dark.png`<br>`docs/assets/beatpilot_logo_dark.png` | Filament Admin top navigation bar (Dark theme). |
+| **Light Mode Version** | 300 × 70 | `backend/public/images/beatpilot_logo_light.png`<br>`docs/assets/beatpilot_logo_light.png` | Filament Admin top navigation bar (Light theme). |
+| **Favicon** | 512 × 512 & 32 × 32 | `backend/public/images/beatpilot_favicon.png`<br>`backend/public/images/favicon-32x32.png` | Browser tab icon, web bookmarks. |
+| **Monochrome & White** | High Contrast | `docs/assets/beatpilot_logo_monochrome.png`<br>`docs/assets/beatpilot_logo_white.png` | Single-color thermal receipts, stamps, embossing. |
+| **Brand Guide Reference** | Full Board | `docs/assets/brand_identity_guide.jpg` | Complete visual brand identity reference sheet. |
 
 ### Status chips
 

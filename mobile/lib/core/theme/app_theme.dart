@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 
 class AppTheme {
-  static const String fontFamily = 'Inter';
+  static const String fontFamily = 'Montserrat';
 
   static ThemeData get lightTheme {
     return ThemeData(
