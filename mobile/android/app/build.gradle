@@ -24,7 +24,7 @@ if (flutterVersionName == null) {
 }
 
 android {
-    namespace = "com.beatbook.mobile"
+    namespace = "com.beatpilot.mobile"
     compileSdk = 34
     ndkVersion = flutter.ndkVersion
 
@@ -38,7 +38,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.beatbook.mobile"
+        applicationId = "com.beatpilot.mobile"
         // Min SDK 21 is required for Drift, SQLCipher encryption and SQLite3 libs
         minSdk = 21
         targetSdk = 34

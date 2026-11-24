@@ -9,14 +9,14 @@ class AppTheme {
       useMaterial3: true,
       fontFamily: fontFamily,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppConstants.primaryTeal,
-        primary: AppConstants.primaryTeal,
+        seedColor: AppConstants.primaryNavy,
+        primary: AppConstants.primaryNavy,
         onPrimary: Colors.white,
-        primaryContainer: const Color(0xFFCCFBF1),
-        onPrimaryContainer: AppConstants.primaryTealDark,
-        secondary: AppConstants.accentAmber,
+        primaryContainer: const Color(0xFFDBEAFE),
+        onPrimaryContainer: AppConstants.primaryNavyDark,
+        secondary: AppConstants.accentOrange,
         onSecondary: Colors.white,
-        secondaryContainer: const Color(0xFFFEF3C7),
+        secondaryContainer: const Color(0xFFFFEDD5),
         surface: AppConstants.backgroundLight,
         onSurface: AppConstants.textPrimary,
         error: AppConstants.errorRed,
@@ -24,14 +24,14 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: AppConstants.surfaceLight,
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppConstants.primaryTeal,
+        backgroundColor: AppConstants.primaryNavy,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
         iconTheme: IconThemeData(color: Colors.white),
@@ -49,7 +49,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppConstants.primaryTeal,
+          backgroundColor: AppConstants.primaryNavy,
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
           shape: RoundedRectangleBorder(
@@ -65,9 +65,9 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppConstants.primaryTeal,
+          foregroundColor: AppConstants.primaryNavy,
           minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
-          side: const BorderSide(color: AppConstants.primaryTeal, width: 1.5),
+          side: const BorderSide(color: AppConstants.primaryNavy, width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
           ),
@@ -80,7 +80,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppConstants.primaryTeal,
+          foregroundColor: AppConstants.primaryNavy,
           minimumSize: const Size(AppConstants.minTouchTarget, AppConstants.minTouchTarget),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
@@ -102,7 +102,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
-          borderSide: const BorderSide(color: AppConstants.primaryTeal, width: 2),
+          borderSide: const BorderSide(color: AppConstants.primaryNavy, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
@@ -134,7 +134,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
-        selectedItemColor: AppConstants.primaryTeal,
+        selectedItemColor: AppConstants.primaryNavy,
         unselectedItemColor: AppConstants.textSecondary,
         selectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
@@ -150,11 +150,11 @@ class AppTheme {
       fontFamily: fontFamily,
       brightness: Brightness.dark,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppConstants.primaryTeal,
+        seedColor: AppConstants.primaryNavy,
         brightness: Brightness.dark,
-        primary: const Color(0xFF2DD4BF), // Lighter teal for dark mode contrast
+        primary: const Color(0xFF60A5FA), // High contrast blue for dark surfaces
         onPrimary: AppConstants.backgroundDark,
-        secondary: AppConstants.accentAmber,
+        secondary: AppConstants.accentOrange,
         surface: AppConstants.surfaceDark,
         onSurface: Colors.white,
         error: const Color(0xFFF87171),
@@ -188,7 +188,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
-          borderSide: const BorderSide(color: Color(0xFF2DD4BF), width: 2),
+          borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),

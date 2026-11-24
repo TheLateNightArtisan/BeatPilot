@@ -1,4 +1,4 @@
-package com.beatbook.mobile
+package com.beatpilot.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

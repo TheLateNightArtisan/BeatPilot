@@ -28,14 +28,16 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(\App\Filament\Pages\Auth\Login::class)
-            ->brandName('BeatBook')
+            ->brandName('BeatPilot')
+            ->brandLogo(fn () => asset('images/beatpilot_logo.svg'))
+            ->brandLogoHeight('2.4rem')
             ->font('Inter')
             ->colors([
-                'primary' => Color::hex('#0F766E'),   // Deep Teal
-                'secondary' => Color::hex('#F59E0B'), // Coral Amber
+                'primary' => Color::hex('#1E3A8A'),   // Deep Navy (Pilot Blue)
+                'secondary' => Color::hex('#F97316'), // Bold Orange (Pilot Wings)
                 'gray' => Color::Slate,
                 'success' => Color::hex('#16A34A'),
-                'warning' => Color::hex('#D97706'),
+                'warning' => Color::hex('#F59E0B'),
                 'danger' => Color::hex('#DC2626'),
                 'info' => Color::hex('#0284C7'),
             ])

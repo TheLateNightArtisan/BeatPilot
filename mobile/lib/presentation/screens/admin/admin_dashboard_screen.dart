@@ -26,7 +26,7 @@ class AdminDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('BeatBook Head Office'),
+        title: const Text('BeatPilot Head Office'),
         actions: [
           IconButton(
             icon: const Icon(Icons.sync_rounded),

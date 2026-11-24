@@ -1,6 +1,6 @@
-# BeatBook
+# BeatPilot
 
-Offline-first multi-vendor field booking platform.
+Offline-first multi-vendor field sales and route navigation platform.
 
 - **Mobile app (Flutter, Android first):** Executive, Manager and Admin
 - **Web admin (Laravel + Filament):** Admin and Super Admin

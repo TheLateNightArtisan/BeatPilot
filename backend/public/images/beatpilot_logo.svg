@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320" width="100%" height="100%">
+  <!-- Background -->
+  <rect width="500" height="320" fill="#FFFFFF"/>
+
+  <!-- Left Pilot Wing (3 geometric feathers) -->
+  <g fill="#F97316">
+    <!-- Top feather -->
+    <path d="M 175 110 L 90 95 C 80 93 75 105 85 110 L 175 130 Z"/>
+    <!-- Middle feather -->
+    <path d="M 175 128 L 105 120 C 95 119 92 130 100 134 L 175 148 Z"/>
+    <!-- Bottom feather -->
+    <path d="M 175 146 L 125 144 C 117 143 115 152 122 155 L 175 162 Z"/>
+  </g>
+
+  <!-- Right Pilot Wing (3 geometric feathers) -->
+  <g fill="#F97316">
+    <!-- Top feather -->
+    <path d="M 325 110 L 410 95 C 420 93 425 105 415 110 L 325 130 Z"/>
+    <!-- Middle feather -->
+    <path d="M 325 128 L 395 120 C 405 119 408 130 400 134 L 325 148 Z"/>
+    <!-- Bottom feather -->
+    <path d="M 325 146 L 375 144 C 383 143 385 152 378 155 L 325 162 Z"/>
+  </g>
+
+  <!-- Centered Navy Circle -->
+  <circle cx="250" cy="130" r="62" fill="#1E3A8A"/>
+
+  <!-- White Location Pin -->
+  <path d="M 250 82 C 230 82 215 97 215 117 C 215 137 238 165 250 176 C 262 165 285 137 285 117 C 285 97 270 82 250 82 Z" fill="#FFFFFF"/>
+
+  <!-- Orange Paper Plane Inside Pin -->
+  <g fill="#F97316">
+    <path d="M 250 96 L 268 132 L 250 124 L 232 132 Z"/>
+    <path d="M 250 96 L 250 124 L 268 132 Z" fill="#EA580C"/>
+  </g>
+
+  <!-- Wordmark "BeatPilot" -->
+  <text x="250" y="255" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#1E3A8A" letter-spacing="-1">BeatPilot</text>
+  <text x="250" y="285" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#F97316" letter-spacing="4">FIELD SALES &amp; OPERATIONS</text>
+</svg>

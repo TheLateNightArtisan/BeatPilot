@@ -45,7 +45,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('BeatBook'),
+        title: const Text('BeatPilot'),
         actions: [
           // Outbox Sync Icon with Badge
           Stack(

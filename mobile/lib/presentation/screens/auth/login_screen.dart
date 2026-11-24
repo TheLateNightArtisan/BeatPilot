@@ -134,29 +134,42 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: 76,
                       height: 76,
                       decoration: BoxDecoration(
-                        color: AppConstants.primaryTeal,
-                        borderRadius: BorderRadius.circular(18),
+                        color: AppConstants.primaryNavy,
+                        borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: AppConstants.primaryTeal.withOpacity(0.3),
-                            blurRadius: 16,
+                            color: AppConstants.primaryNavy.withOpacity(0.35),
+                            blurRadius: 18,
                             offset: const Offset(0, 6),
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.local_shipping_rounded,
-                        color: Colors.white,
-                        size: 42,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(
+                            Icons.location_on_rounded,
+                            color: Colors.white,
+                            size: 46,
+                          ),
+                          Positioned(
+                            top: 20,
+                            child: Icon(
+                              Icons.flight_rounded,
+                              color: AppConstants.accentOrange,
+                              size: 22,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'BeatBook',
+                    'BeatPilot',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: 30,
                       fontWeight: FontWeight.bold,
                       color: AppConstants.textPrimary,
                       letterSpacing: -0.5,
@@ -164,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Offline-First Field Sales & Booking',
+                    'Field Sales & Route Navigation',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,

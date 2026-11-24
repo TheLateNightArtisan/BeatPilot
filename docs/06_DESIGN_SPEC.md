@@ -1,9 +1,9 @@
-# BeatBook: Design Specification
+# BeatPilot: Design Specification
 
 | | |
 |---|---|
-| **Version** | 1.0 draft |
-| **Date** | 2026-11-23 |
+| **Version** | 2.0 (BeatPilot Rebranding) |
+| **Date** | 2026-11-24 |
 | **Platforms** | Android app (Executive, Manager, Admin), Admin web panel |
 
 ## 1. Design principles
@@ -18,12 +18,12 @@
 
 | Token | Value |
 |---|---|
-| Primary | Deep teal `#0F766E` |
-| Primary dark | `#115E59` |
-| Accent | Amber `#F59E0B` |
+| Primary | Deep Navy `#1E3A8A` |
+| Primary dark | `#172554` |
+| Accent | Bold Orange `#F97316` |
 | Success | `#16A34A` |
 | Error | `#DC2626` |
-| Warning | `#D97706` |
+| Warning | `#F59E0B` |
 | Neutral text | `#111827` (primary), `#6B7280` (secondary) |
 | Background | `#FFFFFF`, surface `#F3F4F6`, border `#E5E7EB` |
 | Dark theme | Background `#0B1220`, surface `#111827`, same accents adjusted for contrast |

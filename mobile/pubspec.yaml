@@ -1,5 +1,5 @@
-name: beatbook_mobile
-description: "BeatBook Offline-First Field Booking Mobile Client"
+name: beatpilot_mobile
+description: "BeatPilot Offline-First Field Sales & Booking Client"
 publish_to: 'none'
 version: 1.0.0+1
 
