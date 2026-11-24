@@ -5,7 +5,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   static const int schemaVersion = 1;
 
-  // Base API URL
+  // Base API URL (can be customized dynamically via server settings dialog)
   static const String defaultBaseUrl = 'http://127.0.0.1:8000/api/v1';
 
   // Primary Palette (06_DESIGN_SPEC.md)
@@ -59,4 +59,5 @@ class AppConstants {
   static const String keyDbEncryptionKey = 'beatbook_db_encryption_key';
   static const String keyMasterCursor = 'beatbook_master_sync_cursor';
   static const String keyLastMasterSync = 'beatbook_last_master_sync';
+  static const String keyCustomBaseUrl = 'beatbook_custom_base_url';
 }

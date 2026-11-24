@@ -20,6 +20,17 @@ class SecureStorageService {
     await _storage.delete(key: AppConstants.keyAuthToken);
   }
 
+  Future<void> saveBaseUrl(String url) async {
+    await _storage.write(key: AppConstants.keyCustomBaseUrl, value: url);
+  }
+
+  Future<String> getBaseUrl() async {
+    final stored = await _storage.read(key: AppConstants.keyCustomBaseUrl);
+    return (stored != null && stored.trim().isNotEmpty)
+        ? stored.trim()
+        : AppConstants.defaultBaseUrl;
+  }
+
   Future<String> getOrCreateDeviceUid() async {
     String? uid = await _storage.read(key: AppConstants.keyDeviceUid);
     if (uid == null || uid.isEmpty) {
