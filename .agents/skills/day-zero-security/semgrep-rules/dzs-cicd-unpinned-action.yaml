@@ -1,0 +1,13 @@
+rules:
+  - id: dzs-cicd-unpinned-action
+    languages: [yaml]
+    severity: WARNING
+    message: |
+      Third-party action pinned to a mutable tag.
+    patterns:
+      - pattern-regex: 'uses:\\s*[^@\n]+@v[0-9]'
+    metadata:
+      dzs-section: 'S62'
+      dzs-category: 'CI/CD pipeline security'
+      cwe: 'CWE-829'
+      owasp: 'A05'

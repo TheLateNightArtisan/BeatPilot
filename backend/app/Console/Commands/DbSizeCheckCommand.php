@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class DbSizeCheckCommand extends Command
 {
-    protected $signature = 'beatbook:db-size-check';
+    protected $signature = 'beatpilot:db-size-check';
+    protected $aliases = ['beatbook:db-size-check'];
 
     protected $description = 'Monitors sizes of master and financial year databases';
 

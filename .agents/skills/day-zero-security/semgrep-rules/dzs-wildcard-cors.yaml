@@ -1,0 +1,14 @@
+rules:
+  - id: dzs-wildcard-cors
+    languages: [javascript, typescript, yaml, json, php]
+    severity: WARNING
+    message: |
+      Permissive CORS: Access-Control-Allow-Origin: *.
+    patterns:
+      - pattern-regex: 'Access-Control-Allow-Origin:\\s*\\*'
+      - pattern-regex: 'allowed_origins\\s*[:=].*\\*'
+    metadata:
+      dzs-section: 'S10'
+      dzs-category: 'CORS misconfiguration'
+      cwe: 'CWE-942'
+      owasp: 'A05'

@@ -1,0 +1,65 @@
+# Day Zero Security — repository hygiene
+
+# --- OS -------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# --- Editors / IDEs --------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.\#*
+\#*\#
+
+# --- Logs & temporary ------------------------------------------------------
+*.log
+logs/
+tmp/
+temp/
+*.bak
+*.orig
+*.rej
+
+# --- Environment variables -------------------------------------------------
+# Real secrets never belong in this repo. Keep the example template tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!tests/fixtures/*.key
+
+# --- Dependencies ----------------------------------------------------------
+node_modules/
+vendor/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.bundle/
+
+# --- Build / coverage ------------------------------------------------------
+dist/
+build/
+out/
+coverage/
+*.sarif
+
+# --- Security scanner output ----------------------------------------------
+self-audit-report.md
+scan-results.md
+pipeline-summary.md
+gitleaks-report.*
+
+# --- Local scratch files --------------------------------------------------
+upgrade-phase.md
+fix_semgrep_rules.py

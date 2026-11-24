@@ -26,4 +26,17 @@ class AuthApi {
     final response = await client.dio.get('/me');
     return response.data['data'] as Map<String, dynamic>;
   }
+
+  Future<Map<String, dynamic>> deleteAccount(String password) async {
+    final response = await client.dio.delete('/me/account', data: {
+      'password': password,
+      'confirmation': 'CONFIRM',
+    });
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getPrivacyPolicy() async {
+    final response = await client.dio.get('/privacy-policy');
+    return response.data['data'] as Map<String, dynamic>;
+  }
 }

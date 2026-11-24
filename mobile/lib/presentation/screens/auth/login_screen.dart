@@ -40,6 +40,49 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _showPrivacyPolicyDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+        title: const Row(
+          children: [
+            Icon(Icons.shield_outlined, color: AppConstants.royalBlue, size: 22),
+            SizedBox(width: 8),
+            Text('Privacy & DPDP Notice', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: const SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'BeatPilot complies with India\'s Digital Personal Data Protection Act, 2023 (DPDP Act) and Google Play user data safety guidelines.',
+                style: TextStyle(fontSize: 12, height: 1.4, color: AppConstants.textSecondary),
+              ),
+              SizedBox(height: 10),
+              Text(
+                '• Purpose: Field sales order booking, route management, and offline sync.\n'
+                '• Data Collected: Name, phone number, retailer shop details, device identifier.\n'
+                '• Security: AES-256 / SQLCipher encrypted storage, TLS 1.3 transit encryption.\n'
+                '• Data Rights: Right to access, export, and account deletion under Section 12.\n'
+                '• Statutory Retention: 72 months for sales invoices under Indian GST regulations.',
+                style: TextStyle(fontSize: 11, height: 1.4, color: AppConstants.textPrimary),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showServerConfigDialog() async {
     final storage = SecureStorageService();
     final currentUrl = await storage.getBaseUrl();
@@ -345,6 +388,23 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // DPDP Act & Privacy Policy Notice Link
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _showPrivacyPolicyDialog,
+                      icon: const Icon(Icons.shield_outlined, size: 15, color: AppConstants.royalBlue),
+                      label: const Text(
+                        'Privacy Policy & DPDP Data Rights',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppConstants.royalBlue,
+                        ),
+                      ),
                     ),
                   ),
                 ],

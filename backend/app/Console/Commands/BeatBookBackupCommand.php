@@ -9,9 +9,11 @@ use Illuminate\Support\Facades\File;
 
 class BeatBookBackupCommand extends Command
 {
-    protected $signature = 'beatbook:backup
+    protected $signature = 'beatpilot:backup
                             {--db=all : Target databases (all, master, or fy code e.g. 2026-27)}
                             {--keep=7 : Number of days to retain backups}';
+
+    protected $aliases = ['beatbook:backup'];
 
     protected $description = 'Creates compressed, verified mysqldump backups for master and FY databases';
 
@@ -22,12 +24,14 @@ class BeatBookBackupCommand extends Command
 
         $backupDir = storage_path('app/backups');
         if (!File::exists($backupDir)) {
-            File::makeDirectory($backupDir, 0755, true);
+            File::makeDirectory($backupDir, 0700, true);
+        } else {
+            @chmod($backupDir, 0700);
         }
 
         $databases = [];
         if ($target === 'all' || $target === 'master') {
-            $databases[] = 'beatbook_master';
+            $databases[] = config('database.connections.master.database', 'beatbook_master');
         }
 
         if ($target === 'all') {
@@ -56,16 +60,32 @@ class BeatBookBackupCommand extends Command
             $filename = "backup_{$db}_{$timestamp}.sql.gz";
             $filepath = "{$backupDir}/{$filename}";
 
+            // Pass password safely via environment variable to avoid process listing exposure (CWE-214)
+            $env = array_merge($_ENV, [
+                'MYSQL_PWD' => (string) $password,
+            ]);
+
             $cmd = sprintf(
-                'mysqldump -h %s -u %s -p%s --single-transaction --routines --triggers --no-tablespaces %s 2>/dev/null | gzip > %s',
+                'mysqldump -h %s -u %s --single-transaction --routines --triggers --no-tablespaces %s 2>/dev/null | gzip > %s',
                 escapeshellarg($host),
                 escapeshellarg($username),
-                escapeshellarg($password),
                 escapeshellarg($db),
                 escapeshellarg($filepath)
             );
 
-            exec($cmd, $output, $exitCode);
+            $process = proc_open($cmd, [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ], $pipes, null, $env);
+
+            $exitCode = 1;
+            if (is_resource($process)) {
+                fclose($pipes[0]);
+                fclose($pipes[1]);
+                fclose($pipes[2]);
+                $exitCode = proc_close($process);
+            }
 
             if ($exitCode === 0 && File::exists($filepath) && File::size($filepath) > 0) {
                 $sizeMb = round(File::size($filepath) / 1024 / 1024, 3);

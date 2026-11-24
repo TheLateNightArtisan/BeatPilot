@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\FinancialYearController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PrivacyController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SyncController;
 use Illuminate\Support\Facades\Route;
@@ -18,9 +19,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->group(function () {
-    // Public endpoints
+    // Public endpoints (rate-limited login to mitigate brute-force attacks)
     Route::get('/health', [HealthController::class, 'check']);
-    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/privacy-policy', [PrivacyController::class, 'getPolicy']);
 
     // Authenticated routes
     Route::middleware('auth:sanctum')->group(function () {
@@ -29,13 +31,18 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/me/password', [AuthController::class, 'changePassword']);
 
+        // Data Principal Rights (DPDP Act 2023 & Google Play Account Deletion)
+        Route::get('/me/privacy', [PrivacyController::class, 'getUserPrivacySummary']);
+        Route::get('/me/export-data', [PrivacyController::class, 'exportUserData']);
+        Route::delete('/me/account', [PrivacyController::class, 'deleteAccount']);
+
         // Devices
         Route::post('/devices', [DeviceController::class, 'register']);
         Route::post('/devices/heartbeat', [DeviceController::class, 'heartbeat']);
 
         // Sync Engine
         Route::get('/sync/master', [SyncController::class, 'pullMaster']);
-        Route::post('/sync/push', [SyncController::class, 'push']);
+        Route::post('/sync/push', [SyncController::class, 'push'])->middleware('throttle:60,1');
         Route::get('/sync/bookings', [SyncController::class, 'pullBookings']);
 
         // Bookings (Online queries and status updates)
@@ -48,9 +55,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
         Route::get('/dashboard/top-products', [DashboardController::class, 'topProducts']);
 
-        // Reports & Exports
+        // Reports & Exports (Throttled to protect server resources)
         Route::get('/reports/bookings', [ReportController::class, 'bookings']);
-        Route::post('/reports/export', [ReportController::class, 'export']);
+        Route::post('/reports/export', [ReportController::class, 'export'])->middleware('throttle:10,1');
         Route::get('/reports/export/{id}', [ReportController::class, 'showExport']);
         Route::get('/reports/export/{id}/download', [ReportController::class, 'downloadExport']);
 

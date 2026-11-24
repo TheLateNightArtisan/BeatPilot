@@ -96,6 +96,8 @@ class GenerateReportExportJob implements ShouldQueue
             Cache::put("export_{$this->exportId}", [
                 'status' => 'completed',
                 'format' => $format,
+                'user_id' => $this->filters['user_id'] ?? null,
+                'tenant_id' => $this->filters['tenant_id'] ?? null,
                 'file_size' => file_exists($filePath) ? filesize($filePath) : 0,
                 'completed_at' => Carbon::now()->toISOString(),
             ], 3600);
@@ -105,6 +107,8 @@ class GenerateReportExportJob implements ShouldQueue
             Cache::put("export_{$this->exportId}", [
                 'status' => 'failed',
                 'format' => $format,
+                'user_id' => $this->filters['user_id'] ?? null,
+                'tenant_id' => $this->filters['tenant_id'] ?? null,
                 'error' => $e->getMessage(),
                 'failed_at' => Carbon::now()->toISOString(),
             ], 3600);

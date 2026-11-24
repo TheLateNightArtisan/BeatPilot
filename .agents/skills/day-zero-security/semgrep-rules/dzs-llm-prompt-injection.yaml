@@ -1,0 +1,14 @@
+rules:
+  - id: dzs-llm-prompt-injection
+    languages: [python, javascript, typescript]
+    severity: WARNING
+    message: |
+      Possible prompt injection: untrusted content concatenated into an LLM prompt.
+    patterns:
+      - pattern-regex: '(system_?prompt|prompt|messages)\\s*[+=]\\s*.*(retrieved|document|chunk|user_input|question)'
+      - pattern-regex: 'f".*(question|prompt|input).*\\$\\{'
+    metadata:
+      dzs-section: 'S42'
+      dzs-category: 'LLM prompt injection'
+      cwe: 'CWE-77'
+      owasp: 'LLM01'

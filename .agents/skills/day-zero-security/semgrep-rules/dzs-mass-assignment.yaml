@@ -1,0 +1,20 @@
+rules:
+  - id: dzs-mass-assignment
+    languages: [php, python, javascript, typescript]
+    severity: WARNING
+    message: |
+      Mass assignment: request body bound directly to a model.
+    patterns:
+      - pattern: |
+          User(**$REQUEST)
+      - pattern: |
+          Object.assign($MODEL, $REQUEST.body)
+      - pattern: |
+          $MODEL.update($REQUEST.body)
+      - pattern: |
+          params.permit!
+    metadata:
+      dzs-section: 'S29'
+      dzs-category: 'Mass assignment'
+      cwe: 'CWE-915'
+      owasp: 'API3:2023'

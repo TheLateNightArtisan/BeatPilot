@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Artisan;
 
 class BeatBookFyMigrate extends Command
 {
-    protected $signature = 'beatbook:fy:migrate {db_key? : Database key from fy_databases (e.g. fy_2026_27)} {--all : Migrate all registered FY databases}';
+    protected $signature = 'beatpilot:fy:migrate {db_key? : Database key from fy_databases (e.g. fy_2026_27)} {--all : Migrate all registered FY databases}';
+    protected $aliases = ['beatbook:fy:migrate'];
 
     protected $description = 'Run FY migrations against registered financial year database(s)';
 

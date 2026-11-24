@@ -1,0 +1,22 @@
+rules:
+  - id: dzs-weak-tls
+    languages: [php, python, javascript, typescript, yaml, json]
+    severity: WARNING
+    message: |
+      TLS verification disabled.
+    patterns:
+      - pattern: |
+          CURLOPT_SSL_VERIFYPEER => false
+      - pattern: |
+          verify=False
+      - pattern: |
+          rejectUnauthorized: false
+      - pattern: |
+          NODE_TLS_REJECT_UNAUTHORIZED=0
+      - pattern: |
+          skip_credentials_validation = true
+    metadata:
+      dzs-section: 'S6'
+      dzs-category: 'Insecure TLS'
+      cwe: 'CWE-295'
+      owasp: 'A02'

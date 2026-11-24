@@ -1,0 +1,15 @@
+rules:
+  - id: dzs-mobile-webview
+    languages: [java, kotlin, swift, objective-c]
+    severity: ERROR
+    message: |
+      Insecure WebView: JavaScript interface exposed or file access enabled.
+    patterns:
+      - pattern-regex: 'addJavascriptInterface\\(_,\\s*_\\)'
+      - pattern-regex: 'setJavaScriptEnabled\\(true\\)'
+      - pattern-regex: 'setAllowFileAccess\\(true\\)'
+    metadata:
+      dzs-section: 'S49'
+      dzs-category: 'Insecure WebView'
+      cwe: 'CWE-79'
+      owasp: 'M1'

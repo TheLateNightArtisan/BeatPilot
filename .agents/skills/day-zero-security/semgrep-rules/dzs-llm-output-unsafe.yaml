@@ -1,0 +1,13 @@
+rules:
+  - id: dzs-llm-output-unsafe
+    languages: [python, javascript, typescript]
+    severity: WARNING
+    message: |
+      LLM model output reaches a dangerous sink without sanitization.
+    patterns:
+      - pattern-regex: '(innerHTML|document\\.write|exec\\(|eval\\(|system\\()\\s*=?.{0,30}(completion|llm|response|model|answer)'
+    metadata:
+      dzs-section: 'S42'
+      dzs-category: 'LLM insecure output handling'
+      cwe: 'CWE-79'
+      owasp: 'LLM02'

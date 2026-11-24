@@ -1,0 +1,14 @@
+rules:
+  - id: dzs-cloud-serverless
+    languages: [yaml, json]
+    severity: WARNING
+    message: |
+      Serverless: secrets in environment variables.
+    patterns:
+      - pattern-regex: 'DB_PASSWORD|SECRET|TOKEN|PASSWORD\\s*[:=]\\s*["\']'
+      - pattern-regex: 'authLevel:\\s*anonymous'
+    metadata:
+      dzs-section: 'S59'
+      dzs-category: 'Serverless security'
+      cwe: 'CWE-??'
+      owasp: 'A05'

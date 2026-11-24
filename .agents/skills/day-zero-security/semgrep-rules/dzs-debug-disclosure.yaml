@@ -1,0 +1,20 @@
+rules:
+  - id: dzs-debug-disclosure
+    languages: [php, python, javascript, typescript, yaml, json]
+    severity: INFO
+    message: |
+      Debug or error disclosure enabled in production.
+    patterns:
+      - pattern: |
+          display_errors = On
+      - pattern: |
+          APP_DEBUG = true
+      - pattern: |
+          error_reporting(E_ALL)
+      - pattern: |
+          skip_credentials_validation = true
+    metadata:
+      dzs-section: 'S15'
+      dzs-category: 'Error disclosure'
+      cwe: 'CWE-209'
+      owasp: 'A05'

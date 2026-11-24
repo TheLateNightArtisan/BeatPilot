@@ -1,0 +1,15 @@
+rules:
+  - id: dzs-mobile-no-obfuscation
+    languages: [xml, java, kotlin]
+    severity: WARNING
+    message: |
+      Anti-tampering gap: minifyEnabled false, allowBackup true.
+    patterns:
+      - pattern-regex: 'minifyEnabled\\s*false'
+      - pattern-regex: 'android:allowBackup="true"'
+      - pattern-regex: 'android:usesCleartextTraffic="true"'
+    metadata:
+      dzs-section: 'S50/§52'
+      dzs-category: 'Reverse engineering'
+      cwe: 'CWE-??'
+      owasp: 'M8/M10'

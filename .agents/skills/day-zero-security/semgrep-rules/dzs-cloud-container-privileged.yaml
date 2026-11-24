@@ -1,0 +1,17 @@
+rules:
+  - id: dzs-cloud-container-privileged
+    languages: [yaml, json, hcl, terraform]
+    severity: ERROR
+    message: |
+      Container: privileged mode, docker.sock mount, or root user.
+    patterns:
+      - pattern-regex: 'privileged:\\s*true'
+      - pattern-regex: '/var/run/docker\\.sock'
+      - pattern-regex: 'runAsUser:\\s*0|user:\\s*root|USER\\s+root'
+      - pattern-regex: 'cap_add.*ALL|cap_add.*SYS_ADMIN'
+      - pattern-regex: 'image:.*:latest(?![@#])'
+    metadata:
+      dzs-section: 'S57'
+      dzs-category: 'Container security'
+      cwe: 'CWE-250'
+      owasp: 'A04'

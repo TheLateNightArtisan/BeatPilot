@@ -1,0 +1,14 @@
+rules:
+  - id: dzs-supply-dep-confusion
+    languages: [yaml, json]
+    severity: WARNING
+    message: |
+      Dependency confusion: internal package name without scoped registry.
+    patterns:
+      - pattern-regex: '@company\\/|@internal\\/|@org\\/'
+      - pattern-regex: '\\.npmrc|setup\\.py|pyproject\\.toml|composer\\.json'
+    metadata:
+      dzs-section: 'S64'
+      dzs-category: 'Dependency confusion'
+      cwe: 'CWE-??'
+      owasp: 'A06'

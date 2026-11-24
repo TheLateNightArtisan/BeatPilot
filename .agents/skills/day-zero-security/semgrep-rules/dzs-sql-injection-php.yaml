@@ -1,0 +1,20 @@
+rules:
+  - id: dzs-sql-injection-php
+    languages: [php]
+    severity: ERROR
+    message: |
+      SQL injection: user input interpolated into a SQL query. Confirm source is attacker-controlled.
+    patterns:
+      - pattern: |
+          $conn->query($QUERY)
+      - pattern: |
+          mysqli_query($CONN, $QUERY)
+      - pattern: |
+          $pdo->query($QUERY)
+      - pattern-regex: '\\\\b(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER)\\\\b.*\\\\$[A-Za-z_]\\\\w*'
+    metadata:
+      dzs-section: 'S1'
+      dzs-category: 'SQL injection'
+      cwe: 'CWE-89'
+      owasp: 'A03'
+      confidence: 'taint-confirmed'

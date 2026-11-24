@@ -1,0 +1,14 @@
+rules:
+  - id: dzs-mobile-sharedprefs
+    languages: [java, kotlin]
+    severity: ERROR
+    message: |
+      Insecure data storage: SharedPreferences with world-readable/writable mode.
+    patterns:
+      - pattern-regex: 'MODE_WORLD_READABLE|MODE_WORLD_WRITEABLE'
+      - pattern-regex: 'getSharedPreferences\\(\\s*,\\s*MODE_WORLD_'
+    metadata:
+      dzs-section: 'S45'
+      dzs-category: 'Insecure data storage'
+      cwe: 'CWE-312'
+      owasp: 'M2'

@@ -1,0 +1,15 @@
+rules:
+  - id: dzs-cicd-pr-target
+    languages: [yaml]
+    severity: ERROR
+    message: |
+      pull_request_target with checkout of attacker-controlled ref.
+    patterns:
+      - pattern-regex: 'on:\\s*\n\\s*pull_request_target'
+      - pattern-regex: 'ref:\\s*\\$\\{\\{\\s*github\\.event\\.pull_request\\.head'
+      - pattern-regex: 'persist-credentials:\\s*true'
+    metadata:
+      dzs-section: 'S62'
+      dzs-category: 'CI/CD pipeline security'
+      cwe: 'CWE-1236'
+      owasp: 'A05'

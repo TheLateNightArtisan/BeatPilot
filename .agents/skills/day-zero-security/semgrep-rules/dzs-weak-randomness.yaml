@@ -1,0 +1,20 @@
+rules:
+  - id: dzs-weak-randomness
+    languages: [php, python, javascript, typescript]
+    severity: WARNING
+    message: |
+      Weak randomness for security use.
+    patterns:
+      - pattern: |
+          mt_rand(_)
+      - pattern: |
+          rand(_)
+      - pattern: |
+          Math.random()
+      - pattern: |
+          random.randint(_)
+    metadata:
+      dzs-section: 'S7'
+      dzs-category: 'Weak randomness'
+      cwe: 'CWE-330'
+      owasp: 'A02'

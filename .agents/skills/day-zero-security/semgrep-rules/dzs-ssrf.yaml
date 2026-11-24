@@ -1,0 +1,26 @@
+rules:
+  - id: dzs-ssrf
+    languages: [php, python, javascript, typescript]
+    severity: ERROR
+    message: |
+      SSRF: user-controlled URL fetched server-side.
+    patterns:
+      - pattern: |
+          file_get_contents($URL)
+      - pattern: |
+          curl_exec($CH)
+      - pattern: |
+          requests.get($URL)
+      - pattern: |
+          requests.post($URL)
+      - pattern: |
+          urllib.request.urlopen($URL)
+      - pattern: |
+          https.get($URL)
+      - pattern: |
+          fetch($URL)
+    metadata:
+      dzs-section: 'S5'
+      dzs-category: 'SSRF'
+      cwe: 'CWE-918'
+      owasp: 'A10'

@@ -1,0 +1,26 @@
+rules:
+  - id: dzs-xss
+    languages: [php, javascript, typescript, python]
+    severity: WARNING
+    message: |
+      Possible XSS: untrusted output rendered without context encoding.
+    patterns:
+      - pattern: |
+          echo $_GET[$KEY]
+      - pattern: |
+          echo $_POST[$KEY]
+      - pattern: |
+          innerHTML = $INPUT
+      - pattern: |
+          document.write($INPUT)
+      - pattern: |
+          dangerouslySetInnerHTML={{__html: $INPUT}}
+      - pattern: |
+          mark_safe($INPUT)
+      - pattern: |
+          render_template_string($TEMPLATE)
+    metadata:
+      dzs-section: 'S4'
+      dzs-category: 'XSS'
+      cwe: 'CWE-79'
+      owasp: 'A03'

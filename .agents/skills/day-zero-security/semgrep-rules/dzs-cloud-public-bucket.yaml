@@ -1,0 +1,16 @@
+rules:
+  - id: dzs-cloud-public-bucket
+    languages: [yaml, json, hcl, terraform]
+    severity: ERROR
+    message: |
+      Object storage: public bucket or disabled BlockPublicAccess.
+    patterns:
+      - pattern-regex: 'public-read|public-read-write'
+      - pattern-regex: 'AllUsers|AuthenticatedUsers'
+      - pattern-regex: 'block_public_acls\\s*=\\s*false'
+      - pattern-regex: 'block_public_policy\\s*=\\s*false'
+    metadata:
+      dzs-section: 'S56'
+      dzs-category: 'Object storage misconfiguration'
+      cwe: 'CWE-??'
+      owasp: 'A01'

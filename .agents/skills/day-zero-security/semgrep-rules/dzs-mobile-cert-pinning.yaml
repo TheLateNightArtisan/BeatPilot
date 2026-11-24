@@ -1,0 +1,17 @@
+rules:
+  - id: dzs-mobile-cert-pinning
+    languages: [java, kotlin, swift, objective-c]
+    severity: ERROR
+    message: |
+      Certificate pinning absent or bypassable.
+    patterns:
+      - pattern-regex: 'allowInvalidCertificates\\s*=\\s*true'
+      - pattern-regex: 'trustAllCerts'
+      - pattern-regex: 'checkServerTrusted'
+      - pattern-regex: 'onReceivedSslError.*proceed'
+      - pattern-regex: 'NSAllowsArbitraryLoads\\s*=\\s*true'
+    metadata:
+      dzs-section: 'S47'
+      dzs-category: 'Certificate pinning'
+      cwe: 'CWE-295'
+      owasp: 'M3'

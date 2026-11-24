@@ -1,0 +1,38 @@
+# Day Zero Security — gitleaks configuration
+#
+# This repository ships deliberately insecure fixtures under examples/ so users
+# can verify the scanner end-to-end. The credentials and key-shaped strings in
+# that tree are fake and exist only as detection targets.
+#
+# The allowlist below is scoped to those files (and to the docs that quote key
+# *formats*). Everything else in the repository stays protected.
+#
+# If you add example code containing a realistic-looking credential, add its
+# exact path here. Do NOT add a broad rule: every entry is a maintenance
+# obligation, and a wide rule would silently un-protect real secrets elsewhere.
+#
+# Verify locally with:
+#   gitleaks detect --config .gitleaks.toml --redact --verbose
+
+title = "Day Zero Security gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Intentional fixtures and documentation that quote credential shapes"
+paths = [
+  # Intentionally vulnerable fixture: fake DB creds at index.php:8-9.
+  '''examples/vulnerable-app/''',
+  # Generator that emits the deliberately vulnerable sample apps.
+  '''examples/example-app\.sh''',
+  # Reference docs and the usage guide quote credential *shapes* (AKIA…, sk_live…,
+  # eyJ…) to explain what to look for. No live values.
+  '''^references/''',
+  '''^docs/''',
+  '''^adapters/''',
+  # Semgrep detection rule definitions.
+  '''^semgrep-rules/''',
+  # CI config for this repo.
+  '''^\.github/workflows/''',
+]

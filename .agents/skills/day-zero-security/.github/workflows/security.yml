@@ -1,0 +1,282 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-scripts:
+    name: Lint shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntax-check every shell script
+        run: |
+          set -euo pipefail
+          mapfile -t scripts < <(find . -type f -name '*.sh' -not -path './.git/*')
+          if [ "${#scripts[@]}" -eq 0 ]; then
+            echo "No shell scripts found"; exit 0
+          fi
+          for s in "${scripts[@]}"; do
+            echo "::group::bash -n $s"
+            bash -n "$s"
+            echo "::endgroup::"
+          done
+
+      - name: ShellCheck
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          # Examples intentionally contain insecure code, so scan only the tooling.
+          shellcheck --severity=warning scripts/*.sh
+
+  validate-skill:
+    name: Validate skill package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Required files present
+        run: |
+          set -euo pipefail
+          required=(
+            README.md SKILL.md LICENSE CHANGELOG.md CONTRIBUTING.md
+            CODE_OF_CONDUCT.md SECURITY.md
+            scripts/scan.sh scripts/selftest.sh scripts/scan-history.sh
+            docs/HOW-TO-USE.md
+            references/detection-patterns.md
+            references/secure-by-design.md
+            references/report-template.md
+            examples/vulnerable-app/index.php
+          )
+          missing=()
+          for f in "${required[@]}"; do
+            [ -f "$f" ] || missing+=("$f")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing required files:\n'
+            printf '  - %s\n' "${missing[@]}"
+            exit 1
+          fi
+          echo "All required files present."
+
+      - name: SKILL.md has valid YAML frontmatter with required keys
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, sys, pathlib
+
+          text = pathlib.Path("SKILL.md").read_text(encoding="utf-8")
+          m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+          if not m:
+              sys.exit("SKILL.md is missing YAML frontmatter")
+          block = m.group(1)
+
+          try:
+              import yaml  # type: ignore
+          except ImportError:
+              yaml = None
+
+          data = None
+          if yaml:
+              data = yaml.safe_load(block)
+          else:
+              # Minimal fallback: top-level "key: value" pairs.
+              data = {}
+              for line in block.splitlines():
+                  if line and not line[0].isspace() and ":" in line:
+                      k, v = line.split(":", 1)
+                      data[k.strip()] = v.strip()
+
+          for key in ("name", "description", "license"):
+              if not data.get(key):
+                  sys.exit(f"SKILL.md frontmatter missing '{key}'")
+
+          name = str(data["name"])
+          if name != "day-zero-security":
+              sys.exit(f"SKILL.md 'name' must be 'day-zero-security', got {name!r}")
+
+          desc = str(data["description"])
+          if len(desc) < 100:
+              sys.exit(f"SKILL.md 'description' is too short ({len(desc)} chars); agents need trigger keywords")
+
+          print(f"SKILL.md OK (description: {len(desc)} chars)")
+          PY
+
+      - name: Executable bit preserved on scripts
+        run: |
+          set -euo pipefail
+          for s in scripts/scan.sh scripts/selftest.sh scripts/scan-history.sh; do
+            [ -x "$s" ] || { echo "::error file=$s::not executable"; exit 1; }
+          done
+          echo "Executable bits intact."
+
+      - name: Taxonomy and skill stay in sync with the scanner
+        run: |
+          set -euo pipefail
+          # A pattern that exists in scan.sh but not in the reference (or the
+          # reverse) is the documented failure mode for this repo, so enforce it.
+          sections="$(grep -c '^section ' scripts/scan.sh)"
+          classes="$(grep -cE '^## §?[0-9]+[a-z]?\. ' references/detection-patterns.md)"
+          echo "scanner sections: $sections"
+          echo "taxonomy classes: $classes"
+          if [ "$sections" -lt 20 ]; then
+            echo "::error::expected at least 20 detection sections, found $sections"
+            exit 1
+          fi
+          if [ "$classes" -lt 30 ]; then
+            echo "::error::expected at least 30 taxonomy classes, found $classes"
+            exit 1
+          fi
+
+      - name: Regex portability (ERE + Rust regex)
+        run: |
+          set -euo pipefail
+          # Lookaheads, lookbehinds, non-capturing groups and backreferences fail
+          # silently on one or both search engines, turning a detection into a
+          # permanent false negative. Fail the build instead.
+          for engine in "" "1"; do
+            if [ -n "$engine" ]; then
+              echo "::group::grep fallback engine"
+              DZS_FORCE_GREP=1 DZS_VALIDATE=1 ./scripts/scan.sh . | tee validate-grep.txt
+            else
+              echo "::group::ripgrep engine"
+              DZS_VALIDATE=1 ./scripts/scan.sh . | tee validate-rg.txt
+            fi
+            echo "::endgroup::"
+          done
+          if grep -q '\[BAD\]' validate-grep.txt validate-rg.txt; then
+            echo "::error::non-portable regex found; see output above"
+            exit 1
+          fi
+
+  selftest:
+    name: Scanner self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ripgrep (exercises the rg code path)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
+
+      - name: Self-test on both search engines
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/norg
+          # A PATH shim that hides `rg` so scan.sh must fall back to grep.
+          printf '#!/bin/sh\nexit 127\n' > /tmp/norg/rg
+          chmod +x /tmp/norg/rg
+          echo "::group::ripgrep engine"
+          ./scripts/selftest.sh | tee selftest-rg.txt
+          echo "::endgroup::"
+          echo "::group::grep fallback engine"
+          DZS_FORCE_GREP=1 ./scripts/selftest.sh | tee selftest-grep.txt
+          echo "::endgroup::"
+          if grep -q 'FAIL' selftest-rg.txt selftest-grep.txt; then
+            echo "::error::self-test failed; see output above"
+            exit 1
+          fi
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks (allowlisted for the intentional-vuln examples)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --config .gitleaks.toml --redact --verbose --log-opts="--all"
+
+  self-audit:
+    name: Self-audit (informational)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run the sweep against this repository
+        run: |
+          set -uo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep
+          {
+            echo "# Day Zero Security — self-audit"
+            echo
+            echo "Generated: $(date -u +'%Y-%m-%d %H:%M:%SZ')"
+            echo
+            echo "Scan results for this repository using the bundled \`scripts/scan.sh\`."
+            echo "Hits are **leads, not findings** — each must be manually confirmed."
+            echo
+            echo '```text'
+            ./scripts/scan.sh . || true
+            echo '```'
+          } > self-audit-report.md
+          cat self-audit-report.md
+
+      - name: Comment on pull requests
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            });
+
+            const readme = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/blob/' + pr.head.sha + '/self-audit-report.md';
+            const body = [
+              '## Day Zero Security — self-audit',
+              '',
+              'The bundled read-only sweep ran against this repository.',
+              '',
+              `- **Changed files:** ${files.length}`,
+              `- **Full report:** ${readme}`,
+              '',
+              '> Hits are **leads, not findings**. Read the code and trace source → sink before treating any hit as a vulnerability.',
+              '',
+              '_Posted by the Day Zero Security skill. To opt out of these comments, edit `.github/workflows/security.yml` and remove the "Comment on pull requests" step._',
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+
+      - name: Upload self-audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-audit-report
+          path: self-audit-report.md
+          retention-days: 14

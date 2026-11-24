@@ -1,0 +1,14 @@
+rules:
+  - id: dzs-mobile-deep-link
+    languages: [java, kotlin]
+    severity: WARNING
+    message: |
+      Exported deep-link handler without autoVerify.
+    patterns:
+      - pattern-regex: 'android:exported="true".*intent-filter'
+      - pattern-regex: 'android:autoVerify\\s*=\\s*"false"'
+    metadata:
+      dzs-section: 'S48'
+      dzs-category: 'Insecure deep link'
+      cwe: 'CWE-??'
+      owasp: 'M1/M6'

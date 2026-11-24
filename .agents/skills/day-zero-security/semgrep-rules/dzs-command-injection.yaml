@@ -1,0 +1,26 @@
+rules:
+  - id: dzs-command-injection
+    languages: [php, python, javascript, typescript]
+    severity: ERROR
+    message: |
+      OS command injection: user input reaches a command execution sink.
+    patterns:
+      - pattern: |
+          system($INPUT)
+      - pattern: |
+          exec($INPUT)
+      - pattern: |
+          shell_exec($INPUT)
+      - pattern: |
+          popen($INPUT, _)
+      - pattern: |
+          subprocess.run($INPUT, shell=True)
+      - pattern: |
+          os.system($INPUT)
+      - pattern: |
+          child_process.exec($INPUT)
+    metadata:
+      dzs-section: 'S11'
+      dzs-category: 'OS command injection'
+      cwe: 'CWE-78'
+      owasp: 'A03'

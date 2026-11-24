@@ -123,6 +123,7 @@ class ReportController extends Controller
 
         $filters = [
             'tenant_id' => $tenantId,
+            'user_id' => $user->id,
             'from_date' => $request->input('from_date', Carbon::now()->subDays(30)->toDateString()),
             'to_date' => $request->input('to_date', Carbon::now()->toDateString()),
             'beat_id' => $request->input('beat_id'),
@@ -132,10 +133,12 @@ class ReportController extends Controller
             'format' => $format,
         ];
 
-        // Store initial pending state in cache
+        // Store initial pending state in cache with tenant authorization context
         Cache::put("export_{$exportId}", [
             'status' => 'pending',
             'format' => $format,
+            'user_id' => $user->id,
+            'tenant_id' => $tenantId,
             'created_at' => Carbon::now()->toISOString(),
         ], 3600);
 
@@ -155,7 +158,7 @@ class ReportController extends Controller
     /**
      * GET /api/v1/reports/export/{id}
      */
-    public function showExport(string $id): JsonResponse
+    public function showExport(Request $request, string $id): JsonResponse
     {
         $info = Cache::get("export_{$id}");
         if (!$info) {
@@ -163,6 +166,16 @@ class ReportController extends Controller
                 'status' => 'error',
                 'message' => 'Export not found or expired.',
             ], 404);
+        }
+
+        $user = $request->user();
+        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+            if (isset($info['tenant_id']) && $info['tenant_id'] !== $user->tenant_id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Access denied to this export.',
+                ], 403);
+            }
         }
 
         $status = $info['status'] ?? 'pending';
@@ -180,9 +193,26 @@ class ReportController extends Controller
     /**
      * GET /api/v1/reports/export/{id}/download
      */
-    public function downloadExport(string $id): BinaryFileResponse|JsonResponse
+    public function downloadExport(Request $request, string $id): BinaryFileResponse|JsonResponse
     {
         $info = Cache::get("export_{$id}");
+        if (!$info) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Export not found or expired.',
+            ], 404);
+        }
+
+        $user = $request->user();
+        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+            if (isset($info['tenant_id']) && $info['tenant_id'] !== $user->tenant_id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Access denied to this export.',
+                ], 403);
+            }
+        }
+
         $format = $info['format'] ?? 'csv';
         $path = storage_path("app/exports/{$id}.{$format}");
 

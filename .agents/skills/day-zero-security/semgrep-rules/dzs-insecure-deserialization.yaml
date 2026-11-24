@@ -1,0 +1,20 @@
+rules:
+  - id: dzs-insecure-deserialization
+    languages: [php, python, java]
+    severity: ERROR
+    message: |
+      Insecure deserialization: untrusted data deserialized with an unsafe loader.
+    patterns:
+      - pattern: |
+          unserialize($INPUT)
+      - pattern: |
+          pickle.loads($INPUT)
+      - pattern: |
+          yaml.load($INPUT, Loader=yaml.Loader)
+      - pattern: |
+          ObjectInputStream.readObject()
+    metadata:
+      dzs-section: 'S12'
+      dzs-category: 'Insecure deserialization'
+      cwe: 'CWE-502'
+      owasp: 'A03'

@@ -1,0 +1,9 @@
+# This repository intentionally ships no package manifest — the skill is shell
+# scripts plus markdown, which is exactly what we want (there is no dependency
+# tree for an attacker to poison via a compromised install script).
+#
+# GitHub Actions run on `actions/*` tags are mutable: a tag owner can repoint
+# `actions/checkout@v4` at different code. Pin to a commit SHA if you fork this
+# workflow and want a reproducible, reviewable supply chain.
+version: 2
+updates: []

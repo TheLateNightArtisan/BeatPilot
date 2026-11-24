@@ -1,0 +1,17 @@
+rules:
+  - id: dzs-cloud-k8s-wildcard-rbac
+    languages: [yaml]
+    severity: ERROR
+    message: |
+      Kubernetes: wildcard RBAC or missing NetworkPolicy.
+    patterns:
+      - pattern-regex: 'apiGroups:\\s*-\\s*"*"'
+      - pattern-regex: 'verbs:\\s*-\\s*"*"'
+      - pattern-regex: 'resources:\\s*-\\s*"*"'
+      - pattern-regex: 'automountServiceAccountToken:\\s*true'
+      - pattern-regex: 'hostPath'
+    metadata:
+      dzs-section: 'S58'
+      dzs-category: 'Kubernetes security'
+      cwe: 'CWE-668'
+      owasp: 'A05'

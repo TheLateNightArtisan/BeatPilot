@@ -1,0 +1,16 @@
+rules:
+  - id: dzs-cloud-iam-wildcard
+    languages: [yaml, json, hcl, terraform]
+    severity: ERROR
+    message: |
+      Cloud IAM: wildcard Action or Resource.
+    patterns:
+      - pattern-regex: '"Action"\\s*:\\s*"*"'
+      - pattern-regex: '"Resource"\\s*:\\s*"*"'
+      - pattern-regex: '"Principal"\\s*:\\s*"*"'
+      - pattern-regex: 'AdministratorAccess|roles/owner|roles/editor'
+    metadata:
+      dzs-section: 'S55'
+      dzs-category: 'Cloud IAM misconfiguration'
+      cwe: 'CWE-284'
+      owasp: 'A05'

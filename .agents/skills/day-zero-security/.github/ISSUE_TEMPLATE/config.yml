@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/TheLateNightArtisan/day-zero-security/security/advisories/new
+    about: Please report vulnerabilities in this repository privately — do not open a public issue.
+  - name: Vulnerability in someone else's software
+    url: https://github.com/TheLateNightArtisan/day-zero-security/blob/master/SECURITY.md
+    about: Read the disclosure guidance for responsibly reporting issues you find while using this skill.

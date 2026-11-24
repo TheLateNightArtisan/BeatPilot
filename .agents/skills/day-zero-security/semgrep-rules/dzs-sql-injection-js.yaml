@@ -1,0 +1,13 @@
+rules:
+  - id: dzs-sql-injection-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: |
+      SQL injection: template literal or concatenation in query string.
+    patterns:
+      - pattern-regex: '\\\\b(query|raw|execute)\\s*\\(.*\\`.*\\$\\{.*\\`'
+    metadata:
+      dzs-section: 'S1'
+      dzs-category: 'SQL injection'
+      cwe: 'CWE-89'
+      owasp: 'A03'

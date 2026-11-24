@@ -1,0 +1,13 @@
+rules:
+  - id: dzs-mobile-userdefaults
+    languages: [swift, objective-c]
+    severity: ERROR
+    message: |
+      Insecure data storage: token/PII in NSUserDefaults/UserDefaults.
+    patterns:
+      - pattern-regex: 'UserDefaults\\.standard.*set.*(token|password|secret|auth)'
+    metadata:
+      dzs-section: 'S45'
+      dzs-category: 'Insecure data storage'
+      cwe: 'CWE-312'
+      owasp: 'M2'
