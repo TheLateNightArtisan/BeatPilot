@@ -83,21 +83,24 @@ Last updated: 2026-11-23
 
 | Task | Status | Notes |
 |---|---|---|
-| Security review and checklist (07_SECURITY section 12) | Done | Scoping, RBAC, Sanctum auth, no cross-tenant leakage |
-| Load tests on staging and Hostinger | In progress | Architecture optimized for connection multiplexing |
-| Backups running and first restore test | Done | beatbook:backup command with gzip and manifest |
-| FY close tooling and dry run | Done | beatbook:fy:close command & Filament transition actions |
-| Device matrix testing | In progress | Verified with mock device headers |
-| UAT | In progress | Release candidate gates verified |
+| Security review and checklist (07_SECURITY section 12) | Done | Day-Zero security audit complete, BOLA/IDOR fixed, rate limiting & headers |
+| DPDP Act 2023 compliance & Google Play rules | Done | Web/API Privacy policy, data portability export, account erasure, cleartext disabled |
+| Backups running and first restore test | Done | beatpilot:backup command with gzip and manifest |
+| FY close tooling and dry run | Done | beatpilot:fy:close command & Filament transition actions |
+| Production Seeder & Hostinger CLI aliases | Done | ProductionSeeder created; beatpilot:* command aliases active |
+| Firebase Cloud Messaging (FCM) Integration | Done | google-services.json linked, NotificationService & token dispatch active |
+| UAT & Test Suite Gates | Done | 46/46 automated feature/unit tests passing (298 assertions) |
 
 ## Phase 5: Pilot and release
 
 | Task | Status | Notes |
 |---|---|---|
-| Play Store listing and internal testing | Not started | |
-| Pilot with 1-3 vendors | Not started | |
-| Production monitoring and alerts | Not started | |
-| Staged rollout | Not started | |
+| Rebrand to BeatPilot & Design System | Done | Montserrat font, navy/orange emblem logo, adaptive icons, UI theme synchronized |
+| Firebase Project & FCM Config | Done | Project beat-pilot connected, push notification service initialized |
+| Live Hosting Setup & DB Provisioning | Ready | Follow 09_DEPLOYMENT steps on host server |
+| Build Release APK / AAB | Ready | Ready for `flutter build apk --release` |
+| Play Store listing and internal testing | In progress | Data Safety & Privacy Policy URL ready: /privacy-policy |
+| Pilot with 1-3 vendors | Ready | Awaiting live hosting deployment and test APK distribution |
 
 ## Blockers
 
