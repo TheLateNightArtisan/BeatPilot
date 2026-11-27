@@ -1,9 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.beatpilot.mobile">
 
-    <!-- Permissions required for cloud sync and offline network status monitoring -->
+    <!-- Permissions required for cloud sync, offline network status, and FCM push notifications -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:label="BeatPilot"

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/services/notification_service.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../data/remote/auth_api.dart';
 
@@ -58,10 +59,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final deviceUid = await storage.getOrCreateDeviceUid();
+      final fcmToken = await NotificationService().getToken();
       final data = await authApi.login(
         username: username,
         password: password,
         deviceUid: deviceUid,
+        fcmToken: fcmToken,
       );
 
       final token = data['token'] as String;

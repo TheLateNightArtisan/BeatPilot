@@ -9,13 +9,26 @@ class AuthApi {
     required String username,
     required String password,
     required String deviceUid,
+    String? fcmToken,
   }) async {
     final response = await client.dio.post('/auth/login', data: {
       'username': username,
       'password': password,
       'device_uid': deviceUid,
+      if (fcmToken != null) 'fcm_token': fcmToken,
     });
     return response.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> registerDeviceToken({
+    required String deviceUid,
+    required String fcmToken,
+  }) async {
+    await client.dio.post('/devices', data: {
+      'device_uid': deviceUid,
+      'fcm_token': fcmToken,
+      'platform': 'android',
+    });
   }
 
   Future<void> logout() async {

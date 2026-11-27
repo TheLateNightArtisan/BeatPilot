@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID', 'beat-pilot'),
+        'server_key' => env('FCM_SERVER_KEY'),
+        'credentials_file' => env('FCM_CREDENTIALS_FILE'),
+    ],
+
 ];
