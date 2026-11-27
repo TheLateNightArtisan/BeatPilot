@@ -141,7 +141,7 @@ final appRouter = GoRouter(
       path: '/executive/new/review',
       builder: (context, state) {
         final draft = state.extra as BookingDraft? ??
-            const BookingDraft(
+            BookingDraft(
               partyName: 'Shree Ram Supermarket',
               beatName: 'Central Market Beat',
               areaName: 'Sector 1 - Main Bazaar',
