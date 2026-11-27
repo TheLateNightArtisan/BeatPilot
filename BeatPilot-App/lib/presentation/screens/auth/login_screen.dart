@@ -113,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: controller,
               decoration: const InputDecoration(
                 labelText: 'API Base URL',
-                hintText: 'https://api.yourdomain.com/api/v1',
+                hintText: 'https://beatpilothost.yagneshbhanani.com/api/v1',
               ),
             ),
           ],

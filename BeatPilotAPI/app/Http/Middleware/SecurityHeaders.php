@@ -14,6 +14,28 @@ class SecurityHeaders
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // 1. Enforce Domain & Origin Restrictions for API requests
+        $origin = $request->header('Origin');
+        if ($origin && ($request->is('api/*') || $request->is('sanctum/*'))) {
+            $allowedOrigins = array_filter([
+                'https://beatpilothost.yagneshbhanani.com',
+                'http://beatpilothost.yagneshbhanani.com',
+                app()->environment(['local', 'testing']) ? 'http://localhost:8000' : null,
+                app()->environment(['local', 'testing']) ? 'http://127.0.0.1:8000' : null,
+                app()->environment(['local', 'testing']) ? 'http://localhost' : null,
+            ]);
+
+            if (!in_array(rtrim($origin, '/'), $allowedOrigins, true)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'FORBIDDEN_ORIGIN',
+                        'message' => 'Cross-origin requests from this domain are not authorized.',
+                    ],
+                ], 403);
+            }
+        }
+
         $response = $next($request);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
