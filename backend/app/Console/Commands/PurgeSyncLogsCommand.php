@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class PurgeSyncLogsCommand extends Command
 {
-    protected $signature = 'beatbook:purge-sync-logs
+    protected $signature = 'beatpilot:purge-sync-logs
                             {--days=14 : Days of logs to retain}';
 
-    protected $aliases = ['beatpilot:purge-sync-logs'];
+    protected $aliases = ['beatbook:purge-sync-logs'];
 
     protected $description = 'Prunes sync logs older than the retention period (default 14 days)';
 

@@ -49,8 +49,8 @@ php artisan key:generate
 
 # create databases: beatbook_master, beatbook_fy_2026_27 (and the next FY)
 php artisan migrate --database=master --path=database/migrations/master
-php artisan beatbook:fy:register 2026-27      # planned command: adds the routing row
-php artisan beatbook:fy:migrate fy_2026_27    # planned command: runs FY migrations
+php artisan beatpilot:fy:register 2026-27      # adds the routing row (alias: beatbook:fy:register)
+php artisan beatpilot:fy:migrate fy_2026_27    # runs FY migrations (alias: beatbook:fy:migrate)
 php artisan db:seed                           # demo vendor and sample masters (local and staging only)
 
 php artisan serve
@@ -71,17 +71,20 @@ flutter run --dart-define=API_BASE_URL=https://staging-api.yourdomain.com/api/v1
 flutter test
 ```
 
-## Planned artisan commands
+## Artisan commands
 
 | Command | Purpose |
 |---|---|
-| `beatbook:fy:register {fy}` | Add or update an FY routing row |
-| `beatbook:fy:migrate {db_key}` | Run FY migrations on a database |
-| `beatbook:fy:close {fy}` | Guided year-end close checks |
-| `beatbook:summary:reconcile` | Rebuild summary tables and compare |
-| `beatbook:product-flags:reconcile` | Repair `has_bookings` flags |
-| `beatbook:db-size-check` | Size alerts per database |
-| `beatbook:purge-sync-logs` | Remove logs older than 14 days |
+| `beatpilot:fy:register {fy}` | Add or update an FY routing row |
+| `beatpilot:fy:migrate {db_key}` | Run FY migrations on a database |
+| `beatpilot:fy:close {fy}` | Guided year-end close checks |
+| `beatpilot:summary:reconcile` | Rebuild summary tables and compare |
+| `beatpilot:product-flags:reconcile` | Repair `has_bookings` flags |
+| `beatpilot:db-size-check` | Size alerts per database |
+| `beatpilot:purge-sync-logs` | Remove logs older than 14 days |
+| `beatpilot:backup` | Dump master and FY databases with manifest |
+
+*(Note: Legacy `beatbook:*` command aliases remain supported for backward compatibility.)*
 
 ## Conventions
 

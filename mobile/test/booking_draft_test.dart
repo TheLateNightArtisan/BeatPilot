@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:beatbook_mobile/domain/models/booking_draft.dart';
-import 'package:beatbook_mobile/presentation/providers/booking_provider.dart';
+import 'package:beatpilot_mobile/domain/models/booking_draft.dart';
+import 'package:beatpilot_mobile/presentation/providers/booking_provider.dart';
 
 void main() {
   group('BookingDraft Unit Tests', () {

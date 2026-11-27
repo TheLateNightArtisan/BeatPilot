@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "beatpilot/backend",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "BeatPilot Multi-Tenant Offline-First Field Sales & Booking Engine",
+    "keywords": ["beatpilot", "field-sales", "offline-sync", "multi-tenant", "laravel"],
     "license": "MIT",
     "require": {
         "php": "^8.3",

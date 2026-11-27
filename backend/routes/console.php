@@ -13,7 +13,7 @@ Schedule::command('queue:work --stop-when-empty --max-time=50')
     ->everyMinute()
     ->withoutOverlapping();
 
-Schedule::command('beatbook:summary:reconcile')->dailyAt('01:00');
-Schedule::command('beatbook:purge-sync-logs')->dailyAt('02:00');
-Schedule::command('beatbook:db-size-check')->hourly();
-Schedule::command('beatbook:backup --db=all')->dailyAt('03:00');
+Schedule::command('beatpilot:summary:reconcile')->dailyAt('01:00');
+Schedule::command('beatpilot:purge-sync-logs')->dailyAt('02:00');
+Schedule::command('beatpilot:db-size-check')->hourly();
+Schedule::command('beatpilot:backup --db=all')->dailyAt('03:00');

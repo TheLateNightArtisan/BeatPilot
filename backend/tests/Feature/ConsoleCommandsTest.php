@@ -18,11 +18,17 @@ class ConsoleCommandsTest extends TestCase
 
     public function test_reconcile_daily_summaries_command(): void
     {
-        $exitCode = Artisan::call('beatbook:summary:reconcile', [
+        $exitCode = Artisan::call('beatpilot:summary:reconcile', [
             '--date' => now('Asia/Kolkata')->toDateString(),
         ]);
 
         $this->assertEquals(0, $exitCode);
+
+        // Verify backward compatibility alias
+        $aliasExitCode = Artisan::call('beatbook:summary:reconcile', [
+            '--date' => now('Asia/Kolkata')->toDateString(),
+        ]);
+        $this->assertEquals(0, $aliasExitCode);
     }
 
     public function test_purge_sync_logs_command(): void

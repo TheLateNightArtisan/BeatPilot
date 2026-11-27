@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\DB;
 
 class ReconcileDailySummariesCommand extends Command
 {
-    protected $signature = 'beatbook:summary:reconcile
+    protected $signature = 'beatpilot:summary:reconcile
                             {--date= : The date to reconcile (YYYY-MM-DD), defaults to yesterday}
                             {--tenant= : Specific tenant UUID to reconcile}';
 
-    protected $aliases = ['beatpilot:summary:reconcile'];
+    protected $aliases = ['beatbook:summary:reconcile'];
 
     protected $description = 'Reconciles daily summary tables against raw FY booking data';
 

@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\DB;
 
 class BeatBookFyClose extends Command
 {
-    protected $signature = 'beatbook:fy:close
+    protected $signature = 'beatpilot:fy:close
                             {fy_code : The financial year code to close, e.g. 2026-27}
                             {--force : Force close without interactive confirmation}';
 
-    protected $aliases = ['beatpilot:fy:close'];
+    protected $aliases = ['beatbook:fy:close'];
 
     protected $description = 'Executes the financial year close checklist and transitions database to readonly';
 

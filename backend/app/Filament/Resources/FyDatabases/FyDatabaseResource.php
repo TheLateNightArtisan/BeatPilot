@@ -59,7 +59,7 @@ class FyDatabaseResource extends Resource
                     ->maxLength(40),
                 TextInput::make('db_name')
                     ->label('MySQL Database Name')
-                    ->placeholder('e.g. beatbook_fy_2026_27')
+                    ->placeholder('e.g. beatpilot_fy_2026_27')
                     ->required()
                     ->maxLength(64),
                 DatePicker::make('start_date')

@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class BeatBookFyRegister extends Command
 {
-    protected $signature = 'beatbook:fy:register 
+    protected $signature = 'beatpilot:fy:register 
                             {fy : Financial year code (e.g. 2026-27)} 
                             {--db-key= : Database key (defaults to fy_YYYY_YY)} 
                             {--db-name= : Real MySQL database name (defaults to beatbook_fy_YYYY_YY)} 
@@ -16,7 +16,7 @@ class BeatBookFyRegister extends Command
                             {--end-date= : End date YYYY-MM-DD} 
                             {--status=open : Status (upcoming, open, grace, readonly, archived)}';
 
-    protected $aliases = ['beatpilot:fy:register'];
+    protected $aliases = ['beatbook:fy:register'];
 
     protected $description = 'Register or update a financial year database routing entry';
 

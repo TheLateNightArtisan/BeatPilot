@@ -1,10 +1,10 @@
-name: BeatBook CI
+name: BeatPilot CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, dev ]
 
 jobs:
   backend-tests:
@@ -59,14 +59,14 @@ jobs:
       - name: Register Financial Years
         working-directory: backend
         run: |
-          php artisan beatbook:fy:register 2026-27 fy_2026_27 beatbook_fy_2026_27 2026-04-01 2027-03-31 open
-          php artisan beatbook:fy:register 2027-28 fy_2027_28 beatbook_fy_2027_28 2027-04-01 2028-03-31 upcoming
+          php artisan beatpilot:fy:register 2026-27 fy_2026_27 beatbook_fy_2026_27 2026-04-01 2027-03-31 open
+          php artisan beatpilot:fy:register 2027-28 fy_2027_28 beatbook_fy_2027_28 2027-04-01 2028-03-31 upcoming
 
       - name: Run FY Migrations
         working-directory: backend
         run: |
-          php artisan beatbook:fy:migrate 2026-27
-          php artisan beatbook:fy:migrate 2027-28
+          php artisan beatpilot:fy:migrate 2026-27
+          php artisan beatpilot:fy:migrate 2027-28
 
       - name: Seed Database
         working-directory: backend
