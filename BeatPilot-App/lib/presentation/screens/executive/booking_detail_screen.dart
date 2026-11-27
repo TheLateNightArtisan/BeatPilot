@@ -240,12 +240,12 @@ class BookingDetailScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.textPrimary),
                     ),
                     const SizedBox(height: 12),
-                    _buildMetaRow('Booking Date', date),
+                    _buildMetaRow('Booking Date', date, context),
                     const SizedBox(height: 8),
-                    _buildMetaRow('Created By', '$createdByName (${createdByRole.toUpperCase()})'),
+                    _buildMetaRow('Created By', '$createdByName (${createdByRole.toUpperCase()})', context),
                     if (remarks != null && remarks.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      _buildMetaRow('Delivery Remarks', remarks),
+                      _buildMetaRow('Delivery Remarks', remarks, context),
                     ],
                   ],
                 ),
@@ -275,7 +275,7 @@ class BookingDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMetaRow(String label, String value) {
+  Widget _buildMetaRow(String label, String value, BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -201,7 +201,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                     Expanded(
                                       child: Text(
                                         partyName,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
                                           color: context.textPrimary,
