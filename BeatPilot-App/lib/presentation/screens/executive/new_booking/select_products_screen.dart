@@ -1,41 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../widgets/product_card.dart';
+import '../../../../domain/models/booking_draft.dart';
+import '../../../providers/auth_provider.dart';
 
-class SelectProductsScreen extends StatefulWidget {
-  final String partyName;
-  final String beatName;
-  final String areaName;
-  final List<Map<String, dynamic>> products;
-  final Map<String, int> initialQuantities;
-  final Function(String productId, int quantity) onQuantityChanged;
-  final VoidCallback onReviewPressed;
+class SelectProductsScreen extends ConsumerStatefulWidget {
+  final Map<String, dynamic> party;
+  final Map<String, dynamic> beat;
+  final Map<String, dynamic> area;
+  final List<Map<String, dynamic>>? initialProducts;
 
   const SelectProductsScreen({
     super.key,
-    required this.partyName,
-    this.beatName = '',
-    this.areaName = '',
-    required this.products,
-    required this.initialQuantities,
-    required this.onQuantityChanged,
-    required this.onReviewPressed,
+    required this.party,
+    required this.beat,
+    required this.area,
+    this.initialProducts,
   });
 
   @override
-  State<SelectProductsScreen> createState() => _SelectProductsScreenState();
+  ConsumerState<SelectProductsScreen> createState() => _SelectProductsScreenState();
 }
 
-class _SelectProductsScreenState extends State<SelectProductsScreen> {
-  late Map<String, int> _quantities;
+class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
+  bool _isLoading = false;
+  List<Map<String, dynamic>> _products = [];
+  final Map<String, int> _quantities = {};
   String _searchQuery = '';
-  String _selectedFilter = 'all'; // all, ordered, or unit filter
   final _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _quantities = Map.from(widget.initialQuantities);
+    if (widget.initialProducts != null && widget.initialProducts!.isNotEmpty) {
+      _products = widget.initialProducts!;
+    } else {
+      _loadProducts();
+    }
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() => _isLoading = true);
+    try {
+      final list = await ref.read(masterApiProvider).getProducts();
+      setState(() {
+        _products = list;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -47,348 +62,241 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
   int get _totalItems => _quantities.values.where((q) => q > 0).length;
   int get _totalQuantity => _quantities.values.fold(0, (sum, q) => sum + q);
 
-  void _updateQuantity(String productId, int newQty) {
-    if (newQty < 0) return;
-    setState(() {
-      if (newQty == 0) {
-        _quantities.remove(productId);
-      } else {
-        _quantities[productId] = newQty;
-      }
-    });
-    widget.onQuantityChanged(productId, newQty);
-  }
-
   @override
   Widget build(BuildContext context) {
-    // Unique units for quick filter
-    final uniqueUnits = widget.products
-        .map((p) => p['unit'] as String? ?? 'unit')
-        .toSet()
-        .toList();
+    final partyName = widget.party['name'] as String? ?? 'Retailer Shop';
+    final beatName = widget.beat['name'] as String? ?? '';
+    final areaName = widget.area['name'] as String? ?? '';
 
-    // Filter products
-    final filtered = widget.products.where((p) {
-      final pid = p['id'] as String;
-      final name = p['name'] as String? ?? '';
-      final unit = p['unit'] as String? ?? '';
-
-      // Text query match
-      final matchesSearch = _searchQuery.isEmpty ||
-          name.toLowerCase().contains(_searchQuery.toLowerCase());
-
-      // Category / filter match
-      bool matchesFilter = true;
-      if (_selectedFilter == 'ordered') {
-        matchesFilter = (_quantities[pid] ?? 0) > 0;
-      } else if (_selectedFilter != 'all') {
-        matchesFilter = unit.toLowerCase() == _selectedFilter.toLowerCase();
-      }
-
-      return matchesSearch && matchesFilter;
+    final filteredProducts = _products.where((p) {
+      if (_searchQuery.isEmpty) return true;
+      final name = (p['name'] as String?)?.toLowerCase() ?? '';
+      return name.contains(_searchQuery.toLowerCase());
     }).toList();
 
+    final authRole = ref.watch(authNotifierProvider).role ?? 'executive';
+    final isManagerOrAdmin = ['super_admin', 'admin', 'manager'].contains(authRole);
+
     return Scaffold(
+      backgroundColor: context.surfaceBg,
       appBar: AppBar(
-        title: const Text('New Booking - Step 2 of 3'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(partyName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            if (beatName.isNotEmpty || areaName.isNotEmpty)
+              Text(
+                '$beatName • $areaName',
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+              ),
+          ],
+        ),
       ),
-      body: Column(
-        children: [
-          // 3-Step Progress Stepper Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: AppConstants.borderLight)),
-            ),
-            child: Row(
-              children: [
-                _buildStepItem('1. Retailer', isActive: false, isDone: true),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.royalBlue),
-                const SizedBox(width: 8),
-                _buildStepItem('2. Products', isActive: true, isDone: false),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.textTertiary),
-                const SizedBox(width: 8),
-                _buildStepItem('3. Review', isActive: false, isDone: false),
-              ],
-            ),
-          ),
-
-          // Target Retailer Context Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: AppConstants.softBlueTint,
-            child: Row(
-              children: [
-                const Icon(Icons.store_rounded, size: 20, color: AppConstants.deepBlue),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.partyName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppConstants.deepBlue),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (widget.beatName.isNotEmpty || widget.areaName.isNotEmpty) ...[
-                        Text(
-                          '${widget.beatName} • ${widget.areaName}',
-                          style: const TextStyle(fontSize: 11, color: AppConstants.royalBlue),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_totalQuantity > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppConstants.royalBlue,
-                      borderRadius: BorderRadius.circular(AppConstants.chipRadius),
-                    ),
-                    child: Text(
-                      '$_totalQuantity units',
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Search and Category Filter Bar
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            color: Colors.white,
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search products by name...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                  onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                ),
-                const SizedBox(height: 10),
-
-                // Horizontal Category Filter Pills
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('All Products'),
-                        selected: _selectedFilter == 'all',
-                        selectedColor: AppConstants.softBlueTint,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedFilter == 'all' ? AppConstants.royalBlue : AppConstants.textPrimary,
-                        ),
-                        onSelected: (_) => setState(() => _selectedFilter = 'all'),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Selected Items'),
-                            if (_totalItems > 0) ...[
-                              const SizedBox(width: 4),
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppConstants.primaryOrange,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  '$_totalItems',
-                                  style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        selected: _selectedFilter == 'ordered',
-                        selectedColor: AppConstants.softBlueTint,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedFilter == 'ordered' ? AppConstants.royalBlue : AppConstants.textPrimary,
-                        ),
-                        onSelected: (_) => setState(() => _selectedFilter = 'ordered'),
-                      ),
-                      ...uniqueUnits.map((unit) {
-                        final isSelected = _selectedFilter == unit;
-                        return Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: ChoiceChip(
-                            label: Text(unit.toUpperCase()),
-                            selected: isSelected,
-                            selectedColor: AppConstants.softBlueTint,
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? AppConstants.royalBlue : AppConstants.textPrimary,
-                            ),
-                            onSelected: (_) => setState(() => _selectedFilter = unit),
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-
-          // Product List
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
+      bottomNavigationBar: _totalQuantity > 0
+          ? Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.cardBg,
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -4)),
+                ],
+              ),
+              child: SafeArea(
+                child: Row(
+                  children: [
+                    Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.inventory_2_outlined, size: 48, color: AppConstants.textTertiary),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'No products found',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
-                          ),
-                          const SizedBox(height: 4),
                           Text(
-                            _selectedFilter == 'ordered'
-                                ? 'No products have been added to this order yet'
-                                : 'No items match your search filter',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                            '$_totalQuantity units',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
                           ),
+                          Text('$_totalItems products selected', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                         ],
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final product = filtered[index];
-                      final pid = product['id'] as String;
-                      final currentQty = _quantities[pid] ?? 0;
+                    ElevatedButton(
+                      onPressed: () {
+                        final itemsMap = <String, BookingItemDraft>{};
+                        for (final p in _products) {
+                          final pId = p['id'] as String;
+                          final qty = _quantities[pId] ?? 0;
+                          if (qty > 0) {
+                            itemsMap[pId] = BookingItemDraft(
+                              productId: pId,
+                              productName: p['name'] as String? ?? 'Product',
+                              unit: p['unit'] as String?,
+                              quantity: qty,
+                            );
+                          }
+                        }
 
-                      return ProductCard(
-                        product: product,
-                        quantity: currentQty,
-                        onQuantityChanged: (newQty) => _updateQuantity(pid, newQty),
-                      );
-                    },
-                  ),
-          ),
+                        final draft = BookingDraft(
+                          partyId: widget.party['id'] as String? ?? '',
+                          partyName: partyName,
+                          beatId: widget.beat['id'] as String? ?? '',
+                          beatName: beatName,
+                          areaId: widget.area['id'] as String? ?? '',
+                          areaName: areaName,
+                          items: itemsMap,
+                        );
 
-          // Sticky Bottom Checkout Dock
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, -3),
+                        context.push('/executive/new/review', extra: draft);
+                      },
+                      child: const Text('Review Order'),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: SafeArea(
-              child: Row(
-                children: [
-                  Expanded(
+              ),
+            )
+          : null,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _products.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const Icon(Icons.inventory_2_outlined, size: 64, color: AppConstants.primaryOrange),
+                        const SizedBox(height: 16),
                         Text(
-                          '$_totalItems Items • $_totalQuantity Units',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: AppConstants.textPrimary,
-                          ),
+                          'No Products in Catalog',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
+                        const SizedBox(height: 8),
                         Text(
-                          _totalQuantity > 0 ? 'Ready for review' : 'Add at least 1 unit to proceed',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: _totalQuantity > 0 ? AppConstants.successGreen : AppConstants.textSecondary,
-                            fontWeight: _totalQuantity > 0 ? FontWeight.w600 : FontWeight.normal,
-                          ),
+                          isManagerOrAdmin
+                              ? 'Your catalog is empty. Add products so booking staff can take orders.'
+                              : 'No products are registered. Ask your manager to setup products or sync.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: context.textSecondary),
                         ),
+                        const SizedBox(height: 24),
+                        if (isManagerOrAdmin) ...[
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              await context.push('/master/products');
+                              _loadProducts();
+                            },
+                            icon: const Icon(Icons.add_rounded),
+                            label: const Text('Add Products'),
+                          ),
+                        ] else ...[
+                          ElevatedButton.icon(
+                            onPressed: _loadProducts,
+                            icon: const Icon(Icons.sync_rounded),
+                            label: const Text('Sync Products'),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: _totalQuantity > 0 ? widget.onReviewPressed : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryOrange,
-                      disabledBackgroundColor: AppConstants.textTertiary.withOpacity(0.3),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
+                )
+              : Column(
+                  children: [
+                    Container(
+                      color: context.cardBg,
+                      padding: const EdgeInsets.all(14),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Search products by name...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                        ),
+                        onChanged: (val) => setState(() => _searchQuery = val.trim()),
                       ),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Review Order',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        SizedBox(width: 6),
-                        Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+                    const Divider(height: 1),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filteredProducts.length,
+                        itemBuilder: (ctx, i) {
+                          final p = filteredProducts[i];
+                          final pId = p['id'] as String;
+                          final qty = _quantities[pId] ?? 0;
 
-  Widget _buildStepItem(String title, {required bool isActive, required bool isDone}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: isActive ? AppConstants.deepBlue : (isDone ? AppConstants.softBlueTint : AppConstants.surfaceLight),
-        borderRadius: BorderRadius.circular(AppConstants.chipRadius),
-      ),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: isActive ? Colors.white : (isDone ? AppConstants.deepBlue : AppConstants.textSecondary),
-        ),
-      ),
+                          return Card(
+                            color: context.cardBg,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: context.isDark ? AppConstants.surfaceDark : AppConstants.softOrangeTint,
+                                    child: const Icon(Icons.inventory_2_rounded, color: AppConstants.primaryOrange, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          p['name'] as String? ?? 'Product',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.textPrimary),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Unit: ${p['unit'] ?? 'box'}',
+                                          style: TextStyle(fontSize: 12, color: context.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (qty > 0) ...[
+                                        IconButton(
+                                          icon: const Icon(Icons.remove_circle_outline_rounded, color: AppConstants.royalBlue),
+                                          onPressed: () {
+                                            setState(() {
+                                              if (qty == 1) {
+                                                _quantities.remove(pId);
+                                              } else {
+                                                _quantities[pId] = qty - 1;
+                                              }
+                                            });
+                                          },
+                                        ),
+                                        Text(
+                                          '$qty',
+                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
+                                        ),
+                                      ],
+                                      IconButton(
+                                        icon: const Icon(Icons.add_circle_rounded, color: AppConstants.royalBlue),
+                                        onPressed: () {
+                                          setState(() {
+                                            _quantities[pId] = qty + 1;
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
     );
   }
 }

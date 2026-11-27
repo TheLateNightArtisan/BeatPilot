@@ -54,10 +54,12 @@ class AppConstants {
   static const Color textSecondary = Color(0xFF4B5563);
   static const Color textTertiary = Color(0xFF9CA3AF);
 
-  // Neutral Colors (Dark Theme)
-  static const Color backgroundDark = Color(0xFF061A40);
-  static const Color surfaceDark = Color(0xFF0A2D6B);
-  static const Color borderDark = Color(0xFF1546B0);
+  // Neutral Colors (Dark Theme - High Contrast Slate)
+  static const Color backgroundDark = Color(0xFF0F172A); // Slate 900
+  static const Color surfaceDark = Color(0xFF1E293B);    // Slate 800
+  static const Color borderDark = Color(0xFF334155);     // Slate 700
+  static const Color textLight = Color(0xFFF8FAFC);      // Slate 50 (Crisp White)
+  static const Color textLightSecondary = Color(0xFF94A3B8); // Slate 400 (Readable Silver)
 
   // Status Chip Colors
   static const Color statusPending = primaryOrange;
@@ -86,4 +88,12 @@ class AppConstants {
   static const String keyMasterCursor = 'beatpilot_master_sync_cursor';
   static const String keyLastMasterSync = 'beatpilot_last_master_sync';
   static const String keyCustomBaseUrl = 'beatpilot_custom_base_url';
+}
+
+extension ThemeContext on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  Color get textPrimary => isDark ? AppConstants.textLight : AppConstants.textPrimary;
+  Color get textSecondary => isDark ? AppConstants.textLightSecondary : AppConstants.textSecondary;
+  Color get cardBg => isDark ? AppConstants.surfaceDark : Colors.white;
+  Color get surfaceBg => isDark ? AppConstants.backgroundDark : AppConstants.surfaceLight;
 }

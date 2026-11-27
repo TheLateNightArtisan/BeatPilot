@@ -1,8 +1,32 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/network/api_client.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../data/remote/auth_api.dart';
+import '../../data/remote/master_api.dart';
+import '../../data/remote/sync_api.dart';
+
+final secureStorageProvider = Provider<SecureStorageService>((ref) => SecureStorageService());
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final storage = ref.watch(secureStorageProvider);
+  return ApiClient(storage: storage);
+});
+
+final authApiProvider = Provider<AuthApi>((ref) {
+  final client = ref.watch(apiClientProvider);
+  return AuthApi(client);
+});
+
+final masterApiProvider = Provider<MasterApi>((ref) {
+  final client = ref.watch(apiClientProvider);
+  return MasterApi(client);
+});
+
+final syncApiProvider = Provider<SyncApi>((ref) {
+  final client = ref.watch(apiClientProvider);
+  return SyncApi(client);
+});
 
 class AuthState {
   final bool isAuthenticated;
@@ -11,6 +35,7 @@ class AuthState {
   final String? userId;
   final String? tenantId;
   final String? username;
+  final String? name;
   final bool isLoading;
   final String? error;
 
@@ -21,6 +46,7 @@ class AuthState {
     this.userId,
     this.tenantId,
     this.username,
+    this.name,
     this.isLoading = false,
     this.error,
   });
@@ -32,6 +58,7 @@ class AuthState {
     String? userId,
     String? tenantId,
     String? username,
+    String? name,
     bool? isLoading,
     String? error,
   }) {
@@ -42,6 +69,7 @@ class AuthState {
       userId: userId ?? this.userId,
       tenantId: tenantId ?? this.tenantId,
       username: username ?? this.username,
+      name: name ?? this.name,
       isLoading: isLoading ?? this.isLoading,
       error: error,
     );
@@ -53,9 +81,33 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final SecureStorageService storage;
 
   AuthNotifier({required this.authApi, required this.storage})
-      : super(AuthState());
+      : super(AuthState()) {
+    checkSession();
+  }
 
-  Future<void> login(String username, String password) async {
+  Future<void> checkSession() async {
+    final session = await storage.getUserSession();
+    final token = session['token'];
+    final role = session['role'];
+    final userId = session['userId'];
+    final tenantId = session['tenantId'];
+    final name = session['name'];
+    final username = session['username'];
+
+    if (token != null && token.isNotEmpty && role != null) {
+      state = state.copyWith(
+        isAuthenticated: true,
+        token: token,
+        role: role,
+        userId: userId,
+        tenantId: tenantId,
+        name: name ?? username ?? 'User',
+        username: username,
+      );
+    }
+  }
+
+  Future<bool> login(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final deviceUid = await storage.getOrCreateDeviceUid();
@@ -72,12 +124,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final role = user['role'] as String;
       final userId = user['id'] as String;
       final tenantId = user['tenant_id'] as String? ?? '';
+      final name = user['name'] as String? ?? username;
 
       await storage.saveUserSession(
         token: token,
         role: role,
         userId: userId,
         tenantId: tenantId,
+        name: name,
+        username: username,
       );
 
       state = state.copyWith(
@@ -87,13 +142,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
         userId: userId,
         tenantId: tenantId,
         username: username,
+        name: name,
         isLoading: false,
       );
+      return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Login failed. Please verify credentials.',
+        error: 'Login failed. Please check username and password.',
       );
+      return false;
     }
   }
 
@@ -105,3 +163,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = AuthState();
   }
 }
+
+final authNotifierProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
+  return AuthNotifier(
+    authApi: ref.watch(authApiProvider),
+    storage: ref.watch(secureStorageProvider),
+  );
+});

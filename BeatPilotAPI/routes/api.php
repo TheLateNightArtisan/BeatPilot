@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\FinancialYearController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\MasterDataController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PrivacyController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -68,5 +69,18 @@ Route::prefix('v1')->group(function () {
 
         // Financial Years
         Route::get('/fy', [FinancialYearController::class, 'index']);
+
+        // Master Data Management (Vendor & Admin in-app management)
+        Route::get('/master/counts', [MasterDataController::class, 'counts']);
+        Route::get('/master/beats', [MasterDataController::class, 'getBeats']);
+        Route::post('/master/beats', [MasterDataController::class, 'createBeat']);
+        Route::get('/master/areas', [MasterDataController::class, 'getAreas']);
+        Route::post('/master/areas', [MasterDataController::class, 'createArea']);
+        Route::get('/master/products', [MasterDataController::class, 'getProducts']);
+        Route::post('/master/products', [MasterDataController::class, 'createProduct']);
+        Route::get('/master/parties', [MasterDataController::class, 'getParties']);
+        Route::post('/master/parties', [MasterDataController::class, 'createParty']);
+        Route::get('/master/executives', [MasterDataController::class, 'getExecutives']);
+        Route::post('/master/executives', [MasterDataController::class, 'createExecutive']);
     });
 });

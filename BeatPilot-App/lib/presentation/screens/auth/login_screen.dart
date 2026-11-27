@@ -1,28 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/storage/secure_storage_service.dart';
+import '../../providers/auth_provider.dart';
 
-class LoginScreen extends StatefulWidget {
-  final Function(String username, String password) onLogin;
-  final bool isLoading;
-  final String? errorMessage;
-
-  const LoginScreen({
-    super.key,
-    required this.onLogin,
-    this.isLoading = false,
-    this.errorMessage,
-  });
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = ref.read(authNotifierProvider);
+      if (auth.isAuthenticated && auth.role != null) {
+        if (auth.role == 'super_admin' || auth.role == 'admin') {
+          context.go('/admin');
+        } else if (auth.role == 'manager') {
+          context.go('/manager');
+        } else {
+          context.go('/executive');
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -31,12 +42,23 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleSubmit() {
+  void _handleSubmit() async {
     if (_formKey.currentState?.validate() ?? false) {
-      widget.onLogin(
+      final success = await ref.read(authNotifierProvider.notifier).login(
         _usernameController.text.trim(),
         _passwordController.text,
       );
+
+      if (success && mounted) {
+        final role = ref.read(authNotifierProvider).role;
+        if (role == 'super_admin' || role == 'admin') {
+          context.go('/admin');
+        } else if (role == 'manager') {
+          context.go('/manager');
+        } else {
+          context.go('/executive');
+        }
+      }
     }
   }
 
@@ -148,14 +170,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authNotifierProvider);
+
     return Scaffold(
-      backgroundColor: AppConstants.surfaceLight,
+      backgroundColor: context.surfaceBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppConstants.textSecondary),
+            icon: const Icon(Icons.settings_outlined, color: AppConstants.royalBlue),
             tooltip: 'Configure Server URL',
             onPressed: _showServerConfigDialog,
           ),
@@ -187,10 +211,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                       ),
-                      child: Stack(
+                      child: const Stack(
                         alignment: Alignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.location_on_rounded,
                             color: Colors.white,
                             size: 46,
@@ -208,30 +232,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     'BeatPilot',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.bold,
-                      color: AppConstants.textPrimary,
+                      color: context.textPrimary,
                       letterSpacing: -0.5,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Field Sales & Route Navigation',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: AppConstants.textSecondary,
+                      color: context.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 36),
 
                   // Error Banner
-                  if (widget.errorMessage != null) ...[
+                  if (authState.error != null) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
@@ -245,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              widget.errorMessage!,
+                              authState.error!,
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
@@ -261,25 +285,26 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Card Container for Inputs
                   Card(
+                    color: context.cardBg,
                     child: Padding(
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
+                          Text(
                             'Sign In',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: AppConstants.textPrimary,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Enter your username or mobile number',
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppConstants.textSecondary,
+                              color: context.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -333,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           // Sign In Button
                           ElevatedButton(
-                            onPressed: widget.isLoading ? null : _handleSubmit,
+                            onPressed: authState.isLoading ? null : _handleSubmit,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppConstants.deepBlue,
                               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -341,7 +366,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            child: widget.isLoading
+                            child: authState.isLoading
                                 ? const SizedBox(
                                     height: 22,
                                     width: 22,

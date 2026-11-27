@@ -119,7 +119,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                       style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
-                                        color: AppConstants.textPrimary,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                   ],
@@ -161,7 +161,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: AppConstants.textPrimary,
+                                  color: context.textPrimary,
                                 ),
                               ),
                               TextButton.icon(
@@ -215,7 +215,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                           style: const TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: AppConstants.textPrimary,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         Text(
@@ -260,7 +260,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: AppConstants.textPrimary,
+                                  color: context.textPrimary,
                                 ),
                               ),
                               Text(
@@ -291,7 +291,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: AppConstants.textPrimary,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -431,7 +431,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.textPrimary),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

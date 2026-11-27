@@ -158,7 +158,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                           const SizedBox(height: 12),
                           const Text(
                             'No bookings found',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -204,7 +204,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
-                                          color: AppConstants.textPrimary,
+                                          color: context.textPrimary,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -276,7 +276,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-        color: isSelected ? AppConstants.royalBlue : AppConstants.textPrimary,
+        color: isSelected ? AppConstants.royalBlue : context.textPrimary,
       ),
       side: BorderSide(
         color: isSelected ? AppConstants.royalBlue : AppConstants.borderLight,

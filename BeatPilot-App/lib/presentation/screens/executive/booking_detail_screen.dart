@@ -69,7 +69,7 @@ class BookingDetailScreen extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             partyName,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -133,7 +133,7 @@ class BookingDetailScreen extends StatelessWidget {
                       children: [
                         const Text(
                           'Ordered Line Items',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
                         Text(
                           '${items.length} items',
@@ -181,7 +181,7 @@ class BookingDetailScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     pName,
-                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.textPrimary),
                                   ),
                                   Text(
                                     unit.toUpperCase(),
@@ -214,7 +214,7 @@ class BookingDetailScreen extends StatelessWidget {
                       children: [
                         const Text(
                           'Total Units',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
                         Text(
                           '$totalQty Units',
@@ -237,7 +237,7 @@ class BookingDetailScreen extends StatelessWidget {
                   children: [
                     const Text(
                       'Audit & Delivery Information',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.textPrimary),
                     ),
                     const SizedBox(height: 12),
                     _buildMetaRow('Booking Date', date),
@@ -286,7 +286,7 @@ class BookingDetailScreen extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.textPrimary),
           ),
         ),
       ],

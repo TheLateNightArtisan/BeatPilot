@@ -164,7 +164,8 @@ class AppTheme {
         onPrimary: AppConstants.backgroundDark,
         secondary: AppConstants.accentOrange,
         surface: AppConstants.surfaceDark,
-        onSurface: Colors.white,
+        onSurface: AppConstants.textLight,
+        onSurfaceVariant: AppConstants.textLightSecondary,
         error: const Color(0xFFF87171),
       ),
       scaffoldBackgroundColor: AppConstants.backgroundDark,
@@ -173,6 +174,24 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+        iconTheme: IconThemeData(color: Colors.white),
+      ),
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(fontFamily: fontFamily, fontSize: 32, fontWeight: FontWeight.bold, color: AppConstants.textLight),
+        headlineLarge: TextStyle(fontFamily: fontFamily, fontSize: 24, fontWeight: FontWeight.bold, color: AppConstants.textLight),
+        headlineMedium: TextStyle(fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w600, color: AppConstants.textLight),
+        titleLarge: TextStyle(fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w600, color: AppConstants.textLight),
+        titleMedium: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w600, color: AppConstants.textLight),
+        bodyLarge: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.normal, color: AppConstants.textLight),
+        bodyMedium: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.normal, color: AppConstants.textLightSecondary),
+        labelLarge: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: AppConstants.textLight),
+        labelSmall: TextStyle(fontFamily: fontFamily, fontSize: 11, fontWeight: FontWeight.w500, color: AppConstants.textLightSecondary),
       ),
       cardTheme: CardTheme(
         color: AppConstants.surfaceDark,
@@ -185,7 +204,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF1E293B),
+        fillColor: AppConstants.surfaceDark,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
           borderSide: const BorderSide(color: AppConstants.borderDark),
@@ -199,6 +218,7 @@ class AppTheme {
           borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle: const TextStyle(color: AppConstants.textLightSecondary, fontSize: 14),
       ),
     );
   }
