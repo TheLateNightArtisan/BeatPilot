@@ -29,7 +29,7 @@
 - **Push Notifications via Firebase (FCM):** Real-time order dispatch notifications, beat route assignments, and manager announcements via Firebase Cloud Messaging.
 - **Day-Zero Security & DPDP Act (2023) Compliance:** Hardened against BOLA/IDOR, equipped with security headers, brute-force rate limiters, data portability exports, and account erasure workflows.
 - **Dual Component Architecture:**
-  - **[`BeatPilotAPI/`](BeatPilotAPI/):** Laravel 11 REST API Gateway and Filament Super Admin / Vendor Management Web Portal.
+  - **[`BeatPilotAPI/`](BeatPilotAPI/):** Laravel 13 REST API Gateway and Filament Super Admin / Vendor Management Web Portal (Apache & Nginx compatible, PHP 8.3 - 8.5+).
   - **[`BeatPilot-App/`](BeatPilot-App/):** Flutter Android client for field sales executives and route managers.
 
 ---
@@ -37,7 +37,7 @@
 ## 📁 Repository Structure
 
 ```
-├── BeatPilotAPI/       # Laravel 11 Multi-Tenant Backend & Filament Admin Panel
+├── BeatPilotAPI/       # Laravel 13 Multi-Tenant Backend & Filament Admin Panel (PHP 8.3 - 8.5+)
 │   ├── app/            # Models, Controllers, Middleware, Jobs, Console Commands
 │   ├── database/       # Migrations (master & fy) and Seeders (ProductionSeeder)
 │   ├── routes/         # REST API routes, Web routes, Console Scheduler
