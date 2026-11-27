@@ -43,7 +43,7 @@ $$\text{v}\langle\text{MAJOR}\rangle.\langle\text{MINOR}\rangle.\langle\text{PAT
 
 ## 📱 Mobile App (Flutter / Android) Versioning
 
-The Flutter app version is declared in [`mobile/pubspec.yaml`](file:///opt/homebrew/var/www/beatbook/mobile/pubspec.yaml):
+The Flutter app version is declared in [`BeatPilot-App/pubspec.yaml`](file:///opt/homebrew/var/www/beatbook/BeatPilot-App/pubspec.yaml):
 
 ```yaml
 version: 1.0.0+1

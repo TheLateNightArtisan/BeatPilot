@@ -63,18 +63,18 @@ git checkout -b feature/your-feature-name upstream/dev
 
 ### 3. Implement Your Changes & Test
 Make sure your changes adhere to project standards:
-- **Backend (Laravel):**
+- **Backend (BeatPilotAPI):**
   - Run all feature and unit tests before opening a PR:
     ```bash
-    cd backend
+    cd BeatPilotAPI
     php artisan test
     ```
   - Follow PSR-12 and Laravel naming conventions.
   - Never bypass `BelongsToTenant` scoping or expose credentials in console commands.
-- **Mobile (Flutter):**
+- **Mobile (BeatPilot-App):**
   - Ensure all Dart code adheres to `flutter_lints`:
     ```bash
-    cd mobile
+    cd BeatPilot-App
     flutter test
     ```
   - Maintain offline-first behavior using Drift and SQLCipher.

@@ -1,0 +1,135 @@
+# BeatPilotAPI
+
+**Enterprise Multi-Tenant Field Sales & Booking Engine**
+
+`BeatPilotAPI` is the core backend service powering the BeatPilot platform. Built on Laravel 11, it provides a high-throughput REST API for offline mobile synchronization, multi-tenant isolation, automated financial year database partitioning, and a Filament-powered administrative portal.
+
+---
+
+## 🛠️ Tech Stack & Dependencies
+
+- **Framework:** Laravel 11 (PHP 8.3+)
+- **Administration Panel:** Filament v5 (Super Admin & Vendor Head Office)
+- **Authentication:** Laravel Sanctum (Scoped Bearer Tokens, 30-day mobile lifetimes)
+- **Database:** MySQL 8 (Master Catalog Database + Dynamic Financial Year Databases)
+- **Push Dispatch:** Firebase Cloud Messaging (FCM HTTP v1 / Legacy fallback)
+- **Security:** Day-Zero Security Hardened, Rate Limiting, HTTP Security Headers, DPDP Act 2023 Compliant
+
+---
+
+## 🏛️ Multi-Database Architecture
+
+BeatPilot splits data across two distinct MySQL database scopes to guarantee speed, audit compliance, and infinite scale without data bloat:
+
+```
+[ beatpilot_master ]
+  ├── tenants (Vendors)
+  ├── users (Super Admin, Admins, Managers, Executives)
+  ├── devices (Device identifiers, FCM push tokens, platforms)
+  ├── beats, areas, parties (Retailer master hierarchy)
+  ├── products (Catalog items, prices, immutable lock status)
+  ├── fy_databases (Routing directory of all financial years)
+  ├── daily_summaries (Aggregated vendor metrics)
+  └── audit_logs (Security & compliance trail)
+
+[ beatpilot_fy_YYYY_YY ] (e.g. beatbook_fy_2026_27)
+  ├── bookings (Sales orders, sequential numbers, total values)
+  ├── booking_items (Line items, quantities, snapshot prices)
+  ├── booking_events (Immutable state transitions: created, edited, processed, cancelled)
+  ├── booking_counters (SELECT FOR UPDATE sequential number allocators)
+  └── sync_operations (Idempotency cache for offline replay protection)
+```
+
+---
+
+## 🔌 API Endpoints Summary
+
+All mobile endpoints are versioned under `/api/v1/`:
+
+| Endpoint | Method | Role | Description |
+|---|---|---|---|
+| `/api/v1/auth/login` | `POST` | Public | Authenticates username + MPIN/password; records `device_uid` & `fcm_token`. Throttled at 10 req/min. |
+| `/api/v1/auth/logout` | `POST` | Authenticated | Revokes the current Sanctum token. |
+| `/api/v1/me` | `GET` | Authenticated | Retrieves current profile, vendor details, and role permissions. |
+| `/api/v1/devices` | `POST` | Authenticated | Registers or refreshes the mobile device's FCM push token. |
+| `/api/v1/devices/heartbeat`| `POST` | Authenticated | Telemetry heartbeat reporting pending outbox ops and battery/app version. |
+| `/api/v1/sync/master` | `GET` | Authenticated | Pulls active beats, areas, parties, and products for offline SQLite cache. |
+| `/api/v1/sync/push` | `POST` | Executive / Mgr | Idempotent batch ingestion for offline created, edited, or cancelled orders. |
+| `/api/v1/sync/bookings` | `GET` | Executive / Mgr | Pulls recent bookings and events filtered by tenant and active FY. |
+| `/api/v1/dashboard/summary`| `GET` | Manager / Admin | Real-time sales metrics, order count, and top beats. |
+| `/api/v1/reports/export` | `POST` | Manager / Admin | Generates signed Excel/PDF exports with BOLA/IDOR protection. |
+| `/privacy-policy` | `GET` | Public Web | Branded DPDP Act (2023) and Google Play compliant privacy policy. |
+| `/api/v1/privacy-policy`| `GET` | Public API | Machine-readable JSON privacy disclosures. |
+| `/api/v1/me/export-data` | `GET` | Authenticated | DPDP Section 11 personal data portability archive. |
+| `/api/v1/me/account` | `DELETE`| Authenticated | DPDP Section 12 & Play Store account deletion with password verification. |
+
+---
+
+## ⚡ Artisan Maintenance Commands
+
+All maintenance and routine tasks can be invoked using the `beatpilot:*` namespace (with legacy `beatbook:*` aliases supported):
+
+```bash
+# 1. Take compressed mysqldump backup of master and all active FY databases
+php artisan beatpilot:backup --db=all
+
+# 2. Run migrations across all registered financial year databases
+php artisan beatpilot:fy:migrate --all
+
+# 3. Register or update a financial year routing entry
+php artisan beatpilot:fy:register 2026-27 fy_2026_27 beatbook_fy_2026_27 2026-04-01 2027-03-31 open
+
+# 4. Execute financial year close checklist and lock database to readonly
+php artisan beatpilot:fy:close 2026-27 --force
+
+# 5. Check database storage footprint and record metrics in settings
+php artisan beatpilot:db-size-check
+
+# 6. Reconcile daily summary tables against raw FY booking data
+php artisan beatpilot:summary:reconcile
+
+# 7. Prune sync logs older than retention period (default: 14 days)
+php artisan beatpilot:purge-sync-logs --days=14
+```
+
+---
+
+## 🚀 Local Setup & Development
+
+```bash
+cd BeatPilotAPI
+
+# 1. Install dependencies
+composer install
+
+# 2. Set up environment
+cp .env.example .env
+php artisan key:generate
+
+# 3. Migrate master and FY databases
+php artisan migrate --path=database/migrations/master --force
+php artisan beatpilot:fy:migrate --all
+
+# 4. Seed initial accounts (Super Admin & FY routing)
+php artisan db:seed --class=ProductionSeeder
+
+# 5. Run test suite
+php artisan test
+```
+
+---
+
+## ⏱️ Shared Hosting & Server Cron Setup
+
+Add the following single cron entry to your server's crontab (`crontab -e` or Hostinger/cPanel cron manager) to run every minute:
+
+```bash
+* * * * * cd /path/to/BeatPilotAPI && php artisan schedule:run >> /dev/null 2>&1
+```
+
+This single entry drives:
+- Queue worker execution (`queue:work --stop-when-empty --max-time=50`)
+- Nightly summary reconciliations (`01:00`)
+- Sync log purging (`02:00`)
+- Automated daily database backups (`03:00`)
+- Hourly database storage checks

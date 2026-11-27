@@ -12,8 +12,8 @@ Fixes / Closes #(issue_number)
 ---
 
 ## 🧪 Testing & Verification
-- [ ] Backend tests run and pass: `cd backend && php artisan test`
-- [ ] Mobile tests run and pass (if applicable): `cd mobile && flutter test`
+- [ ] Backend tests run and pass: `cd BeatPilotAPI && php artisan test`
+- [ ] Mobile tests run and pass (if applicable): `cd BeatPilot-App && flutter test`
 - [ ] Tenant isolation verified (no cross-tenant leakage or bypassed scopes)
 - [ ] No hardcoded secrets, API keys, or private tokens included
 

@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 
 # 1. Put Application in Maintenance Mode (Secure dynamic or env-provided bypass secret)
 echo "🔒 Entering maintenance mode..."
-cd backend
+cd BeatPilotAPI
 MAINTENANCE_SECRET="${DEPLOY_MAINTENANCE_SECRET:-$(openssl rand -hex 16 2>/dev/null || echo "bp-$(date +%s)")}"
 php artisan down --render="errors::503" --secret="$MAINTENANCE_SECRET" || true
 echo "ℹ️  Maintenance bypass secret: $MAINTENANCE_SECRET"
@@ -24,7 +24,7 @@ git pull origin main
 
 # 3. Install/Update Composer Dependencies (No Dev)
 echo "📦 Installing production composer dependencies..."
-cd backend
+cd BeatPilotAPI
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
 # 4. Run Database Migrations

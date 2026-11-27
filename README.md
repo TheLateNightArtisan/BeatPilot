@@ -1,7 +1,7 @@
 # BeatPilot
 
 <p align="center">
-  <img src="docs/assets/beatpilot_logo.png" alt="BeatPilot Logo" width="380" />
+  <img src="assets/beatpilot_logo.png" alt="BeatPilot Logo" width="380" />
 </p>
 
 <p align="center">
@@ -10,8 +10,8 @@
 
 <p align="center">
   <a href="https://github.com/beatpilot/beatpilot/actions"><img src="https://img.shields.io/badge/CI-BeatPilot%20Passing-brightgreen?style=flat-square" alt="CI Status" /></a>
-  <a href="https://laravel.com"><img src="https://img.shields.io/badge/Backend-Laravel%2011-FF2D20?style=flat-square&logo=laravel" alt="Laravel 11" /></a>
-  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Mobile-Flutter%203-02569B?style=flat-square&logo=flutter" alt="Flutter 3" /></a>
+  <a href="BeatPilotAPI/"><img src="https://img.shields.io/badge/Backend-BeatPilotAPI%20(Laravel%2011)-FF2D20?style=flat-square&logo=laravel" alt="BeatPilotAPI" /></a>
+  <a href="BeatPilot-App/"><img src="https://img.shields.io/badge/Mobile-BeatPilot--App%20(Flutter%203)-02569B?style=flat-square&logo=flutter" alt="BeatPilot-App" /></a>
   <a href="https://firebase.google.com"><img src="https://img.shields.io/badge/Push-Firebase%20FCM-FFCA28?style=flat-square&logo=firebase" alt="Firebase" /></a>
   <a href="https://sqlite.org"><img src="https://img.shields.io/badge/Storage-SQLCipher%20AES--256-003B57?style=flat-square&logo=sqlite" alt="SQLCipher" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Compliance-DPDP%20Act%202023-blue?style=flat-square" alt="DPDP Act" /></a>
@@ -21,64 +21,49 @@
 
 ## 🧭 About BeatPilot
 
-**BeatPilot** is a production-grade, multi-tenant B2B field sales and order booking platform designed for FMCG, retail distribution, and wholesale supply chains operating across fluctuating mobile networks in India.
+**BeatPilot** is a production-grade, multi-tenant B2B field sales and order booking platform designed for FMCG, retail distribution, and wholesale supply chains operating across fluctuating mobile networks.
 
 ### Core Capabilities:
 - **Offline-First Synchronization:** Sales executives punch orders without connectivity. Operations are queued locally in encrypted storage (SQLCipher AES-256 via Drift) and automatically synchronized with the cloud via an idempotent (`op_id`) outbox engine.
 - **Multi-Tenant with Financial Year Partitioning:** Complete multi-vendor isolation with automatic annual financial year database rotation (`2026-27`, `2027-28`) and GST statutory 72-month audit preservation.
 - **Push Notifications via Firebase (FCM):** Real-time order dispatch notifications, beat route assignments, and manager announcements via Firebase Cloud Messaging.
 - **Day-Zero Security & DPDP Act (2023) Compliance:** Hardened against BOLA/IDOR, equipped with security headers, brute-force rate limiters, data portability exports, and account erasure workflows.
-- **Dual Client Architecture:**
-  - **Flutter Mobile App:** For field booking executives and on-the-road sales managers.
-  - **Filament Admin Web Portal:** For vendor head offices and super administrators to manage beats, areas, retailers, and product catalogs.
+- **Dual Component Architecture:**
+  - **[`BeatPilotAPI/`](BeatPilotAPI/):** Laravel 11 REST API Gateway and Filament Super Admin / Vendor Management Web Portal.
+  - **[`BeatPilot-App/`](BeatPilot-App/):** Flutter Android client for field sales executives and route managers.
 
 ---
 
-## 🏗️ System Architecture
+## 📁 Repository Structure
 
-```mermaid
-graph TD
-    subgraph Mobile Client [Flutter Mobile App]
-        UI[Field Booking UI]
-        Drift[Drift SQLite + SQLCipher AES-256]
-        Outbox[Offline Outbox Engine]
-        FCM[Firebase Cloud Messaging Client]
-        UI --> Drift
-        Drift --> Outbox
-    end
-
-    subgraph Cloud Gateway [Laravel API Gateway]
-        Sanctum[Sanctum Auth & Tenant Scope]
-        SyncCtrl[Sync & Ingestion Controller]
-        SecHeader[SecurityHeaders & Throttling]
-        FCMJob[Push Notification Dispatcher Job]
-    end
-
-    subgraph Data Tier [MySQL Multi-Tenant]
-        MasterDB[(beatpilot_master: Tenants, Beats, Users, Catalogs)]
-        FYDB[(beatpilot_fy_YYYY_YY: Bookings, Events, Ledgers)]
-    end
-
-    Outbox -->|Batch Push / TLS 1.3| SecHeader
-    SecHeader --> Sanctum
-    Sanctum --> SyncCtrl
-    SyncCtrl --> MasterDB
-    SyncCtrl --> FYDB
-    FCMJob -->|Push Alerts| FCM
+```
+├── BeatPilotAPI/       # Laravel 11 Multi-Tenant Backend & Filament Admin Panel
+│   ├── app/            # Models, Controllers, Middleware, Jobs, Console Commands
+│   ├── database/       # Migrations (master & fy) and Seeders (ProductionSeeder)
+│   ├── routes/         # REST API routes, Web routes, Console Scheduler
+│   └── tests/          # Feature & Unit Test Suite (46 tests, 299 assertions)
+│
+├── BeatPilot-App/      # Flutter 3 Android & Cross-Platform Offline-First Client
+│   ├── lib/            # Drift encrypted SQLite, Riverpod, GoRouter, FCM Service
+│   ├── android/        # Native Android config, google-services.json, ProGuard rules
+│   └── test/           # Mobile unit tests
+│
+├── assets/             # Brand identity icons and emblem marks
+├── deploy.sh           # Zero-downtime deployment script with maintenance bypass
+├── CONTRIBUTING.md     # Contributor guide & fork workflow
+└── VERSIONING.md       # Semantic versioning conventions
 ```
 
 ---
 
 ## 🚀 Quick Start Guide
 
-### 1. Backend Setup (Laravel 11)
+### 1. Backend Setup ([`BeatPilotAPI`](BeatPilotAPI/))
 
 ```bash
-# Clone the repository
-git clone https://github.com/beatpilot/beatpilot.git
-cd beatpilot/backend
+cd BeatPilotAPI
 
-# Install dependencies
+# Install Composer dependencies
 composer install
 
 # Configure environment
@@ -92,14 +77,14 @@ php artisan beatpilot:fy:migrate --all
 # Seed database (Production or Development)
 php artisan db:seed --class=ProductionSeeder
 
-# Run feature & unit test suite
+# Run automated test suite
 php artisan test
 ```
 
-### 2. Mobile Setup (Flutter 3)
+### 2. Mobile Setup ([`BeatPilot-App`](BeatPilot-App/))
 
 ```bash
-cd ../mobile
+cd BeatPilot-App
 
 # Install packages
 flutter pub get
@@ -110,7 +95,7 @@ dart run build_runner build --delete-conflicting-outputs
 # Run on connected device or emulator
 flutter run
 
-# Build production release APK
+# Build release APK
 flutter build apk --release
 ```
 
@@ -118,7 +103,7 @@ flutter build apk --release
 
 ## 🌿 Git Branching Model & Contributing
 
-We follow a strict dual-branch Git workflow designed for safe open collaboration while keeping production releases protected:
+We follow a dual-branch Git workflow designed for safe open collaboration while keeping production releases protected:
 
 - **`dev` (Default Branch):**  
   All active development, feature branches, and community Pull Requests must target `dev`. This is where new features are integrated, reviewed, and tested.
