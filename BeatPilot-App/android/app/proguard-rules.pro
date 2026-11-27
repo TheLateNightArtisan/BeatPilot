@@ -20,6 +20,8 @@
 -dontwarn com.google.firebase.**
 -keep class com.google.android.gms.** { *; }
 -dontwarn com.google.android.gms.**
+-dontwarn com.google.android.play.core.**
+-dontwarn io.flutter.embedding.engine.deferredcomponents.**
 
 # Drift and SQLite / Room
 -keep class * extends androidx.room.RoomDatabase
