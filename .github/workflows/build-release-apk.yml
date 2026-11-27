@@ -66,8 +66,8 @@ jobs:
           API_URL: ${{ github.event.inputs.api_base_url || 'https://beatpilothost.yagneshbhanani.com/api/v1' }}
         run: |
           echo "Building with API Base URL: $API_URL"
-          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL"
-          flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
+          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL" || (echo "Retrying split APK build after 10s..." && sleep 10 && flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL")
+          flutter build apk --release --dart-define=API_BASE_URL="$API_URL" || (echo "Retrying universal APK build after 10s..." && sleep 10 && flutter build apk --release --dart-define=API_BASE_URL="$API_URL")
 
       - name: Upload Release APKs
         uses: actions/upload-artifact@v4
