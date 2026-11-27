@@ -5,8 +5,11 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   static const int schemaVersion = 1;
 
-  // Base API URL (can be customized dynamically via server settings dialog)
-  static const String defaultBaseUrl = 'http://localhost:8000/api/v1';
+  // Base API URL (can be configured via --dart-define=API_BASE_URL or in-app settings)
+  static const String defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8000/api/v1',
+  );
 
   // Primary Palette (BeatPilot Official Brand System)
   static const Color deepBlue = Color(0xFF0A2D6B);     // Deep Blue (#0A2D6B)
