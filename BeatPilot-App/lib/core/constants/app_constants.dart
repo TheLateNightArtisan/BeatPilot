@@ -6,7 +6,7 @@ class AppConstants {
   static const int schemaVersion = 1;
 
   // Base API URL (can be customized dynamically via server settings dialog)
-  static const String defaultBaseUrl = 'http://127.0.0.1:8000/api/v1';
+  static const String defaultBaseUrl = 'https://beatpilothost.yagneshbhanani.com/api/v1';
 
   // Primary Palette (BeatPilot Official Brand System)
   static const Color deepBlue = Color(0xFF0A2D6B);     // Deep Blue (#0A2D6B)

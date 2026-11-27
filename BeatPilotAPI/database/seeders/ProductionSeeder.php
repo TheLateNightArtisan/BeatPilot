@@ -3,46 +3,19 @@
 namespace Database\Seeders;
 
 use App\Models\FyDatabase;
-use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class ProductionSeeder extends Seeder
 {
     /**
      * Run the production database seeds.
-     * Seeds initial administrative accounts and financial year database routing entries.
+     * Seeds ONLY essential financial year database routing entries.
+     * Administrative user accounts are NOT seeded here; they must be created manually
+     * by the developer directly in MySQL or via 'php artisan beatpilot:create-admin'.
      */
     public function run(): void
     {
-        // 1. Initial Super Administrator
-        User::updateOrCreate(
-            ['username' => env('SUPERADMIN_INITIAL_USERNAME', 'superadmin')],
-            [
-                'id' => (string) Str::uuid(),
-                'name' => 'System Super Administrator',
-                'role' => 'super_admin',
-                'password' => Hash::make(env('SUPERADMIN_INITIAL_PASSWORD', 'BeatPilot@2026!')),
-                'is_active' => true,
-                'must_change_password' => true,
-            ]
-        );
-
-        // 2. Initial Head Office Administrator
-        User::updateOrCreate(
-            ['username' => env('ADMIN_INITIAL_USERNAME', 'admin')],
-            [
-                'id' => (string) Str::uuid(),
-                'name' => 'Head Office Operations Admin',
-                'role' => 'admin',
-                'password' => Hash::make(env('ADMIN_INITIAL_PASSWORD', 'BeatPilot@2026!')),
-                'is_active' => true,
-                'must_change_password' => true,
-            ]
-        );
-
-        // 3. Register Current Active Financial Year (2026-27)
+        // 1. Register Current Active Financial Year (2026-27)
         FyDatabase::updateOrCreate(
             ['db_key' => 'fy_2026_27'],
             [
@@ -55,7 +28,7 @@ class ProductionSeeder extends Seeder
             ]
         );
 
-        // 4. Register Upcoming Financial Year (2027-28)
+        // 2. Register Upcoming Financial Year (2027-28)
         FyDatabase::updateOrCreate(
             ['db_key' => 'fy_2027_28'],
             [
