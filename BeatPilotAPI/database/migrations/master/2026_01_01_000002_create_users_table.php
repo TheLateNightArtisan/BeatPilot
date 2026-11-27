@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('username', 60)->unique();
             $table->string('phone', 20)->nullable();
             $table->string('password', 255);
+            $table->rememberToken();
             $table->boolean('must_change_password')->default(false);
             $table->boolean('is_active')->default(true);
             $table->dateTime('last_login_at', 6)->nullable();
