@@ -27,3 +27,5 @@ BeatPilot-App/.flutter-plugins-dependencies
 BeatPilot-App/.packages
 BeatPilot-App/build/
 BeatPilot-App/android/local.properties
+BeatPilot-App/android/app/google-services.json
+mobile/android/app/google-services.json
