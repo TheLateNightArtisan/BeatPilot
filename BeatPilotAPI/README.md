@@ -2,13 +2,14 @@
 
 **Enterprise Multi-Tenant Field Sales & Booking Engine**
 
-`BeatPilotAPI` is the core backend service powering the BeatPilot platform. Built on Laravel 11, it provides a high-throughput REST API for offline mobile synchronization, multi-tenant isolation, automated financial year database partitioning, and a Filament-powered administrative portal.
+`BeatPilotAPI` is the core backend service powering the BeatPilot platform. Built on Laravel 13 (supporting PHP 8.3 through 8.5+), it provides a high-throughput REST API for offline mobile synchronization, multi-tenant isolation, automated financial year database partitioning, and a Filament-powered administrative portal.
 
 ---
 
 ## 🛠️ Tech Stack & Dependencies
 
-- **Framework:** Laravel 11 (PHP 8.3+)
+- **Framework:** Laravel 13 (PHP 8.3 - 8.5+)
+- **Web Server:** Apache (mod_rewrite / FastCGI / LiteSpeed) or Nginx
 - **Administration Panel:** Filament v5 (Super Admin & Vendor Head Office)
 - **Authentication:** Laravel Sanctum (Scoped Bearer Tokens, 30-day mobile lifetimes)
 - **Database:** MySQL 8 (Master Catalog Database + Dynamic Financial Year Databases)
@@ -132,4 +133,36 @@ This single entry drives:
 - Nightly summary reconciliations (`01:00`)
 - Sync log purging (`02:00`)
 - Automated daily database backups (`03:00`)
+
+---
+
+## 🌐 Apache & Hostinger Deployment
+
+`BeatPilotAPI` is fully compatible with Apache (including Hostinger Cloud / Shared, cPanel, and standalone Apache servers running PHP 8.5 via FastCGI / PHP-FPM).
+
+### 1. Document Root Configuration (Recommended)
+In your Hostinger hPanel or Apache VirtualHost, set the domain/subdomain document root directly to:
+```
+/path/to/BeatPilotAPI/public
+```
+
+### 2. Shared Hosting / Subdomain Fallback
+If your hosting plan does not permit modifying the document root away from the folder root, `BeatPilotAPI` includes a root-level [`.htaccess`](.htaccess) that transparently forwards all traffic into `public/` while strictly blocking direct HTTP access to `.env`, `composer.json`, and core application directories.
+
+### 3. FastCGI Authorization Header Pass-Through
+Hostinger runs PHP under FastCGI / PHP-FPM, which strips `Authorization` headers by default. `BeatPilotAPI` includes the necessary directive in both [`.htaccess`](.htaccess) and [`public/.htaccess`](public/.htaccess):
+```apache
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase ^Authorization$ "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+```
+This ensures Sanctum Bearer tokens and mobile API authentication work out of the box.
+
+### 4. Apache Modules Required
+- `mod_rewrite` (URL rewriting & routing)
+- `mod_setenvif` (Header pass-through)
+- `mod_headers` (Security headers & CORS)
+- `mod_deflate` (GZIP compression)
+
+For standalone VPS / Dedicated servers, an example VirtualHost file is provided at [`apache-vhost.example.conf`](apache-vhost.example.conf).
 - Hourly database storage checks
