@@ -16,6 +16,8 @@ class BeatBookFyRegister extends Command
                             {--end-date= : End date YYYY-MM-DD} 
                             {--status=open : Status (upcoming, open, grace, readonly, archived)}';
 
+    protected $aliases = ['beatpilot:fy:register'];
+
     protected $description = 'Register or update a financial year database routing entry';
 
     public function handle(): int

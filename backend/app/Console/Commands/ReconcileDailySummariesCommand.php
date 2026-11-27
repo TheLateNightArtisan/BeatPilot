@@ -14,6 +14,8 @@ class ReconcileDailySummariesCommand extends Command
                             {--date= : The date to reconcile (YYYY-MM-DD), defaults to yesterday}
                             {--tenant= : Specific tenant UUID to reconcile}';
 
+    protected $aliases = ['beatpilot:summary:reconcile'];
+
     protected $description = 'Reconciles daily summary tables against raw FY booking data';
 
     public function handle(FinancialYearService $fyService): int

@@ -16,6 +16,8 @@ class BeatBookFyClose extends Command
                             {fy_code : The financial year code to close, e.g. 2026-27}
                             {--force : Force close without interactive confirmation}';
 
+    protected $aliases = ['beatpilot:fy:close'];
+
     protected $description = 'Executes the financial year close checklist and transitions database to readonly';
 
     public function handle(FinancialYearService $fyService): int
