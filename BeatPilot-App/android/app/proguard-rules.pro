@@ -15,6 +15,17 @@
 -keep class net.sqlcipher.database.** { *; }
 -keep class org.sqlite.** { *; }
 
+# Firebase & Google Play Services
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+-keep class com.google.android.gms.** { *; }
+-dontwarn com.google.android.gms.**
+
+# Drift and SQLite / Room
+-keep class * extends androidx.room.RoomDatabase
+-dontwarn androidx.sqlite.**
+-dontwarn net.sqlcipher.**
+
 # Do not obfuscate custom native JNI interfaces
 -keepclasseswithmembernames class * {
     native <methods>;

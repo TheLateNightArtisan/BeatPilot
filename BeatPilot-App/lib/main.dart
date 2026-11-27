@@ -7,6 +7,10 @@ import 'presentation/router/app_router.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Low-end device memory optimization: cap image cache RAM footprint
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 25 * 1024 * 1024; // 25 MB max RAM
+  PaintingBinding.instance.imageCache.maximumSize = 50; // max 50 cached images in RAM
+
   // Initialize Firebase & FCM Push Notifications
   await NotificationService().initialize();
 
