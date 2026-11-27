@@ -17,13 +17,15 @@ class SecurityHeaders
         // 1. Enforce Domain & Origin Restrictions for API requests
         $origin = $request->header('Origin');
         if ($origin && ($request->is('api/*') || $request->is('sanctum/*'))) {
-            $allowedOrigins = array_filter([
-                'http://localhost:8000',
-                'http://localhost:8000',
-                app()->environment(['local', 'testing']) ? 'http://localhost:8000' : null,
-                app()->environment(['local', 'testing']) ? 'http://127.0.0.1:8000' : null,
-                app()->environment(['local', 'testing']) ? 'http://localhost' : null,
-            ]);
+            $allowedOrigins = array_filter(array_merge(
+                config('cors.allowed_origins', []),
+                [
+                    config('app.url'),
+                    app()->environment(['local', 'testing']) ? 'http://localhost:8000' : null,
+                    app()->environment(['local', 'testing']) ? 'http://127.0.0.1:8000' : null,
+                    app()->environment(['local', 'testing']) ? 'http://localhost' : null,
+                ]
+            ));
 
             if (!in_array(rtrim($origin, '/'), $allowedOrigins, true)) {
                 return response()->json([

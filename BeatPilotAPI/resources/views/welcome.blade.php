@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BeatPilot API Gateway | localhost:8000</title>
+    <title>BeatPilot API Gateway | Operational</title>
     <link rel="icon" type="image/png" href="/images/beatpilot_favicon_32.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -274,7 +274,7 @@
         <div class="brand-subtitle">Enterprise Field Sales & Order Booking API Gateway</div>
 
         <div class="gateway-url">
-            http://localhost:8000
+            {{ config('app.url', url('/')) }}
         </div>
 
         <p class="description">

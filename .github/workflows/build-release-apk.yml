@@ -15,7 +15,7 @@ on:
       api_base_url:
         description: 'API Base URL for the build'
         required: false
-        default: 'http://localhost:8000/api/v1'
+        default: 'http://10.0.2.2:8000/api/v1'
 
 jobs:
   build-apk:
@@ -63,7 +63,7 @@ jobs:
       - name: Build Split & Universal Release APKs
         working-directory: BeatPilot-App
         env:
-          API_URL: ${{ github.event.inputs.api_base_url || 'http://localhost:8000/api/v1' }}
+          API_URL: ${{ github.event.inputs.api_base_url || 'http://10.0.2.2:8000/api/v1' }}
         run: |
           echo "Building with API Base URL: $API_URL"
           flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL"

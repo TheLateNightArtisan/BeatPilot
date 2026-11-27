@@ -148,7 +148,7 @@ class AdminDashboardScreen extends StatelessWidget {
                                 ),
                                 SizedBox(height: 4),
                                 Text(
-                                  'For complete distributor onboarding, financial year close wizards, user roles, and Excel/PDF reporting, access the web panel at http://localhost:8000/admin.',
+                                  'For complete distributor onboarding, financial year close wizards, user roles, and Excel/PDF reporting, access the web administrative portal.',
                                   style: TextStyle(fontSize: 12, color: AppConstants.textSecondary, height: 1.3),
                                 ),
                               ],
