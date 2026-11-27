@@ -14,6 +14,7 @@ class ApiClient {
           headers: {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
+            'X-Client-App': 'BeatPilot-App',
             'X-App-Version': AppConstants.appVersion,
             'X-Platform': 'android',
           },

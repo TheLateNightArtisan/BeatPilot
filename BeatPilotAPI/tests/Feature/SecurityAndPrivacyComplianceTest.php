@@ -25,6 +25,19 @@ class SecurityAndPrivacyComplianceTest extends TestCase
         $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $response->assertHeader('X-XSS-Protection', '1; mode=block');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        // Test authorized hosted domain origin
+        $hostedResponse = $this->withHeaders([
+            'Origin' => 'http://localhost:8000',
+        ])->get('/api/v1/health');
+        $hostedResponse->assertStatus(200);
+
+        // Test unauthorized foreign origin is blocked
+        $forbiddenResponse = $this->withHeaders([
+            'Origin' => 'https://unauthorized-evil-site.com',
+        ])->getJson('/api/v1/health');
+        $forbiddenResponse->assertStatus(403)
+            ->assertJsonPath('error.code', 'FORBIDDEN_ORIGIN');
     }
 
     /**
