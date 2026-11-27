@@ -156,7 +156,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                         children: [
                           Icon(Icons.receipt_long_outlined, size: 48, color: AppConstants.textTertiary),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'No bookings found',
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
                           ),

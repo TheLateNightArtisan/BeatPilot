@@ -131,7 +131,7 @@ class BookingDetailScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Ordered Line Items',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
@@ -212,7 +212,7 @@ class BookingDetailScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Total Units',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
@@ -235,7 +235,7 @@ class BookingDetailScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Audit & Delivery Information',
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.textPrimary),
                     ),

@@ -116,7 +116,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                     ),
                                     Text(
                                       widget.draft.partyName ?? 'Customer Retailer',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: context.textPrimary,
@@ -158,7 +158,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                             children: [
                               Text(
                                 'Order Items (${widget.draft.totalItems})',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                   color: context.textPrimary,
@@ -212,7 +212,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                       children: [
                                         Text(
                                           item.productName,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: context.textPrimary,
@@ -255,7 +255,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Total Units Booked',
                                 style: TextStyle(
                                   fontSize: 15,
@@ -286,7 +286,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Delivery Remarks & Notes',
                             style: TextStyle(
                               fontSize: 14,
