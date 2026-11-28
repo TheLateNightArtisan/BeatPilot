@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
 import '../../core/services/notification_service.dart';
@@ -107,6 +108,105 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  Future<bool> _handleAuthSuccess(Map<String, dynamic> data, String username) async {
+    final token = data['token'] as String;
+    final user = data['user'] as Map<String, dynamic>;
+    final role = user['role'] as String;
+    final userId = user['id'] as String;
+    final tenantId = user['tenant_id'] as String? ?? '';
+    final name = user['name'] as String? ?? username;
+
+    await storage.saveUserSession(
+      token: token,
+      role: role,
+      userId: userId,
+      tenantId: tenantId,
+      name: name,
+      username: username,
+    );
+
+    state = state.copyWith(
+      isAuthenticated: true,
+      role: role,
+      token: token,
+      userId: userId,
+      tenantId: tenantId,
+      username: username,
+      name: name,
+      isLoading: false,
+      error: null,
+    );
+    return true;
+  }
+
+  String _extractErrorMessage(dynamic e, String defaultMsg) {
+    if (e is DioException && e.response?.data != null) {
+      final res = e.response.data;
+      if (res is Map) {
+        if (res['error'] is Map && res['error']['message'] != null) {
+          return res['error']['message'] as String;
+        }
+        if (res['message'] != null) {
+          return res['message'] as String;
+        }
+      }
+    }
+    return defaultMsg;
+  }
+
+  Future<bool> loginWithMpin({
+    required String username,
+    required String mpin,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final deviceUid = await storage.getOrCreateDeviceUid();
+      final fcmToken = await NotificationService().getToken();
+      final data = await authApi.login(
+        username: username,
+        mpin: mpin,
+        deviceUid: deviceUid,
+        fcmToken: fcmToken,
+      );
+      return await _handleAuthSuccess(data, username);
+    } catch (e) {
+      final msg = _extractErrorMessage(e, 'Login failed. Please verify your 6-digit MPIN.');
+      state = state.copyWith(isLoading: false, error: msg);
+      return false;
+    }
+  }
+
+  Future<bool> setMpinAndLogin({
+    required String username,
+    required String mpin,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final deviceUid = await storage.getOrCreateDeviceUid();
+      final fcmToken = await NotificationService().getToken();
+      final data = await authApi.setMpin(
+        username: username,
+        mpin: mpin,
+        deviceUid: deviceUid,
+        fcmToken: fcmToken,
+      );
+      return await _handleAuthSuccess(data, username);
+    } catch (e) {
+      final msg = _extractErrorMessage(e, 'Failed to set MPIN. Please try again.');
+      state = state.copyWith(isLoading: false, error: msg);
+      return false;
+    }
+  }
+
+  Future<bool> changeMpin(String newMpin) async {
+    try {
+      await authApi.changeMpin(mpin: newMpin);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   Future<bool> login(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
@@ -118,38 +218,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         deviceUid: deviceUid,
         fcmToken: fcmToken,
       );
-
-      final token = data['token'] as String;
-      final user = data['user'] as Map<String, dynamic>;
-      final role = user['role'] as String;
-      final userId = user['id'] as String;
-      final tenantId = user['tenant_id'] as String? ?? '';
-      final name = user['name'] as String? ?? username;
-
-      await storage.saveUserSession(
-        token: token,
-        role: role,
-        userId: userId,
-        tenantId: tenantId,
-        name: name,
-        username: username,
-      );
-
-      state = state.copyWith(
-        isAuthenticated: true,
-        role: role,
-        token: token,
-        userId: userId,
-        tenantId: tenantId,
-        username: username,
-        name: name,
-        isLoading: false,
-      );
-      return true;
+      return await _handleAuthSuccess(data, username);
     } catch (e) {
+      final msg = _extractErrorMessage(e, 'Login failed. Please check username and password.');
       state = state.copyWith(
         isLoading: false,
-        error: 'Login failed. Please check username and password.',
+        error: msg,
       );
       return false;
     }

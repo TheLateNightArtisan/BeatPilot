@@ -44,6 +44,14 @@ class SecureStorageService {
     return await _storage.read(key: AppConstants.keyDeviceUid);
   }
 
+  Future<void> saveLastUsername(String username) async {
+    await _storage.write(key: 'beatpilot_last_username', value: username);
+  }
+
+  Future<String?> getLastUsername() async {
+    return await _storage.read(key: 'beatpilot_last_username');
+  }
+
   Future<void> saveUserSession({
     required String token,
     required String role,
@@ -57,7 +65,10 @@ class SecureStorageService {
     await _storage.write(key: AppConstants.keyUserId, value: userId);
     await _storage.write(key: AppConstants.keyTenantId, value: tenantId);
     if (name != null) await _storage.write(key: 'beatpilot_user_name', value: name);
-    if (username != null) await _storage.write(key: 'beatpilot_user_username', value: username);
+    if (username != null) {
+      await _storage.write(key: 'beatpilot_user_username', value: username);
+      await saveLastUsername(username);
+    }
   }
 
   Future<Map<String, String?>> getUserSession() async {
@@ -72,6 +83,12 @@ class SecureStorageService {
   }
 
   Future<void> clearAll() async {
+    final lastUser = await getLastUsername();
+    final deviceId = await getDeviceUid();
+    final baseUrl = await _storage.read(key: AppConstants.keyCustomBaseUrl);
     await _storage.deleteAll();
+    if (lastUser != null) await saveLastUsername(lastUser);
+    if (deviceId != null) await _storage.write(key: AppConstants.keyDeviceUid, value: deviceId);
+    if (baseUrl != null) await saveBaseUrl(baseUrl);
   }
 }

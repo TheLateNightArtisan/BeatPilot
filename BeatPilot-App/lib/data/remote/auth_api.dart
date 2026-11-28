@@ -5,17 +5,48 @@ class AuthApi {
 
   AuthApi(this.client);
 
+  Future<Map<String, dynamic>> checkUser(String username) async {
+    final response = await client.dio.post('auth/check-user', data: {
+      'username': username,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> login({
     required String username,
-    required String password,
+    String? password,
+    String? mpin,
     required String deviceUid,
     String? fcmToken,
   }) async {
     final response = await client.dio.post('auth/login', data: {
       'username': username,
-      'password': password,
+      if (password != null && password.isNotEmpty) 'password': password,
+      if (mpin != null && mpin.isNotEmpty) 'mpin': mpin,
       'device_uid': deviceUid,
       if (fcmToken != null) 'fcm_token': fcmToken,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setMpin({
+    required String username,
+    required String mpin,
+    required String deviceUid,
+    String? fcmToken,
+  }) async {
+    final response = await client.dio.post('auth/set-mpin', data: {
+      'username': username,
+      'mpin': mpin,
+      'device_uid': deviceUid,
+      if (fcmToken != null) 'fcm_token': fcmToken,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> changeMpin({required String mpin}) async {
+    final response = await client.dio.post('me/mpin', data: {
+      'mpin': mpin,
     });
     return response.data['data'] as Map<String, dynamic>;
   }

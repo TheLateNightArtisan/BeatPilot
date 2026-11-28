@@ -43,7 +43,6 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
     final nameCtrl = TextEditingController();
     final usernameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
 
     showDialog(
       context: context,
@@ -70,10 +69,24 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                 decoration: const InputDecoration(labelText: 'Mobile Number', hintText: 'e.g. 9876543210'),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: passCtrl,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password *', hintText: 'Minimum 6 characters'),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppConstants.softBlueTint,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.pin_rounded, color: AppConstants.royalBlue, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'No password needed. The executive will set their 6-digit MPIN directly on their mobile app upon first login.',
+                        style: TextStyle(fontSize: 11, color: AppConstants.deepBlue, height: 1.3),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -84,11 +97,10 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
             onPressed: () async {
               final name = nameCtrl.text.trim();
               final username = usernameCtrl.text.trim();
-              final password = passCtrl.text;
 
-              if (name.isEmpty || username.isEmpty || password.length < 6) {
+              if (name.isEmpty || username.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please fill all required fields (password min 6 chars)')),
+                  const SnackBar(content: Text('Please fill all required fields (Name and Username)')),
                 );
                 return;
               }
@@ -100,7 +112,6 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                   name: name,
                   username: username,
                   phone: phoneCtrl.text.trim(),
-                  password: password,
                 );
                 await _loadExecutives();
                 if (mounted) {

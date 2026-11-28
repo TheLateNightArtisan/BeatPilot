@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
@@ -14,52 +15,270 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
+  final _mpinController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  bool _useMpin = true;
+  bool _obscureMpin = true;
   bool _obscurePassword = true;
 
   @override
   void initState() {
     super.initState();
+    _loadInitialState();
+  }
+
+  Future<void> _loadInitialState() async {
+    final storage = ref.read(secureStorageProvider);
+    final lastUser = await storage.getLastUsername();
+    if (lastUser != null && lastUser.isNotEmpty && mounted) {
+      _usernameController.text = lastUser;
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = ref.read(authNotifierProvider);
       if (auth.isAuthenticated && auth.role != null && auth.token != null && auth.token!.isNotEmpty) {
-        if (auth.role == 'super_admin' || auth.role == 'admin') {
-          context.go('/admin');
-        } else if (auth.role == 'manager') {
-          context.go('/manager');
-        } else {
-          context.go('/executive');
-        }
+        _navigateByRole(auth.role!);
       }
     });
+  }
+
+  void _navigateByRole(String role) {
+    if (role == 'super_admin' || role == 'admin') {
+      context.go('/admin');
+    } else if (role == 'manager') {
+      context.go('/manager');
+    } else {
+      context.go('/executive');
+    }
   }
 
   @override
   void dispose() {
     _usernameController.dispose();
+    _mpinController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   void _handleSubmit() async {
-    if (_formKey.currentState?.validate() ?? false) {
-      final success = await ref.read(authNotifierProvider.notifier).login(
-        _usernameController.text.trim(),
-        _passwordController.text,
-      );
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-      if (success && mounted) {
-        final role = ref.read(authNotifierProvider).role;
-        if (role == 'super_admin' || role == 'admin') {
-          context.go('/admin');
-        } else if (role == 'manager') {
-          context.go('/manager');
-        } else {
-          context.go('/executive');
-        }
+    final username = _usernameController.text.trim();
+    bool success = false;
+
+    if (_useMpin) {
+      final mpin = _mpinController.text.trim();
+      success = await ref.read(authNotifierProvider.notifier).loginWithMpin(
+        username: username,
+        mpin: mpin,
+      );
+    } else {
+      final password = _passwordController.text;
+      success = await ref.read(authNotifierProvider.notifier).login(
+        username,
+        password,
+      );
+    }
+
+    if (success && mounted) {
+      final role = ref.read(authNotifierProvider).role;
+      if (role != null) {
+        _navigateByRole(role);
+      }
+    } else if (mounted) {
+      final error = ref.read(authNotifierProvider).error ?? '';
+      if (error.contains('MPIN') || error.contains('No 6-digit MPIN')) {
+        // Automatically suggest setting MPIN if not yet configured
+        _showSetMpinBottomSheet(prefilledUsername: username);
       }
     }
+  }
+
+  void _showSetMpinBottomSheet({String? prefilledUsername}) {
+    final setFormKey = GlobalKey<FormState>();
+    final userCtrl = TextEditingController(text: prefilledUsername ?? _usernameController.text.trim());
+    final newMpinCtrl = TextEditingController();
+    final confirmMpinCtrl = TextEditingController();
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bCtx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          decoration: BoxDecoration(
+            color: context.cardBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: setFormKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppConstants.softOrangeTint,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.pin_rounded, color: AppConstants.primaryOrange, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Set 6-Digit MPIN',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: context.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Create your secure 6-digit login PIN',
+                              style: TextStyle(fontSize: 12, color: context.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Username / ID
+                  TextFormField(
+                    controller: userCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Username or Phone *',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Please enter your username';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 6-Digit MPIN
+                  TextFormField(
+                    controller: newMpinCtrl,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    obscureText: true,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'New 6-Digit MPIN *',
+                      hintText: '••••••',
+                      prefixIcon: Icon(Icons.lock_clock_outlined),
+                      counterText: '',
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().length != 6) {
+                        return 'MPIN must be exactly 6 digits';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Confirm 6-Digit MPIN
+                  TextFormField(
+                    controller: confirmMpinCtrl,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    obscureText: true,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm 6-Digit MPIN *',
+                      hintText: '••••••',
+                      prefixIcon: Icon(Icons.check_circle_outline_rounded),
+                      counterText: '',
+                    ),
+                    validator: (val) {
+                      if (val != newMpinCtrl.text.trim()) {
+                        return '6-digit MPIN does not match';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 20),
+
+                  ElevatedButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            if (!(setFormKey.currentState?.validate() ?? false)) return;
+                            setModalState(() => isSubmitting = true);
+
+                            final username = userCtrl.text.trim();
+                            final mpin = newMpinCtrl.text.trim();
+
+                            final ok = await ref.read(authNotifierProvider.notifier).setMpinAndLogin(
+                              username: username,
+                              mpin: mpin,
+                            );
+
+                            if (mounted) {
+                              setModalState(() => isSubmitting = false);
+                              if (ok) {
+                                Navigator.pop(ctx);
+                                _usernameController.text = username;
+                                _mpinController.text = mpin;
+                                final role = ref.read(authNotifierProvider).role;
+                                if (role != null) {
+                                  _navigateByRole(role);
+                                }
+                              } else {
+                                final err = ref.read(authNotifierProvider).error ?? 'Failed to set MPIN';
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppConstants.deepBlue,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text(
+                            'Save MPIN & Sign In',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _showPrivacyPolicyDialog() {
@@ -178,7 +397,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: context.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 28),
 
                   // Error Banner
                   if (authState.error != null) ...[
@@ -206,7 +425,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                   ],
 
                   // Card Container for Inputs
@@ -217,23 +436,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'Sign In',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: context.textPrimary,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _useMpin ? 'MPIN Sign In' : 'Password Sign In',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: context.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _useMpin ? 'Enter your 6-digit MPIN' : 'Enter your account password',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: context.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: _useMpin ? AppConstants.softOrangeTint : AppConstants.softBlueTint,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  _useMpin ? '6-Digit MPIN' : 'Password',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: _useMpin ? AppConstants.primaryOrange : AppConstants.royalBlue,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Enter your username or mobile number',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: context.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
 
                           // Username / Phone Field
                           TextFormField(
@@ -242,7 +486,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
                               labelText: 'Username or Phone',
-                              hintText: 'e.g. rahul_sales or 9876543210',
+                              hintText: 'e.g. MRPEXE01 or MRPATEL',
                               prefixIcon: Icon(Icons.person_outline_rounded),
                             ),
                             validator: (val) {
@@ -254,33 +498,66 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Password Field with Show/Hide Toggle
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _handleSubmit(),
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                  color: AppConstants.textSecondary,
+                          // MPIN or Password Field
+                          if (_useMpin) ...[
+                            TextFormField(
+                              controller: _mpinController,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              obscureText: _obscureMpin,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _handleSubmit(),
+                              decoration: InputDecoration(
+                                labelText: '6-Digit MPIN',
+                                hintText: '••••••',
+                                prefixIcon: const Icon(Icons.pin_rounded),
+                                counterText: '',
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscureMpin ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                    color: AppConstants.textSecondary,
+                                  ),
+                                  onPressed: () {
+                                    setState(() => _obscureMpin = !_obscureMpin);
+                                  },
                                 ),
-                                onPressed: () {
-                                  setState(() => _obscurePassword = !_obscurePassword);
-                                },
                               ),
+                              validator: (val) {
+                                if (val == null || val.trim().length != 6) {
+                                  return 'Enter your 6-digit MPIN';
+                                }
+                                return null;
+                              },
                             ),
-                            validator: (val) {
-                              if (val == null || val.isEmpty) {
-                                return 'Please enter your password';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 24),
+                          ] else ...[
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _handleSubmit(),
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                    color: AppConstants.textSecondary,
+                                  ),
+                                  onPressed: () {
+                                    setState(() => _obscurePassword = !_obscurePassword);
+                                  },
+                                ),
+                              ),
+                              validator: (val) {
+                                if (val == null || val.isEmpty) {
+                                  return 'Please enter your password';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: 20),
 
                           // Sign In Button
                           ElevatedButton(
@@ -301,22 +578,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                     ),
                                   )
-                                : const Text(
-                                    'Sign In',
-                                    style: TextStyle(
-                                      fontSize: 16,
+                                : Text(
+                                    _useMpin ? 'Sign In with 6-Digit MPIN' : 'Sign In with Password',
+                                    style: const TextStyle(
+                                      fontSize: 15,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white,
                                     ),
                                   ),
                           ),
+                          const SizedBox(height: 12),
+
+                          // Set / Reset MPIN action
+                          OutlinedButton.icon(
+                            onPressed: () => _showSetMpinBottomSheet(),
+                            icon: const Icon(Icons.lock_reset_rounded, size: 18),
+                            label: const Text('First Time? Set 6-Digit MPIN'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppConstants.primaryOrange,
+                              side: const BorderSide(color: AppConstants.primaryOrange),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+
+                          // Toggle Mode
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _useMpin = !_useMpin;
+                              });
+                            },
+                            child: Text(
+                              _useMpin ? 'Or sign in using Password' : 'Or sign in using 6-Digit MPIN',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppConstants.royalBlue,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
-                  // Offline & First Login Guidance
+                  // Offline Notice
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -330,7 +639,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Internet is required for first sign-in. After login, all field bookings work completely offline.',
+                            'Internet is required for sign-in. After login, all field bookings work completely offline.',
                             style: TextStyle(
                               fontSize: 12,
                               color: Color(0xFFC2410C),
@@ -343,7 +652,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // DPDP Act & Privacy Policy Notice Link
+                  // Privacy Policy Link
                   Center(
                     child: TextButton.icon(
                       onPressed: _showPrivacyPolicyDialog,

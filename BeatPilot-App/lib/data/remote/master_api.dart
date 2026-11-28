@@ -97,13 +97,13 @@ class MasterApi {
     required String name,
     required String username,
     String? phone,
-    required String password,
+    String? password,
   }) async {
     final res = await client.dio.post('master/executives', data: {
       'name': name,
       'username': username,
-      if (phone != null) 'phone': phone,
-      'password': password,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+      if (password != null && password.isNotEmpty) 'password': password,
     });
     return res.data['data'] as Map<String, dynamic>;
   }

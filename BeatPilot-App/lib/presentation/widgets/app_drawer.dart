@@ -212,7 +212,7 @@ class AppDrawer extends ConsumerWidget {
               ),
             ),
 
-            // Logout & Version Footer
+            // Change MPIN, Logout & Version Footer
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -224,6 +224,21 @@ class AppDrawer extends ConsumerWidget {
               ),
               child: Column(
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.pin_rounded, color: AppConstants.primaryOrange),
+                    title: Text(
+                      'Change 6-Digit MPIN',
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showChangeMpinDialog(context, ref);
+                    },
+                  ),
                   ListTile(
                     leading: const Icon(Icons.logout_rounded, color: AppConstants.errorRed),
                     title: const Text(
@@ -251,6 +266,88 @@ class AppDrawer extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showChangeMpinDialog(BuildContext context, WidgetRef ref) {
+    final formKey = GlobalKey<FormState>();
+    final newMpinCtrl = TextEditingController();
+    final confirmMpinCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+        title: const Row(
+          children: [
+            Icon(Icons.pin_rounded, color: AppConstants.primaryOrange, size: 22),
+            SizedBox(width: 8),
+            Text('Change 6-Digit MPIN', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: newMpinCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New 6-Digit MPIN *',
+                  hintText: '••••••',
+                  counterText: '',
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().length != 6) {
+                    return 'MPIN must be exactly 6 digits';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: confirmMpinCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Confirm 6-Digit MPIN *',
+                  hintText: '••••••',
+                  counterText: '',
+                ),
+                validator: (val) {
+                  if (val != newMpinCtrl.text.trim()) {
+                    return '6-digit MPIN does not match';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              Navigator.pop(ctx);
+              final ok = await ref.read(authNotifierProvider.notifier).changeMpin(newMpinCtrl.text.trim());
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(ok ? '6-Digit MPIN updated successfully!' : 'Failed to update MPIN.'),
+                    backgroundColor: ok ? AppConstants.successGreen : AppConstants.errorRed,
+                  ),
+                );
+              }
+            },
+            child: const Text('Update MPIN'),
+          ),
+        ],
       ),
     );
   }
