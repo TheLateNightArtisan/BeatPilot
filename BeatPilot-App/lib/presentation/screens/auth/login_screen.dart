@@ -460,21 +460,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppConstants.primaryNavy,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppConstants.primaryNavy.withOpacity(0.3),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.asset(
+                  'assets/icon/beatpilot_icon.png',
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
                 ),
-                child: const Icon(Icons.shopping_bag_rounded, size: 36, color: Colors.white),
               ),
               const SizedBox(height: 24),
               const SizedBox(
@@ -500,39 +493,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // App Branding Icon & Logo
+                  // Official BeatPilot App Brand Icon
                   Center(
                     child: Container(
-                      width: 76,
-                      height: 76,
                       decoration: BoxDecoration(
-                        color: AppConstants.primaryNavy,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(22),
                         boxShadow: [
                           BoxShadow(
-                            color: AppConstants.primaryNavy.withOpacity(0.35),
+                            color: AppConstants.deepBlue.withOpacity(0.25),
                             blurRadius: 18,
                             offset: const Offset(0, 6),
                           ),
                         ],
                       ),
-                      child: const Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Icon(
-                            Icons.location_on_rounded,
-                            color: Colors.white,
-                            size: 46,
-                          ),
-                          Positioned(
-                            top: 20,
-                            child: Icon(
-                              Icons.flight_rounded,
-                              color: AppConstants.accentOrange,
-                              size: 22,
-                            ),
-                          ),
-                        ],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Image.asset(
+                          'assets/icon/beatpilot_icon.png',
+                          width: 80,
+                          height: 80,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),
@@ -784,33 +765,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Offline Notice
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppConstants.softOrangeTint,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppConstants.primaryOrange.withOpacity(0.3)),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.wifi_outlined, size: 18, color: AppConstants.primaryOrange),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Internet is required for sign-in. After login, all field bookings work completely offline.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFC2410C),
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
