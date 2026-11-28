@@ -199,24 +199,13 @@ class AppDrawer extends ConsumerWidget {
                     const Divider(),
                   ],
 
-                  // Sync & Server Center
+                  // Sync Center
                   ListTile(
                     leading: const Icon(Icons.sync_rounded, color: AppConstants.royalBlue),
                     title: Text('Sync Center', style: TextStyle(color: context.textPrimary)),
                     onTap: () {
                       Navigator.pop(context);
                       context.push('/sync-center');
-                    },
-                  ),
-
-                  // Open Web Admin Panel Link
-                  ListTile(
-                    leading: const Icon(Icons.open_in_browser_rounded, color: AppConstants.textSecondary),
-                    title: Text('Web Admin Portal', style: TextStyle(color: context.textPrimary)),
-                    subtitle: Text('beatpilothost.yagneshbhanani.com/admin', style: TextStyle(fontSize: 11, color: context.textSecondary)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _showWebAdminDialog(context);
                     },
                   ),
                 ],
@@ -262,47 +251,6 @@ class AppDrawer extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showWebAdminDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-        title: const Row(
-          children: [
-            Icon(Icons.laptop_mac_rounded, color: AppConstants.royalBlue),
-            SizedBox(width: 8),
-            Text('Web Admin Portal', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'For full desktop operations, Excel bulk data imports, FY close, and reporting, open the web panel in your browser:',
-              style: TextStyle(fontSize: 13, height: 1.4),
-            ),
-            SizedBox(height: 12),
-            SelectableText(
-              'https://beatpilothost.yagneshbhanani.com/admin',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: AppConstants.royalBlue,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
       ),
     );
   }

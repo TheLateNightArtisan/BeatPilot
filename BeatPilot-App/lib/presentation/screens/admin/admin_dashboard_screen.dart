@@ -245,7 +245,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Distributor onboarding, FY roll-overs, and Excel reports: https://beatpilothost.yagneshbhanani.com/admin',
+                              'Manage distributor onboarding, FY roll-overs, and generate full analytical audit reports via desktop portal.',
                               style: TextStyle(fontSize: 12, color: context.textSecondary, height: 1.3),
                             ),
                           ],

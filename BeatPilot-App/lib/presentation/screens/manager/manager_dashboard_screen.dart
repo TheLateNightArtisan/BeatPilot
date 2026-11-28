@@ -263,7 +263,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Bulk import your parties/retailers and products from Excel anytime on the web portal at https://beatpilothost.yagneshbhanani.com/admin.',
+                              'Bulk import your parties/retailers and product catalog from Excel spreadsheets anytime on the desktop portal.',
                               style: TextStyle(fontSize: 12, color: context.textSecondary, height: 1.3),
                             ),
                           ],
