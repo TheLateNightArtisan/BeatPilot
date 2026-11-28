@@ -42,7 +42,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
       _beats = widget.beats!;
       _areas = widget.areas ?? [];
       _parties = widget.parties ?? [];
-      _selectedBeatId = _beats.first['id'] as String?;
+      _selectedBeatId = _beats.first['id']?.toString();
     } else {
       _fetchDynamicData();
     }
@@ -60,7 +60,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
         _areas = areas;
         _parties = parties;
         if (_beats.isNotEmpty) {
-          _selectedBeatId = _beats.first['id'] as String?;
+          _selectedBeatId = _beats.first['id']?.toString();
         }
         _isLoading = false;
       });
@@ -78,24 +78,24 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
   @override
   Widget build(BuildContext context) {
     final filteredAreas = _areas
-        .where((a) => a['beat_id'] == _selectedBeatId)
+        .where((a) => a['beat_id']?.toString() == _selectedBeatId)
         .toList();
 
     final filteredParties = _parties.where((p) {
-      final matchesBeat = p['beat_id'] == _selectedBeatId;
-      final matchesArea = _selectedAreaId == null || p['area_id'] == _selectedAreaId;
+      final matchesBeat = p['beat_id']?.toString() == _selectedBeatId;
+      final matchesArea = _selectedAreaId == null || p['area_id']?.toString() == _selectedAreaId;
       final matchesSearch = _searchQuery.isEmpty ||
-          ((p['name'] as String?)?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false) ||
-          ((p['owner_name'] as String?)?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+          ((p['name']?.toString().toLowerCase().contains(_searchQuery.toLowerCase())) ?? false) ||
+          ((p['owner_name']?.toString().toLowerCase().contains(_searchQuery.toLowerCase())) ?? false);
       return matchesBeat && matchesArea && matchesSearch;
     }).toList();
 
     final selectedBeat = _beats.firstWhere(
-      (b) => b['id'] == _selectedBeatId,
+      (b) => b['id']?.toString() == _selectedBeatId,
       orElse: () => {'id': '', 'name': 'Beat'},
     );
     final selectedArea = _areas.firstWhere(
-      (a) => a['id'] == _selectedAreaId,
+      (a) => a['id']?.toString() == _selectedAreaId,
       orElse: () => {'id': '', 'name': 'All Areas'},
     );
 
@@ -126,7 +126,11 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
               child: SafeArea(
                 child: ElevatedButton(
                   onPressed: () {
-                    final selectedParty = _parties.firstWhere((p) => p['id'] == _selectedPartyId);
+                    final selectedParty = _parties.firstWhere(
+                      (p) => p['id']?.toString() == _selectedPartyId,
+                      orElse: () => {},
+                    );
+                    if (selectedParty.isEmpty) return;
                     if (widget.onPartySelected != null) {
                       widget.onPartySelected!(selectedBeat, selectedArea, selectedParty);
                     } else {

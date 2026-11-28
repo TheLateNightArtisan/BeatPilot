@@ -7,13 +7,17 @@ class MasterApi {
 
   Future<Map<String, dynamic>> getCounts() async {
     final res = await client.dio.get('master/counts');
-    return res.data['data'] as Map<String, dynamic>;
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> getBeats() async {
     final res = await client.dio.get('master/beats');
-    final list = res.data['data'] as List;
-    return list.map((e) => e as Map<String, dynamic>).toList();
+    final data = res.data is Map ? res.data['data'] : null;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
   }
 
   Future<Map<String, dynamic>> createBeat({required String name, String? code}) async {
@@ -21,15 +25,19 @@ class MasterApi {
       'name': name,
       if (code != null && code.isNotEmpty) 'code': code,
     });
-    return res.data['data'] as Map<String, dynamic>;
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> getAreas({String? beatId}) async {
     final res = await client.dio.get('master/areas', queryParameters: {
       if (beatId != null) 'beat_id': beatId,
     });
-    final list = res.data['data'] as List;
-    return list.map((e) => e as Map<String, dynamic>).toList();
+    final data = res.data is Map ? res.data['data'] : null;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
   }
 
   Future<Map<String, dynamic>> createArea({required String beatId, required String name}) async {
@@ -37,13 +45,17 @@ class MasterApi {
       'beat_id': beatId,
       'name': name,
     });
-    return res.data['data'] as Map<String, dynamic>;
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> getProducts() async {
     final res = await client.dio.get('master/products');
-    final list = res.data['data'] as List;
-    return list.map((e) => e as Map<String, dynamic>).toList();
+    final data = res.data is Map ? res.data['data'] : null;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
   }
 
   Future<Map<String, dynamic>> createProduct({
@@ -56,7 +68,8 @@ class MasterApi {
       'unit': unit,
       'sort_order': sortOrder,
     });
-    return res.data['data'] as Map<String, dynamic>;
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> getParties({String? beatId, String? areaId}) async {
@@ -64,8 +77,11 @@ class MasterApi {
       if (beatId != null) 'beat_id': beatId,
       if (areaId != null) 'area_id': areaId,
     });
-    final list = res.data['data'] as List;
-    return list.map((e) => e as Map<String, dynamic>).toList();
+    final data = res.data is Map ? res.data['data'] : null;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
   }
 
   Future<Map<String, dynamic>> createParty({
@@ -84,13 +100,17 @@ class MasterApi {
       if (phone != null) 'phone': phone,
       if (address != null) 'address': address,
     });
-    return res.data['data'] as Map<String, dynamic>;
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> getExecutives() async {
     final res = await client.dio.get('master/executives');
-    final list = res.data['data'] as List;
-    return list.map((e) => e as Map<String, dynamic>).toList();
+    final data = res.data is Map ? res.data['data'] : null;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
   }
 
   Future<Map<String, dynamic>> createExecutive({
@@ -105,6 +125,7 @@ class MasterApi {
       if (phone != null && phone.isNotEmpty) 'phone': phone,
       if (password != null && password.isNotEmpty) 'password': password,
     });
-    return res.data['data'] as Map<String, dynamic>;
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/models/booking_draft.dart';
+
+final bookingRevisionProvider = StateProvider<int>((ref) => 0);
 
 class BookingNotifier extends ChangeNotifier {
   final BookingDraft _draft = BookingDraft();

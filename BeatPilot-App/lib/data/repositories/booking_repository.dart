@@ -149,60 +149,77 @@ class BookingRepository {
     };
   }
 
-  /// Get list of bookings (merging local + remote)
-  Future<List<Map<String, dynamic>>> getExecutiveBookings() async {
+  /// Get list of bookings (merging local + remote), optionally scoped to an executive
+  Future<List<Map<String, dynamic>>> getExecutiveBookings({String? executiveId}) async {
     final localBookings = await _getLocalBookings();
 
     try {
       final response = await syncApi.pullBookings(limit: 50);
-      final remoteList = (response['items'] as List?)?.map((e) => e as Map<String, dynamic>).toList() ?? [];
+      final rawItems = response['items'];
+      final List<Map<String, dynamic>> remoteList = rawItems is List
+          ? rawItems.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          : [];
 
       // Merge: Remote takes precedence if synced; preserve any local pending
       final Map<String, Map<String, dynamic>> merged = {};
 
       for (final r in remoteList) {
-        final id = r['id'] as String;
-        merged[id] = r;
+        final id = r['id']?.toString() ?? '';
+        if (id.isNotEmpty) merged[id] = r;
       }
 
       for (final l in localBookings) {
-        final id = l['id'] as String;
-        if (!merged.containsKey(id)) {
+        final id = l['id']?.toString() ?? '';
+        if (id.isNotEmpty && !merged.containsKey(id)) {
           merged[id] = l;
         }
       }
 
-      final result = merged.values.toList();
+      var result = merged.values.toList();
       result.sort((a, b) {
-        final da = a['created_at'] as String? ?? a['booking_date'] as String? ?? '';
-        final db = b['created_at'] as String? ?? b['booking_date'] as String? ?? '';
+        final da = a['created_at']?.toString() ?? a['booking_date']?.toString() ?? '';
+        final db = b['created_at']?.toString() ?? b['booking_date']?.toString() ?? '';
         return db.compareTo(da);
       });
 
       // Update local storage cache
       await _persistBookings(result);
+
+      if (executiveId != null && executiveId.isNotEmpty) {
+        result = result.where((b) {
+          final execId = b['executive_id']?.toString() ?? b['created_by']?.toString();
+          return execId == null || execId.isEmpty || execId == executiveId;
+        }).toList();
+      }
+
       return result;
     } catch (_) {
       // Return local cache on failure / offline
+      if (executiveId != null && executiveId.isNotEmpty) {
+        return localBookings.where((b) {
+          final execId = b['executive_id']?.toString() ?? b['created_by']?.toString();
+          return execId == null || execId.isEmpty || execId == executiveId;
+        }).toList();
+      }
       return localBookings;
     }
   }
 
   /// Get today's bookings summary
-  Future<Map<String, dynamic>> getTodaySummary() async {
-    final bookings = await getExecutiveBookings();
+  Future<Map<String, dynamic>> getTodaySummary({String? executiveId}) async {
+    final bookings = await getExecutiveBookings(executiveId: executiveId);
     final todayStr = DateTime.now().toIso8601String().substring(0, 10);
 
     final todayBookings = bookings.where((b) {
-      final date = b['booking_date'] as String? ?? '';
+      final date = b['booking_date']?.toString() ?? '';
       return date.startsWith(todayStr);
     }).toList();
 
     int totalUnits = 0;
     int totalLoose = 0;
     for (final b in todayBookings) {
-      totalUnits += (b['total_qty'] as num?)?.toInt() ?? 0;
-      totalLoose += (b['total_loose_qty'] as num?)?.toInt() ?? 0;
+      totalUnits += (b['total_qty'] as num?)?.toInt() ?? int.tryParse(b['total_qty']?.toString() ?? '') ?? 0;
+      totalLoose += (b['total_loose_qty'] as num?)?.toInt() ?? int.tryParse(b['total_loose_qty']?.toString() ?? '') ?? 0;
     }
 
     return {
@@ -220,8 +237,11 @@ class BookingRepository {
     if (jsonStr == null || jsonStr.isEmpty) return [];
 
     try {
-      final list = jsonDecode(jsonStr) as List;
-      return list.map((e) => e as Map<String, dynamic>).toList();
+      final decoded = jsonDecode(jsonStr);
+      if (decoded is List) {
+        return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+      return [];
     } catch (_) {
       return [];
     }
