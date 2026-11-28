@@ -41,6 +41,16 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Extract App Version
+        id: app_version
+        working-directory: BeatPilot-App
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          BUILD=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f2)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "build=$BUILD" >> $GITHUB_OUTPUT
+          echo "Extracted App Version: $VERSION (build $BUILD)"
+
       - name: Inject Firebase Configuration
         working-directory: BeatPilot-App/android/app
         env:
@@ -83,8 +93,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           files: BeatPilot-App/build/app/outputs/flutter-apk/*.apk
-          tag_name: v1.0.0-build-${{ github.run_number }}
-          name: BeatPilot Production Release v1.0.0 (Build ${{ github.run_number }})
+          tag_name: v${{ steps.app_version.outputs.version }}-build-${{ github.run_number }}
+          name: BeatPilot Production Release v${{ steps.app_version.outputs.version }} (Build ${{ github.run_number }})
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

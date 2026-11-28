@@ -675,11 +675,11 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppConstants.primaryOrange,
                             foregroundColor: Colors.white,
-                            minimumSize: const Size(130, 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            minimumSize: const Size(116, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                          icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
                           label: const Text(
                             'Review',
                             style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
