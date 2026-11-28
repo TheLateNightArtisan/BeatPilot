@@ -605,7 +605,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
       ),
       bottomNavigationBar: (_totalFullUnits > 0 || _totalLooseUnits > 0)
           ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: context.cardBg,
                 border: Border(top: BorderSide(color: context.cardBorder)),
@@ -618,64 +618,67 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                 ],
               ),
               child: SafeArea(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _totalLooseUnits > 0
-                                ? '$_totalFullUnits units + $_totalLooseUnits loose'
-                                : '$_totalFullUnits units',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppConstants.royalBlue,
+                child: SizedBox(
+                  height: 50,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _totalLooseUnits > 0
+                                  ? '$_totalFullUnits units + $_totalLooseUnits loose'
+                                  : '$_totalFullUnits units',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: AppConstants.royalBlue,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$_totalSelectedItems products • $_totalSinglePieces total items',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: context.textSecondary),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              '$_totalSelectedItems products • $_totalSinglePieces total items',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: context.textSecondary),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        final draft = BookingDraft(
-                          partyId: widget.party['id'] as String? ?? '',
-                          partyName: partyName,
-                          beatId: widget.beat['id'] as String? ?? '',
-                          beatName: beatName,
-                          areaId: widget.area['id'] as String? ?? '',
-                          areaName: areaName,
-                          items: _selectedItems,
-                        );
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          final draft = BookingDraft(
+                            partyId: widget.party['id'] as String? ?? '',
+                            partyName: partyName,
+                            beatId: widget.beat['id'] as String? ?? '',
+                            beatName: beatName,
+                            areaId: widget.area['id'] as String? ?? '',
+                            areaName: areaName,
+                            items: _selectedItems,
+                          );
 
-                        context.push('/executive/new/review', extra: draft);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppConstants.primaryOrange,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(140, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          context.push('/executive/new/review', extra: draft);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppConstants.primaryOrange,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(140, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                        label: const Text(
+                          'Review Booking',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                        ),
                       ),
-                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
-                      label: const Text(
-                        'Review Booking',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             )
@@ -737,7 +740,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                     const Divider(height: 1),
                     Expanded(
                       child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 90),
                         itemCount: filteredProducts.length,
                         itemBuilder: (ctx, i) {
                           final p = filteredProducts[i];
