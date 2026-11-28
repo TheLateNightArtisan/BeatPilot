@@ -84,6 +84,8 @@ class BookingController extends Controller
                 'processed_at' => $b->processed_at,
                 'item_count' => (int) $b->item_count,
                 'total_qty' => (int) $b->total_qty,
+                'total_loose_qty' => (int) ($b->total_loose_qty ?? 0),
+                'total_pieces' => (int) ($b->total_pieces ?? 0),
                 'remarks' => $b->remarks,
                 'created_at' => $b->created_at,
             ]),
@@ -160,6 +162,8 @@ class BookingController extends Controller
                 'flags' => json_decode($booking->flags ?: '[]', true),
                 'item_count' => (int) $booking->item_count,
                 'total_qty' => (int) $booking->total_qty,
+                'total_loose_qty' => (int) ($booking->total_loose_qty ?? 0),
+                'total_pieces' => (int) ($booking->total_pieces ?? 0),
                 'created_at' => $booking->created_at,
                 'updated_at' => $booking->updated_at,
                 'items' => $items->map(fn ($it) => [
@@ -168,6 +172,10 @@ class BookingController extends Controller
                     'product_name' => $it->product_name_snapshot,
                     'unit' => $it->unit_snapshot,
                     'quantity' => (int) $it->quantity,
+                    'loose_quantity' => (int) ($it->loose_quantity ?? 0),
+                    'pack_size' => (int) ($it->pack_size_snapshot ?? 1),
+                    'secondary_unit' => $it->secondary_unit_snapshot ?? 'Nos',
+                    'total_pieces' => (int) ($it->total_pieces ?? 0),
                     'line_no' => (int) $it->line_no,
                 ]),
                 'events' => $events->map(fn ($ev) => [

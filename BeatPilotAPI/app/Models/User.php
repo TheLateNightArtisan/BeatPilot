@@ -28,6 +28,7 @@ class User extends Authenticatable implements FilamentUser
         'username',
         'phone',
         'password',
+        'mpin',
         'must_change_password',
         'is_active',
         'last_login_at',
@@ -36,8 +37,18 @@ class User extends Authenticatable implements FilamentUser
 
     protected $hidden = [
         'password',
+        'mpin',
         'remember_token',
     ];
+
+    protected $appends = [
+        'has_mpin',
+    ];
+
+    public function getHasMpinAttribute(): bool
+    {
+        return !empty($this->mpin);
+    }
 
     protected $casts = [
         'must_change_password' => 'boolean',

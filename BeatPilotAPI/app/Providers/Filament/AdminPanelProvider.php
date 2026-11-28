@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(\App\Filament\Pages\Auth\Login::class)
+            ->profile(\App\Filament\Pages\Auth\EditProfile::class)
             ->brandName('BeatPilot')
             ->brandLogo(fn () => asset('images/beatpilot_logo.png'))
             ->darkModeBrandLogo(fn () => asset('images/beatpilot_logo_dark.png'))
@@ -77,6 +78,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\EnforcePasswordChange::class,
             ]);
     }
 }

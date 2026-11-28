@@ -1,131 +1,134 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/app_drawer.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
-class ExecutiveHomeScreen extends StatelessWidget {
-  final String executiveName;
-  final String assignedBeat;
-  final int visitedShops;
-  final int totalShops;
-  final int todayBookingsCount;
-  final int todayTotalQty;
-  final int pendingSyncCount;
-  final bool isOnline;
-  final bool isSyncing;
-  final List<Map<String, dynamic>> recentBookings;
-  final VoidCallback onNewBookingPressed;
-  final VoidCallback onSyncCenterPressed;
-  final VoidCallback onBookingHistoryPressed;
-  final Function(String bookingId) onBookingTapped;
+import '../../../../data/repositories/booking_repository.dart';
 
-  const ExecutiveHomeScreen({
-    super.key,
-    this.executiveName = 'Field Executive',
-    this.assignedBeat = 'Central Market Beat',
-    this.visitedShops = 8,
-    this.totalShops = 14,
-    required this.todayBookingsCount,
-    required this.todayTotalQty,
-    required this.pendingSyncCount,
-    this.isOnline = true,
-    this.isSyncing = false,
-    this.recentBookings = const [],
-    required this.onNewBookingPressed,
-    required this.onSyncCenterPressed,
-    required this.onBookingHistoryPressed,
-    required this.onBookingTapped,
-  });
+class ExecutiveHomeScreen extends ConsumerStatefulWidget {
+  const ExecutiveHomeScreen({super.key});
+
+  @override
+  ConsumerState<ExecutiveHomeScreen> createState() => _ExecutiveHomeScreenState();
+}
+
+class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
+  int _visitedShops = 0;
+  int _totalShops = 0;
+  int _todayBookingsCount = 0;
+  int _todayTotalQty = 0;
+  int _todayTotalLoose = 0;
+  int _pendingSyncCount = 0;
+  bool _isOnline = true;
+  bool _isLoadingBookings = false;
+  List<Map<String, dynamic>> _recentBookings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookings();
+  }
+
+  Future<void> _loadBookings() async {
+    setState(() => _isLoadingBookings = true);
+    try {
+      final repo = ref.read(bookingRepositoryProvider);
+      final summary = await repo.getTodaySummary();
+      final allBookings = await repo.getExecutiveBookings();
+
+      if (mounted) {
+        setState(() {
+          _todayBookingsCount = summary['count'] as int? ?? 0;
+          _todayTotalQty = summary['total_units'] as int? ?? 0;
+          _todayTotalLoose = summary['total_loose'] as int? ?? 0;
+          _recentBookings = allBookings.take(10).toList();
+          _pendingSyncCount = allBookings.where((b) => b['status'] == 'pending').length;
+          _isLoadingBookings = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingBookings = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final connectivityState = isSyncing
-        ? ConnectivityState.syncing
-        : (!isOnline ? ConnectivityState.offline : ConnectivityState.online);
+    final authState = ref.watch(authNotifierProvider);
+    final executiveName = authState.name ?? 'Field Executive';
 
     return Scaffold(
+      backgroundColor: context.surfaceBg,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        title: const Text('BeatPilot'),
+        title: const Text('BeatPilot Field Sales'),
         actions: [
-          // Outbox Sync Icon with Badge
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.sync_rounded),
-                onPressed: onSyncCenterPressed,
-                tooltip: 'Sync Center',
-              ),
-              if (pendingSyncCount > 0)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: AppConstants.primaryOrange,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '$pendingSyncCount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          IconButton(
+            icon: const Icon(Icons.sync_rounded),
+            onPressed: () => context.push('/sync-center'),
+            tooltip: 'Sync Center',
           ),
           IconButton(
             icon: const Icon(Icons.history_rounded),
-            onPressed: onBookingHistoryPressed,
+            onPressed: () => context.push('/executive/history'),
             tooltip: 'Booking History',
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: AppConstants.errorRed),
+            onPressed: _confirmLogout,
+            tooltip: 'Logout',
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/executive/new/party'),
+        backgroundColor: AppConstants.primaryOrange,
+        icon: const Icon(Icons.add_shopping_cart_rounded, color: Colors.white),
+        label: const Text(
+          'New Booking',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+      ),
       body: Column(
         children: [
-          // Persistent Ambient Connectivity Banner
           ConnectivityBanner(
-            state: connectivityState,
-            pendingCount: pendingSyncCount,
-            onTap: onSyncCenterPressed,
+            state: _isOnline ? ConnectivityState.online : ConnectivityState.offline,
+            pendingCount: _pendingSyncCount,
+            onTap: () => context.push('/sync-center'),
           ),
-
-          // Main Scrollable Dashboard Content
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+            child: RefreshIndicator(
+              onRefresh: _loadBookings,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   // Greeting & Date Header
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Namaste, $executiveName 👋',
-                            style: const TextStyle(
-                              fontSize: 20,
+                            style: TextStyle(
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: AppConstants.textPrimary,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Ready for today\'s market visits',
+                          Text(
+                            'Ready for market orders',
                             style: TextStyle(
-                              fontSize: 13,
-                              color: AppConstants.textSecondary,
+                              fontSize: 12,
+                              color: context.textSecondary,
                             ),
                           ),
                         ],
@@ -137,11 +140,11 @@ class ExecutiveHomeScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppConstants.chipRadius),
                         ),
                         child: Text(
-                          isOnline ? '● Online' : '○ Offline',
+                          _isOnline ? '● Online' : '○ Offline',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: isOnline ? AppConstants.successGreen : AppConstants.primaryOrange,
+                            color: _isOnline ? AppConstants.successGreen : AppConstants.primaryOrange,
                           ),
                         ),
                       ),
@@ -149,7 +152,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // Today's Route Hero Card
+                  // Today's Route Card
                   Card(
                     color: AppConstants.deepBlue,
                     child: Padding(
@@ -165,7 +168,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
                                   Icon(Icons.route_rounded, color: AppConstants.accentYellow, size: 20),
                                   SizedBox(width: 8),
                                   Text(
-                                    'TODAY\'S ASSIGNED BEAT',
+                                    'ACTIVE ROUTE BEAT',
                                     style: TextStyle(
                                       color: AppConstants.accentYellow,
                                       fontSize: 11,
@@ -176,33 +179,26 @@ class ExecutiveHomeScreen extends StatelessWidget {
                                 ],
                               ),
                               Text(
-                                '$visitedShops / $totalShops Shops',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                '$_visitedShops / $_totalShops shops',
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            assignedBeat,
-                            style: const TextStyle(
+                          const Text(
+                            'Market Route Beat',
+                            style: TextStyle(
                               color: Colors.white,
-                              fontSize: 17,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: totalShops > 0 ? (visitedShops / totalShops).clamp(0.0, 1.0) : 0,
-                              minHeight: 6,
-                              backgroundColor: Colors.white.withOpacity(0.2),
-                              valueColor: const AlwaysStoppedAnimation<Color>(AppConstants.primaryOrange),
-                            ),
+                          const SizedBox(height: 14),
+                          LinearProgressIndicator(
+                            value: _totalShops > 0 ? (_visitedShops / _totalShops).clamp(0.0, 1.0) : 0.0,
+                            backgroundColor: Colors.white.withOpacity(0.15),
+                            valueColor: const AlwaysStoppedAnimation(AppConstants.primaryOrange),
+                            minHeight: 6,
                           ),
                         ],
                       ),
@@ -210,13 +206,14 @@ class ExecutiveHomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // Today's Activity KPI Cards
+                  // KPI Row
                   Row(
                     children: [
                       Expanded(
                         child: _buildKpiTile(
+                          context: context,
                           label: "Today's Orders",
-                          value: '$todayBookingsCount',
+                          value: '$_todayBookingsCount',
                           icon: Icons.receipt_long_rounded,
                           color: AppConstants.royalBlue,
                           bgLight: AppConstants.softBlueTint,
@@ -225,8 +222,9 @@ class ExecutiveHomeScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _buildKpiTile(
-                          label: 'Total Qty',
-                          value: '$todayTotalQty',
+                          context: context,
+                          label: 'Total Units',
+                          value: _todayTotalLoose > 0 ? '$_todayTotalQty + $_todayTotalLoose l' : '$_todayTotalQty',
                           icon: Icons.inventory_2_rounded,
                           color: AppConstants.primaryOrange,
                           bgLight: AppConstants.softOrangeTint,
@@ -234,145 +232,117 @@ class ExecutiveHomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-
-                  // Prominent High-Contrast Primary CTA Button
-                  ElevatedButton.icon(
-                    onPressed: onNewBookingPressed,
-                    icon: const Icon(Icons.add_shopping_cart_rounded, size: 22, color: Colors.white),
-                    label: const Text(
-                      'Create New Booking',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryOrange,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
-                      ),
-                      elevation: 2,
-                    ),
-                  ),
                   const SizedBox(height: 24),
 
-                  // Recent Bookings Header
+                  // Recent Orders Section
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Recent Bookings',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppConstants.textPrimary,
+                          color: context.textPrimary,
                         ),
                       ),
-                      TextButton(
-                        onPressed: onBookingHistoryPressed,
-                        child: const Text('View All'),
-                      ),
+                      if (_recentBookings.isNotEmpty)
+                        TextButton(
+                          onPressed: () => context.push('/executive/history'),
+                          child: const Text('View All'),
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
 
-                  // Recent Bookings List
-                  if (recentBookings.isEmpty) ...[
+                  if (_recentBookings.isEmpty) ...[
                     Card(
+                      color: context.cardBg,
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
                         child: Column(
                           children: [
-                            Icon(Icons.inventory_2_outlined, size: 40, color: AppConstants.textTertiary),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'No bookings taken yet today',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+                            const Icon(Icons.shopping_bag_outlined, size: 48, color: AppConstants.primaryOrange),
+                            const SizedBox(height: 14),
+                            Text(
+                              'No Orders Booked Today',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: context.textPrimary,
+                              ),
                             ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Tap "Create New Booking" to take your first retailer order',
+                            const SizedBox(height: 6),
+                            Text(
+                              'Tap the "+ New Booking" button below to select a retailer shop and take your first order.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.textSecondary,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            ElevatedButton.icon(
+                              onPressed: () => context.push('/executive/new/party'),
+                              icon: const Icon(Icons.add_shopping_cart_rounded),
+                              label: const Text('Start First Booking'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppConstants.deepBlue,
+                                foregroundColor: Colors.white,
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
                   ] else ...[
-                    ListView.separated(
+                    ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: recentBookings.length.clamp(0, 5),
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final b = recentBookings[index];
-                        final id = b['id'] as String? ?? '';
-                        final bookingNo = b['booking_no'] as String? ?? 'Offline (Pending)';
-                        final partyName = b['party_name'] as String? ?? 'Customer';
-                        final totalQty = b['total_qty'] as int? ?? 0;
-                        final status = b['status'] as String? ?? 'pending';
-
+                      itemCount: _recentBookings.length,
+                      itemBuilder: (ctx, i) {
+                        final b = _recentBookings[i];
                         return Card(
-                          child: InkWell(
-                            onTap: () => onBookingTapped(id),
-                            borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: AppConstants.softBlueTint,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: const Icon(Icons.receipt_rounded, color: AppConstants.royalBlue, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          partyName,
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppConstants.textPrimary,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '$bookingNo • $totalQty units',
-                                          style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  StatusBadge(status: status, compact: true),
-                                ],
-                              ),
+                          color: context.cardBg,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            title: Text(
+                              b['party_name'] ?? 'Retailer',
+                              style: TextStyle(fontWeight: FontWeight.bold, color: context.textPrimary),
                             ),
+                            subtitle: Builder(
+                              builder: (context) {
+                                final totalQty = (b['total_qty'] as num?)?.toInt() ?? 0;
+                                final totalLoose = (b['total_loose_qty'] as num?)?.toInt() ?? 0;
+                                final qtyDesc = totalLoose > 0 ? '$totalQty units + $totalLoose loose' : '$totalQty units';
+                                return Text(
+                                  '${b['booking_no'] ?? 'Draft'} • $qtyDesc',
+                                  style: TextStyle(fontSize: 12, color: context.textSecondary),
+                                );
+                              },
+                            ),
+                            trailing: StatusBadge(status: b['status'] ?? 'synced', compact: true),
+                            onTap: () => context.push('/executive/booking/${b['id']}', extra: b),
                           ),
                         );
                       },
                     ),
                   ],
+
+                  const SizedBox(height: 60),
                 ],
               ),
             ),
           ),
+        ),
         ],
       ),
     );
   }
 
   Widget _buildKpiTile({
+    required BuildContext context,
     required String label,
     required String value,
     required IconData icon,
@@ -380,6 +350,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
     required Color bgLight,
   }) {
     return Card(
+      color: context.cardBg,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -387,7 +358,7 @@ class ExecutiveHomeScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: bgLight,
+                color: context.isDark ? color.withOpacity(0.2) : bgLight,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: color, size: 24),
@@ -399,17 +370,17 @@ class ExecutiveHomeScreen extends StatelessWidget {
                 children: [
                   Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppConstants.textPrimary,
+                      color: context.textPrimary,
                     ),
                   ),
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppConstants.textSecondary,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
@@ -417,6 +388,34 @@ class ExecutiveHomeScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmLogout() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+        title: const Text('Confirm Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        content: const Text('Are you sure you want to log out from BeatPilot?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppConstants.errorRed),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await ref.read(authNotifierProvider.notifier).logout();
+              if (mounted) {
+                context.go('/login');
+              }
+            },
+            child: const Text('Logout', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }

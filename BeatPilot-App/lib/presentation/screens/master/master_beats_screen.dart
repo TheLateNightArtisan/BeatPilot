@@ -1,0 +1,275 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../providers/auth_provider.dart';
+
+class MasterBeatsScreen extends ConsumerStatefulWidget {
+  const MasterBeatsScreen({super.key});
+
+  @override
+  ConsumerState<MasterBeatsScreen> createState() => _MasterBeatsScreenState();
+}
+
+class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _beats = [];
+  List<Map<String, dynamic>> _areas = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+    try {
+      final masterApi = ref.read(masterApiProvider);
+      final beats = await masterApi.getBeats();
+      final areas = await masterApi.getAreas();
+      setState(() {
+        _beats = beats;
+        _areas = areas;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading beats: $e')),
+        );
+      }
+    }
+  }
+
+  void _showAddBeatDialog() {
+    final nameCtrl = TextEditingController();
+    final codeCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+        title: const Text('Add New Route Beat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Beat Name *', hintText: 'e.g. North Market Beat'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: codeCtrl,
+              decoration: const InputDecoration(labelText: 'Beat Code (Optional)', hintText: 'e.g. BT-01'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              Navigator.pop(ctx);
+              setState(() => _isLoading = true);
+              try {
+                await ref.read(masterApiProvider).createBeat(name: name, code: codeCtrl.text.trim());
+                await _loadData();
+              } catch (e) {
+                if (mounted) {
+                  setState(() => _isLoading = false);
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add beat: $e')));
+                }
+              }
+            },
+            child: const Text('Add Beat'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddAreaDialog() {
+    if (_beats.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please add at least one Beat first before creating an Area.')),
+      );
+      return;
+    }
+
+    final nameCtrl = TextEditingController();
+    String selectedBeatId = _beats.first['id'] as String;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+          title: const Text('Add Sub-Area', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: selectedBeatId,
+                decoration: const InputDecoration(labelText: 'Assign to Beat *'),
+                items: _beats.map((b) => DropdownMenuItem(
+                  value: b['id'] as String,
+                  child: Text(b['name'] as String),
+                )).toList(),
+                onChanged: (val) {
+                  if (val != null) setDialogState(() => selectedBeatId = val);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Area Name *', hintText: 'e.g. Clock Tower Circle'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty) return;
+                Navigator.pop(ctx);
+                setState(() => _isLoading = true);
+                try {
+                  await ref.read(masterApiProvider).createArea(beatId: selectedBeatId, name: name);
+                  await _loadData();
+                } catch (e) {
+                  if (mounted) {
+                    setState(() => _isLoading = false);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add area: $e')));
+                  }
+                }
+              },
+              child: const Text('Add Area'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Route Beats & Areas'),
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadData),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showAddBeatDialog,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('New Beat'),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _beats.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.route_outlined, size: 64, color: AppConstants.royalBlue),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No Route Beats Found',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Route beats divide your market into daily executive visiting territories. Create your first beat to get started.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: context.textSecondary),
+                        ),
+                        const SizedBox(height: 24),
+                        ElevatedButton.icon(
+                          onPressed: _showAddBeatDialog,
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Create First Beat'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _beats.length,
+                  itemBuilder: (ctx, i) {
+                    final beat = _beats[i];
+                    final beatId = beat['id'];
+                    final beatAreas = _areas.where((a) => a['beat_id'] == beatId).toList();
+
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    beat['name'] ?? 'Beat',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
+                                  ),
+                                ),
+                                if (beat['code'] != null && beat['code'].toString().isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: context.softBlue,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: context.softBlueBorder),
+                                    ),
+                                    child: Text(
+                                      beat['code'].toString(),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.softBlueText),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${beatAreas.length} Areas in this beat',
+                                  style: TextStyle(fontSize: 12, color: context.textSecondary),
+                                ),
+                                TextButton.icon(
+                                  onPressed: _showAddAreaDialog,
+                                  icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
+                                  label: const Text('+ Area', style: TextStyle(fontSize: 12)),
+                                ),
+                              ],
+                            ),
+                            if (beatAreas.isNotEmpty) ...[
+                              const Divider(height: 12),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: beatAreas.map((a) => Chip(
+                                  label: Text(a['name'] ?? '', style: const TextStyle(fontSize: 11)),
+                                  backgroundColor: context.isDark ? AppConstants.surfaceDark : AppConstants.surfaceLight,
+                                )).toList(),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+    );
+  }
+}

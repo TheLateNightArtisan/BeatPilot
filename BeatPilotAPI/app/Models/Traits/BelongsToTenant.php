@@ -61,4 +61,12 @@ trait BelongsToTenant
     {
         return $query->withoutGlobalScope('tenant');
     }
+
+    /**
+     * Get the tenant (vendor) that owns the model.
+     */
+    public function tenant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Tenant::class, 'tenant_id');
+    }
 }

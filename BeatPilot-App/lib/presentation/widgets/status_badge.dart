@@ -29,80 +29,80 @@ class StatusBadge extends StatelessWidget {
 
     Color bgColor;
     Color textColor;
-    Color? borderColor;
+    Color borderColor;
     IconData icon;
     String label;
 
     switch (statusNormalized) {
       case 'pending':
-        bgColor = AppConstants.softOrangeTint;
-        textColor = const Color(0xFFC2410C);
-        borderColor = const Color(0xFFFDBA74);
+        bgColor = context.softOrange;
+        textColor = context.softOrangeText;
+        borderColor = context.softOrangeBorder;
         icon = Icons.schedule_rounded;
         label = 'Pending sync';
         break;
 
       case 'syncing':
-        bgColor = AppConstants.softBlueTint;
-        textColor = AppConstants.royalBlue;
-        borderColor = AppConstants.royalBlue;
+        bgColor = context.softBlue;
+        textColor = context.softBlueText;
+        borderColor = context.softBlueBorder;
         icon = Icons.sync_rounded;
         label = 'Syncing';
         break;
 
       case 'synced':
       case 'active':
-        bgColor = AppConstants.softGreenTint;
-        textColor = const Color(0xFF15803D);
-        borderColor = const Color(0xFFBBF7D0);
+        bgColor = context.softGreen;
+        textColor = context.softGreenText;
+        borderColor = context.softGreenBorder;
         icon = Icons.check_circle_outline_rounded;
         label = 'Synced';
         break;
 
       case 'failed':
-        bgColor = const Color(0xFFFEE2E2);
-        textColor = AppConstants.errorRed;
-        borderColor = const Color(0xFFFECACA);
+        bgColor = context.softRed;
+        textColor = context.softRedText;
+        borderColor = context.softRedBorder;
         icon = Icons.error_outline_rounded;
         label = 'Failed';
         break;
 
       case 'conflict':
-        bgColor = Colors.white;
-        textColor = AppConstants.errorRed;
-        borderColor = AppConstants.errorRed;
+        bgColor = context.isDark ? context.softRed : Colors.white;
+        textColor = context.softRedText;
+        borderColor = context.softRedBorder;
         icon = Icons.warning_amber_rounded;
         label = 'Review needed';
         break;
 
       case 'cancelled':
-        bgColor = const Color(0xFFF1F5F9);
-        textColor = const Color(0xFF64748B);
-        borderColor = const Color(0xFFE2E8F0);
+        bgColor = context.surfaceBg;
+        textColor = context.textSecondary;
+        borderColor = context.cardBorder;
         icon = Icons.cancel_outlined;
         label = 'Cancelled';
         break;
 
       case 'processed':
-        bgColor = const Color(0xFFDBEAFE);
-        textColor = const Color(0xFF1D4ED8);
-        borderColor = const Color(0xFFBFDBFE);
+        bgColor = context.softBlue;
+        textColor = context.softBlueText;
+        borderColor = context.softBlueBorder;
         icon = Icons.task_alt_rounded;
         label = 'Processed';
         break;
 
       case 'flagged':
-        bgColor = Colors.white;
-        textColor = AppConstants.warningOrange;
-        borderColor = AppConstants.warningOrange;
+        bgColor = context.softOrange;
+        textColor = context.softOrangeText;
+        borderColor = context.softOrangeBorder;
         icon = Icons.flag_outlined;
         label = 'Needs review';
         break;
 
       default:
-        bgColor = const Color(0xFFF3F4F6);
-        textColor = AppConstants.textSecondary;
-        borderColor = AppConstants.borderLight;
+        bgColor = context.surfaceBg;
+        textColor = context.textSecondary;
+        borderColor = context.cardBorder;
         icon = Icons.info_outline_rounded;
         label = status.toUpperCase();
     }
@@ -115,7 +115,7 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(AppConstants.chipRadius),
-        border: Border.all(color: borderColor ?? bgColor, width: 1),
+        border: Border.all(color: borderColor, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

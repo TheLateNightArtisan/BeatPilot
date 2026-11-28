@@ -45,7 +45,7 @@ class QuantityStepper extends StatelessWidget {
           ),
           title: Text(
             productName ?? 'Set Quantity',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: dialogContext.textPrimary),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -54,7 +54,7 @@ class QuantityStepper extends StatelessWidget {
               if (unit != null)
                 Text(
                   'Packaging: $unit',
-                  style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                  style: TextStyle(fontSize: 13, color: dialogContext.textSecondary),
                 ),
               const SizedBox(height: 12),
               TextField(
@@ -63,7 +63,7 @@ class QuantityStepper extends StatelessWidget {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: dialogContext.brandPrimary),
                 decoration: InputDecoration(
                   hintText: '0',
                   suffixText: unit,
@@ -105,10 +105,10 @@ class QuantityStepper extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: hasQuantity ? AppConstants.softBlueTint : AppConstants.surfaceLight,
+        color: hasQuantity ? context.softBlue : context.surfaceBg,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: hasQuantity ? AppConstants.royalBlue : AppConstants.borderLight,
+          color: hasQuantity ? context.brandPrimary : context.cardBorder,
           width: hasQuantity ? 1.5 : 1,
         ),
       ),
@@ -127,7 +127,7 @@ class QuantityStepper extends StatelessWidget {
                 child: Icon(
                   Icons.remove_rounded,
                   size: 20,
-                  color: quantity > min ? AppConstants.royalBlue : AppConstants.textTertiary,
+                  color: quantity > min ? context.brandPrimary : context.textTertiary,
                 ),
               ),
             ),
@@ -147,7 +147,7 @@ class QuantityStepper extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: hasQuantity ? AppConstants.deepBlue : AppConstants.textSecondary,
+                  color: hasQuantity ? context.brandPrimary : context.textSecondary,
                 ),
               ),
             ),
@@ -165,7 +165,7 @@ class QuantityStepper extends StatelessWidget {
                 child: Icon(
                   Icons.add_rounded,
                   size: 20,
-                  color: quantity < max ? AppConstants.royalBlue : AppConstants.textTertiary,
+                  color: quantity < max ? context.brandPrimary : context.textTertiary,
                 ),
               ),
             ),

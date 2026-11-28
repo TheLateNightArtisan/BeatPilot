@@ -18,13 +18,45 @@ class AuthController extends Controller
     use ApiResponseTrait;
 
     /**
-     * Authenticate user and issue Sanctum token.
+     * Check user status and whether 6-digit MPIN is configured.
+     */
+    public function checkUser(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'username' => 'required|string',
+        ]);
+
+        $user = User::with('tenant')->where('username', $validated['username'])->first();
+        if (!$user) {
+            return $this->error('USER_NOT_FOUND', 'User account not found.', [], 404);
+        }
+
+        if (!$user->is_active) {
+            return $this->error('USER_INACTIVE', 'This user account has been deactivated.', [], 403);
+        }
+
+        return $this->success([
+            'username' => $user->username,
+            'name' => $user->name,
+            'role' => $user->role,
+            'has_mpin' => !empty($user->mpin),
+            'has_password' => !empty($user->password),
+            'tenant' => $user->tenant ? [
+                'id' => $user->tenant->id,
+                'name' => $user->tenant->name,
+            ] : null,
+        ]);
+    }
+
+    /**
+     * Authenticate user via 6-digit MPIN or Password and issue Sanctum token.
      */
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'username' => 'required|string',
-            'password' => 'required|string',
+            'password' => 'nullable|string',
+            'mpin' => 'nullable|string|digits:6',
             'device_uid' => 'nullable|string|max:64',
             'platform' => 'nullable|string|max:20',
             'app_version' => 'nullable|string|max:20',
@@ -33,8 +65,8 @@ class AuthController extends Controller
 
         $user = User::with('tenant')->where('username', $validated['username'])->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password)) {
-            return $this->error('AUTH_INVALID', 'Invalid username or password.', [], 401);
+        if (!$user) {
+            return $this->error('AUTH_INVALID', 'Invalid username or credentials.', [], 401);
         }
 
         if (!$user->is_active) {
@@ -45,6 +77,91 @@ class AuthController extends Controller
             return $this->error('TENANT_INACTIVE', 'This vendor account has been deactivated.', [], 403);
         }
 
+        $mpin = $validated['mpin'] ?? null;
+        $password = $validated['password'] ?? null;
+
+        if ($mpin !== null && $mpin !== '') {
+            if (empty($user->mpin)) {
+                return $this->error('MPIN_NOT_SET', 'No 6-digit MPIN set for this account yet. Please set your MPIN.', [
+                    'username' => $user->username,
+                    'name' => $user->name,
+                    'has_mpin' => false,
+                ], 400);
+            }
+            if (!Hash::check($mpin, $user->mpin)) {
+                return $this->error('AUTH_INVALID', 'Invalid 6-digit MPIN.', [], 401);
+            }
+        } elseif ($password !== null && $password !== '') {
+            if (empty($user->password)) {
+                if (!empty($user->mpin)) {
+                    return $this->error('USE_MPIN', 'This account uses 6-digit MPIN login. Please enter your 6-digit MPIN.', [], 400);
+                } else {
+                    return $this->error('MPIN_NOT_SET', 'No password or MPIN configured. Please set your 6-digit MPIN.', [
+                        'username' => $user->username,
+                        'name' => $user->name,
+                        'has_mpin' => false,
+                    ], 400);
+                }
+            }
+            if (!Hash::check($password, $user->password)) {
+                return $this->error('AUTH_INVALID', 'Invalid username or password.', [], 401);
+            }
+        } else {
+            // Neither provided
+            if (empty($user->mpin)) {
+                return $this->error('MPIN_NOT_SET', 'Please set your 6-digit MPIN to log in.', [
+                    'username' => $user->username,
+                    'name' => $user->name,
+                    'has_mpin' => false,
+                ], 400);
+            }
+            return $this->error('AUTH_CREDENTIALS_REQUIRED', 'Please enter your 6-digit MPIN or password.', [], 422);
+        }
+
+        return $this->issueLoginResponse($user, $validated, $request);
+    }
+
+    /**
+     * Set or reset 6-digit MPIN (individual user sets own code via app).
+     */
+    public function setMpin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'username' => 'nullable|string',
+            'mpin' => 'required|string|digits:6',
+            'device_uid' => 'nullable|string|max:64',
+            'platform' => 'nullable|string|max:20',
+            'app_version' => 'nullable|string|max:20',
+            'fcm_token' => 'nullable|string|max:255',
+        ]);
+
+        $user = $request->user();
+        if (!$user) {
+            if (empty($validated['username'])) {
+                return $this->error('USERNAME_REQUIRED', 'Username is required to set 6-digit MPIN.', [], 422);
+            }
+            $user = User::with('tenant')->where('username', $validated['username'])->first();
+            if (!$user) {
+                return $this->error('USER_NOT_FOUND', 'User account not found.', [], 404);
+            }
+        }
+
+        if (!$user->is_active) {
+            return $this->error('USER_INACTIVE', 'This user account has been deactivated.', [], 403);
+        }
+
+        // Save hashed 6-digit MPIN
+        $user->mpin = Hash::make($validated['mpin']);
+        $user->save();
+
+        return $this->issueLoginResponse($user, $validated, $request, '6-Digit MPIN saved successfully.');
+    }
+
+    /**
+     * Helper to issue auth token, update device, and format response.
+     */
+    protected function issueLoginResponse(User $user, array $validated, Request $request, string $message = 'Login successful'): JsonResponse
+    {
         // Register or update device if device_uid passed
         $deviceUid = $validated['device_uid'] ?? $request->header('X-Device-Id');
         if ($deviceUid) {
@@ -81,12 +198,14 @@ class AuthController extends Controller
 
         return $this->success([
             'token' => $token->plainTextToken,
+            'message' => $message,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,
                 'role' => $user->role,
                 'phone' => $user->phone,
+                'has_mpin' => !empty($user->mpin),
                 'must_change_password' => (bool) $user->must_change_password,
             ],
             'role' => $user->role,
@@ -149,6 +268,7 @@ class AuthController extends Controller
                 'username' => $user->username,
                 'role' => $user->role,
                 'phone' => $user->phone,
+                'has_mpin' => !empty($user->mpin),
                 'must_change_password' => (bool) $user->must_change_password,
             ],
             'tenant' => $user->tenant ? [
@@ -164,14 +284,19 @@ class AuthController extends Controller
      */
     public function changePassword(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|different:current_password',
-        ]);
-
         $user = $request->user();
+        $requiresCurrent = !empty($user->password) && !(bool) $user->must_change_password;
 
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        $rules = [
+            'new_password' => 'required|string|min:6',
+        ];
+        if ($requiresCurrent) {
+            $rules['current_password'] = 'required|string';
+        }
+
+        $validated = $request->validate($rules);
+
+        if ($requiresCurrent && !Hash::check($validated['current_password'], $user->password)) {
             return $this->error('VALIDATION_FAILED', 'Current password is incorrect.', [
                 'current_password' => ['Incorrect current password.'],
             ], 422);
@@ -183,6 +308,7 @@ class AuthController extends Controller
 
         return $this->success([
             'message' => 'Password updated successfully.',
+            'must_change_password' => false,
         ]);
     }
 }

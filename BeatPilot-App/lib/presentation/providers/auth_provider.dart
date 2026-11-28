@@ -1,8 +1,33 @@
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/network/api_client.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../data/remote/auth_api.dart';
+import '../../data/remote/master_api.dart';
+import '../../data/remote/sync_api.dart';
+
+final secureStorageProvider = Provider<SecureStorageService>((ref) => SecureStorageService());
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final storage = ref.watch(secureStorageProvider);
+  return ApiClient(storage: storage);
+});
+
+final authApiProvider = Provider<AuthApi>((ref) {
+  final client = ref.watch(apiClientProvider);
+  return AuthApi(client);
+});
+
+final masterApiProvider = Provider<MasterApi>((ref) {
+  final client = ref.watch(apiClientProvider);
+  return MasterApi(client);
+});
+
+final syncApiProvider = Provider<SyncApi>((ref) {
+  final client = ref.watch(apiClientProvider);
+  return SyncApi(client);
+});
 
 class AuthState {
   final bool isAuthenticated;
@@ -11,7 +36,9 @@ class AuthState {
   final String? userId;
   final String? tenantId;
   final String? username;
+  final String? name;
   final bool isLoading;
+  final bool mustChangePassword;
   final String? error;
 
   AuthState({
@@ -21,7 +48,9 @@ class AuthState {
     this.userId,
     this.tenantId,
     this.username,
+    this.name,
     this.isLoading = false,
+    this.mustChangePassword = false,
     this.error,
   });
 
@@ -32,7 +61,9 @@ class AuthState {
     String? userId,
     String? tenantId,
     String? username,
+    String? name,
     bool? isLoading,
+    bool? mustChangePassword,
     String? error,
   }) {
     return AuthState(
@@ -42,7 +73,9 @@ class AuthState {
       userId: userId ?? this.userId,
       tenantId: tenantId ?? this.tenantId,
       username: username ?? this.username,
+      name: name ?? this.name,
       isLoading: isLoading ?? this.isLoading,
+      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
       error: error,
     );
   }
@@ -53,9 +86,146 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final SecureStorageService storage;
 
   AuthNotifier({required this.authApi, required this.storage})
-      : super(AuthState());
+      : super(AuthState()) {
+    checkSession();
+  }
 
-  Future<void> login(String username, String password) async {
+  Future<void> checkSession() async {
+    final session = await storage.getUserSession();
+    final token = session['token'];
+    final role = session['role'];
+    final userId = session['userId'];
+    final tenantId = session['tenantId'];
+    final name = session['name'];
+    final username = session['username'];
+
+    if (token != null && token.isNotEmpty && role != null) {
+      state = state.copyWith(
+        isAuthenticated: true,
+        token: token,
+        role: role,
+        userId: userId,
+        tenantId: tenantId,
+        name: name ?? username ?? 'User',
+        username: username,
+      );
+    }
+  }
+
+  Future<bool> _handleAuthSuccess(Map<String, dynamic> data, String username) async {
+    final token = data['token'] as String;
+    final user = data['user'] as Map<String, dynamic>;
+    final role = user['role'] as String;
+    final userId = user['id'] as String;
+    final tenantId = user['tenant_id'] as String? ?? '';
+    final name = user['name'] as String? ?? username;
+    final mustChange = user['must_change_password'] == true;
+
+    await storage.saveUserSession(
+      token: token,
+      role: role,
+      userId: userId,
+      tenantId: tenantId,
+      name: name,
+      username: username,
+    );
+
+    state = state.copyWith(
+      isAuthenticated: true,
+      role: role,
+      token: token,
+      userId: userId,
+      tenantId: tenantId,
+      username: username,
+      name: name,
+      mustChangePassword: mustChange,
+      isLoading: false,
+      error: null,
+    );
+    return true;
+  }
+
+  Future<bool> forceChangePassword(String newPassword) async {
+    try {
+      await authApi.changePassword(newPassword: newPassword);
+      state = state.copyWith(mustChangePassword: false);
+      return true;
+    } catch (e) {
+      final msg = _extractErrorMessage(e, 'Failed to update password.');
+      state = state.copyWith(error: msg);
+      return false;
+    }
+  }
+
+  String _extractErrorMessage(dynamic e, String defaultMsg) {
+    if (e is DioException) {
+      final res = e.response?.data;
+      if (res is Map) {
+        if (res['error'] is Map && res['error']['message'] != null) {
+          return res['error']['message'] as String;
+        }
+        if (res['message'] != null) {
+          return res['message'] as String;
+        }
+      }
+    }
+    return defaultMsg;
+  }
+
+  Future<bool> loginWithMpin({
+    required String username,
+    required String mpin,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final deviceUid = await storage.getOrCreateDeviceUid();
+      final fcmToken = await NotificationService().getToken();
+      final data = await authApi.login(
+        username: username,
+        mpin: mpin,
+        deviceUid: deviceUid,
+        fcmToken: fcmToken,
+      );
+      return await _handleAuthSuccess(data, username);
+    } catch (e) {
+      final msg = _extractErrorMessage(e, 'Login failed. Please verify your 6-digit MPIN.');
+      state = state.copyWith(isLoading: false, error: msg);
+      return false;
+    }
+  }
+
+  Future<bool> setMpinAndLogin({
+    required String username,
+    required String mpin,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final deviceUid = await storage.getOrCreateDeviceUid();
+      final fcmToken = await NotificationService().getToken();
+      final data = await authApi.setMpin(
+        username: username,
+        mpin: mpin,
+        deviceUid: deviceUid,
+        fcmToken: fcmToken,
+      );
+      return await _handleAuthSuccess(data, username);
+    } catch (e) {
+      final msg = _extractErrorMessage(e, 'Failed to set MPIN. Please try again.');
+      state = state.copyWith(isLoading: false, error: msg);
+      return false;
+    }
+  }
+
+  Future<bool> changeMpin(String newMpin) async {
+    try {
+      await authApi.changeMpin(mpin: newMpin);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<bool> login(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final deviceUid = await storage.getOrCreateDeviceUid();
@@ -66,42 +236,29 @@ class AuthNotifier extends StateNotifier<AuthState> {
         deviceUid: deviceUid,
         fcmToken: fcmToken,
       );
-
-      final token = data['token'] as String;
-      final user = data['user'] as Map<String, dynamic>;
-      final role = user['role'] as String;
-      final userId = user['id'] as String;
-      final tenantId = user['tenant_id'] as String? ?? '';
-
-      await storage.saveUserSession(
-        token: token,
-        role: role,
-        userId: userId,
-        tenantId: tenantId,
-      );
-
-      state = state.copyWith(
-        isAuthenticated: true,
-        role: role,
-        token: token,
-        userId: userId,
-        tenantId: tenantId,
-        username: username,
-        isLoading: false,
-      );
+      return await _handleAuthSuccess(data, username);
     } catch (e) {
+      final msg = _extractErrorMessage(e, 'Login failed. Please check username and password.');
       state = state.copyWith(
         isLoading: false,
-        error: 'Login failed. Please verify credentials.',
+        error: msg,
       );
+      return false;
     }
   }
 
   Future<void> logout() async {
-    try {
-      await authApi.logout();
-    } catch (_) {}
-    await storage.clearAll();
     state = AuthState();
+    await storage.clearAll();
+    try {
+      authApi.logout().catchError((_) {});
+    } catch (_) {}
   }
 }
+
+final authNotifierProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
+  return AuthNotifier(
+    authApi: ref.watch(authApiProvider),
+    storage: ref.watch(secureStorageProvider),
+  );
+});

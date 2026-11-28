@@ -5,17 +5,59 @@ class AuthApi {
 
   AuthApi(this.client);
 
+  Future<Map<String, dynamic>> checkUser(String username) async {
+    final response = await client.dio.post('auth/check-user', data: {
+      'username': username,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> login({
     required String username,
-    required String password,
+    String? password,
+    String? mpin,
     required String deviceUid,
     String? fcmToken,
   }) async {
-    final response = await client.dio.post('/auth/login', data: {
+    final response = await client.dio.post('auth/login', data: {
       'username': username,
-      'password': password,
+      if (password != null && password.isNotEmpty) 'password': password,
+      if (mpin != null && mpin.isNotEmpty) 'mpin': mpin,
       'device_uid': deviceUid,
       if (fcmToken != null) 'fcm_token': fcmToken,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setMpin({
+    required String username,
+    required String mpin,
+    required String deviceUid,
+    String? fcmToken,
+  }) async {
+    final response = await client.dio.post('auth/set-mpin', data: {
+      'username': username,
+      'mpin': mpin,
+      'device_uid': deviceUid,
+      if (fcmToken != null) 'fcm_token': fcmToken,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> changeMpin({required String mpin}) async {
+    final response = await client.dio.post('me/mpin', data: {
+      'mpin': mpin,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> changePassword({
+    required String newPassword,
+    String? currentPassword,
+  }) async {
+    final response = await client.dio.post('me/password', data: {
+      'new_password': newPassword,
+      if (currentPassword != null && currentPassword.isNotEmpty) 'current_password': currentPassword,
     });
     return response.data['data'] as Map<String, dynamic>;
   }
@@ -24,7 +66,7 @@ class AuthApi {
     required String deviceUid,
     required String fcmToken,
   }) async {
-    await client.dio.post('/devices', data: {
+    await client.dio.post('devices', data: {
       'device_uid': deviceUid,
       'fcm_token': fcmToken,
       'platform': 'android',
@@ -32,16 +74,16 @@ class AuthApi {
   }
 
   Future<void> logout() async {
-    await client.dio.post('/auth/logout');
+    await client.dio.post('auth/logout');
   }
 
   Future<Map<String, dynamic>> getMe() async {
-    final response = await client.dio.get('/me');
+    final response = await client.dio.get('me');
     return response.data['data'] as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> deleteAccount(String password) async {
-    final response = await client.dio.delete('/me/account', data: {
+    final response = await client.dio.delete('me/account', data: {
       'password': password,
       'confirmation': 'CONFIRM',
     });
@@ -49,7 +91,7 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> getPrivacyPolicy() async {
-    final response = await client.dio.get('/privacy-policy');
+    final response = await client.dio.get('privacy-policy');
     return response.data['data'] as Map<String, dynamic>;
   }
 }

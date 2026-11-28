@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:dio/dio.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/network/api_client.dart';
 
@@ -10,7 +8,7 @@ class SyncApi {
 
   /// GET /api/v1/sync/master
   Future<Map<String, dynamic>> pullMaster({String? cursor, int limit = 500}) async {
-    final response = await client.dio.get('/sync/master', queryParameters: {
+    final response = await client.dio.get('sync/master', queryParameters: {
       if (cursor != null) 'cursor': cursor,
       'limit': limit,
     });
@@ -22,7 +20,7 @@ class SyncApi {
     required String deviceUid,
     required List<Map<String, dynamic>> ops,
   }) async {
-    final response = await client.dio.post('/sync/push', data: {
+    final response = await client.dio.post('sync/push', data: {
       'device_uid': deviceUid,
       'app_version': AppConstants.appVersion,
       'schema_version': AppConstants.schemaVersion,
@@ -40,7 +38,7 @@ class SyncApi {
     String? toDate,
     int limit = 100,
   }) async {
-    final response = await client.dio.get('/sync/bookings', queryParameters: {
+    final response = await client.dio.get('sync/bookings', queryParameters: {
       if (fy != null) 'fy': fy,
       if (fromDate != null) 'from_date': fromDate,
       if (toDate != null) 'to_date': toDate,

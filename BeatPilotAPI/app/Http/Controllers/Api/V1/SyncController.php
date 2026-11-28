@@ -212,6 +212,8 @@ class SyncController extends Controller
                 'cancel_reason' => $b->cancel_reason,
                 'item_count' => (int) $b->item_count,
                 'total_qty' => (int) $b->total_qty,
+                'total_loose_qty' => (int) ($b->total_loose_qty ?? 0),
+                'total_pieces' => (int) ($b->total_pieces ?? 0),
                 'flags' => json_decode($b->flags ?: '[]', true),
                 'updated_at' => $b->updated_at,
                 'items' => ($bookingItems->get($uuid) ?? collect())->map(fn ($it) => [
@@ -220,6 +222,10 @@ class SyncController extends Controller
                     'product_name' => $it->product_name_snapshot,
                     'unit' => $it->unit_snapshot,
                     'quantity' => (int) $it->quantity,
+                    'loose_quantity' => (int) ($it->loose_quantity ?? 0),
+                    'pack_size' => (int) ($it->pack_size_snapshot ?? 1),
+                    'secondary_unit' => $it->secondary_unit_snapshot ?? 'Nos',
+                    'total_pieces' => (int) ($it->total_pieces ?? 0),
                     'line_no' => (int) $it->line_no,
                 ]),
             ];

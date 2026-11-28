@@ -15,12 +15,14 @@ on:
       api_base_url:
         description: 'API Base URL for the build'
         required: false
-        default: 'http://10.0.2.2:8000/api/v1'
+        default: 'https://beatpilothost.yagneshbhanani.com/api/v1/'
 
 jobs:
   build-apk:
     name: Build Production Release APKs
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Code
@@ -63,11 +65,11 @@ jobs:
       - name: Build Split & Universal Release APKs
         working-directory: BeatPilot-App
         env:
-          API_URL: ${{ github.event.inputs.api_base_url || 'http://10.0.2.2:8000/api/v1' }}
+          API_URL: ${{ github.event.inputs.api_base_url || 'https://beatpilothost.yagneshbhanani.com/api/v1/' }}
         run: |
           echo "Building with API Base URL: $API_URL"
-          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL"
-          flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
+          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL" || (echo "Retrying split APK build after 10s..." && sleep 10 && flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL")
+          flutter build apk --release --dart-define=API_BASE_URL="$API_URL" || (echo "Retrying universal APK build after 10s..." && sleep 10 && flutter build apk --release --dart-define=API_BASE_URL="$API_URL")
 
       - name: Upload Release APKs
         uses: actions/upload-artifact@v4
@@ -75,3 +77,14 @@ jobs:
           name: beatpilot-production-apks
           path: BeatPilot-App/build/app/outputs/flutter-apk/*.apk
           retention-days: 14
+
+      - name: Create Public GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          files: BeatPilot-App/build/app/outputs/flutter-apk/*.apk
+          tag_name: v1.0.0-build-${{ github.run_number }}
+          name: BeatPilot Production Release v1.0.0 (Build ${{ github.run_number }})
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

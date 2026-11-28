@@ -79,7 +79,8 @@ class UserResource extends Resource
                     ->password()
                     ->dehydrateStateUsing(fn (?string $state) => !empty($state) ? Hash::make($state) : null)
                     ->dehydrated(fn (?string $state) => !empty($state))
-                    ->required(fn (string $operation): bool => $operation === 'create')
+                    ->helperText('Optional: Users can set their own 6-digit MPIN directly in the mobile app without needing an initial password.')
+                    ->placeholder('Leave blank to allow 6-digit MPIN setup in app')
                     ->maxLength(255),
                 Toggle::make('must_change_password')
                     ->label('Force Password Change on First Login')
@@ -123,6 +124,11 @@ class UserResource extends Resource
                     ->badge()
                     ->color('gray')
                     ->sortable(),
+                TextColumn::make('mpin')
+                    ->label('6-Digit MPIN')
+                    ->badge()
+                    ->state(fn (User $record) => !empty($record->mpin) ? 'MPIN Active' : 'Not Set')
+                    ->color(fn (string $state): string => $state === 'MPIN Active' ? 'success' : 'gray'),
                 TextColumn::make('phone')
                     ->icon('heroicon-m-phone')
                     ->searchable(),

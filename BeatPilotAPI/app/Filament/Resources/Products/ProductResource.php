@@ -63,7 +63,22 @@ class ProductResource extends Resource
                     ->disabled(fn (?Product $record) => (bool) $record?->has_bookings)
                     ->helperText(fn (?Product $record) => $record?->has_bookings ? '🔒 Permanently locked: this product has recorded bookings in the financial year database and cannot be renamed.' : 'Standard commercial product name.'),
                 TextInput::make('unit')
-                    ->placeholder('e.g. box, case, tin, pack')
+                    ->label('Primary Packaging Unit (UoM)')
+                    ->placeholder('e.g. Bag, Box, Case, Carton, Tin, Pcs')
+                    ->default('Bag')
+                    ->required()
+                    ->maxLength(20),
+                TextInput::make('pack_size')
+                    ->label('Pack Size (Single pieces/nos in 1 Unit)')
+                    ->numeric()
+                    ->default(1)
+                    ->minValue(1)
+                    ->required()
+                    ->helperText('Number of single items/pieces contained in 1 Bag/Box (e.g. 48, 56, 90). Used for loose quantity bookings like .24.'),
+                TextInput::make('secondary_unit')
+                    ->label('Secondary Unit (Loose item unit)')
+                    ->default('Nos')
+                    ->placeholder('e.g. Nos, Pcs, Units')
                     ->maxLength(20),
                 TextInput::make('sort_order')
                     ->numeric()
@@ -85,6 +100,12 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('tenant.name')
+                    ->label('Vendor')
+                    ->badge()
+                    ->color('primary')
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('name')
                     ->label('Product')
                     ->searchable()
@@ -96,6 +117,11 @@ class ProductResource extends Resource
                     ->badge()
                     ->color('gray')
                     ->searchable(),
+                TextColumn::make('pack_size')
+                    ->label('Pack Size')
+                    ->formatStateUsing(fn ($state, Product $record) => ($state > 1) ? "1 {$record->unit} = {$state} " . ($record->secondary_unit ?? 'Nos') : "1 {$record->unit}")
+                    ->badge()
+                    ->color(fn ($state) => $state > 1 ? 'info' : 'gray'),
                 TextColumn::make('sort_order')
                     ->label('Order')
                     ->numeric()

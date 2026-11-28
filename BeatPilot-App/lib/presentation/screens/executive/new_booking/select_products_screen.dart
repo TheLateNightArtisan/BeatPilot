@@ -1,41 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../widgets/product_card.dart';
+import '../../../../domain/models/booking_draft.dart';
+import '../../../providers/auth_provider.dart';
 
-class SelectProductsScreen extends StatefulWidget {
-  final String partyName;
-  final String beatName;
-  final String areaName;
-  final List<Map<String, dynamic>> products;
-  final Map<String, int> initialQuantities;
-  final Function(String productId, int quantity) onQuantityChanged;
-  final VoidCallback onReviewPressed;
+class SelectProductsScreen extends ConsumerStatefulWidget {
+  final Map<String, dynamic> party;
+  final Map<String, dynamic> beat;
+  final Map<String, dynamic> area;
+  final List<Map<String, dynamic>>? initialProducts;
 
   const SelectProductsScreen({
     super.key,
-    required this.partyName,
-    this.beatName = '',
-    this.areaName = '',
-    required this.products,
-    required this.initialQuantities,
-    required this.onQuantityChanged,
-    required this.onReviewPressed,
+    required this.party,
+    required this.beat,
+    required this.area,
+    this.initialProducts,
   });
 
   @override
-  State<SelectProductsScreen> createState() => _SelectProductsScreenState();
+  ConsumerState<SelectProductsScreen> createState() => _SelectProductsScreenState();
 }
 
-class _SelectProductsScreenState extends State<SelectProductsScreen> {
-  late Map<String, int> _quantities;
+class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
+  bool _isLoading = false;
+  List<Map<String, dynamic>> _products = [];
+  final Map<String, BookingItemDraft> _selectedItems = {};
   String _searchQuery = '';
-  String _selectedFilter = 'all'; // all, ordered, or unit filter
   final _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _quantities = Map.from(widget.initialQuantities);
+    if (widget.initialProducts != null && widget.initialProducts!.isNotEmpty) {
+      _products = widget.initialProducts!;
+    } else {
+      _loadProducts();
+    }
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() => _isLoading = true);
+    try {
+      final list = await ref.read(masterApiProvider).getProducts();
+      setState(() {
+        _products = list;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -44,351 +60,836 @@ class _SelectProductsScreenState extends State<SelectProductsScreen> {
     super.dispose();
   }
 
-  int get _totalItems => _quantities.values.where((q) => q > 0).length;
-  int get _totalQuantity => _quantities.values.fold(0, (sum, q) => sum + q);
+  int get _totalSelectedItems =>
+      _selectedItems.values.where((item) => item.hasSelection).length;
 
-  void _updateQuantity(String productId, int newQty) {
-    if (newQty < 0) return;
-    setState(() {
-      if (newQty == 0) {
-        _quantities.remove(productId);
+  int get _totalFullUnits =>
+      _selectedItems.values.fold(0, (sum, item) => sum + item.quantity);
+
+  int get _totalLooseUnits =>
+      _selectedItems.values.fold(0, (sum, item) => sum + item.looseQuantity);
+
+  int get _totalSinglePieces =>
+      _selectedItems.values.fold(0, (sum, item) => sum + item.totalPieces);
+
+  void _showQuantitySheet(Map<String, dynamic> p) {
+    final pId = p['id'] as String;
+    final pName = p['name'] as String? ?? 'Product';
+    final unit = p['unit'] as String? ?? 'Bag';
+    final packSize = (p['pack_size'] as num?)?.toInt() ?? 1;
+    final secondaryUnit = p['secondary_unit'] as String? ?? 'Nos';
+
+    final currentDraft = _selectedItems[pId] ??
+        BookingItemDraft(
+          productId: pId,
+          productName: pName,
+          unit: unit,
+          packSize: packSize,
+          secondaryUnit: secondaryUnit,
+          quantity: 0,
+          looseQuantity: 0,
+        );
+
+    int currentUnits = currentDraft.quantity;
+    int currentLoose = currentDraft.looseQuantity;
+
+    final unitsTextController = TextEditingController(text: currentUnits > 0 ? '$currentUnits' : '0');
+    final looseTextController = TextEditingController(text: currentLoose > 0 ? '$currentLoose' : '0');
+    final smartTextController = TextEditingController();
+
+    void syncSmartText() {
+      if (currentUnits > 0 || currentLoose > 0) {
+        if (currentUnits > 0 && currentLoose > 0) {
+          smartTextController.text = '$currentUnits.$currentLoose';
+        } else if (currentUnits > 0) {
+          smartTextController.text = '$currentUnits';
+        } else {
+          smartTextController.text = '.$currentLoose';
+        }
       } else {
-        _quantities[productId] = newQty;
+        smartTextController.text = '';
       }
-    });
-    widget.onQuantityChanged(productId, newQty);
-  }
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    // Unique units for quick filter
-    final uniqueUnits = widget.products
-        .map((p) => p['unit'] as String? ?? 'unit')
-        .toSet()
-        .toList();
+    syncSmartText();
 
-    // Filter products
-    final filtered = widget.products.where((p) {
-      final pid = p['id'] as String;
-      final name = p['name'] as String? ?? '';
-      final unit = p['unit'] as String? ?? '';
-
-      // Text query match
-      final matchesSearch = _searchQuery.isEmpty ||
-          name.toLowerCase().contains(_searchQuery.toLowerCase());
-
-      // Category / filter match
-      bool matchesFilter = true;
-      if (_selectedFilter == 'ordered') {
-        matchesFilter = (_quantities[pid] ?? 0) > 0;
-      } else if (_selectedFilter != 'all') {
-        matchesFilter = unit.toLowerCase() == _selectedFilter.toLowerCase();
-      }
-
-      return matchesSearch && matchesFilter;
-    }).toList();
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('New Booking - Step 2 of 3'),
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      body: Column(
-        children: [
-          // 3-Step Progress Stepper Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: AppConstants.borderLight)),
-            ),
-            child: Row(
-              children: [
-                _buildStepItem('1. Retailer', isActive: false, isDone: true),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.royalBlue),
-                const SizedBox(width: 8),
-                _buildStepItem('2. Products', isActive: true, isDone: false),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.textTertiary),
-                const SizedBox(width: 8),
-                _buildStepItem('3. Review', isActive: false, isDone: false),
-              ],
-            ),
-          ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final bottomPadding = MediaQuery.of(ctx).viewInsets.bottom;
 
-          // Target Retailer Context Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: AppConstants.softBlueTint,
-            child: Row(
-              children: [
-                const Icon(Icons.store_rounded, size: 20, color: AppConstants.deepBlue),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.partyName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppConstants.deepBlue),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (widget.beatName.isNotEmpty || widget.areaName.isNotEmpty) ...[
-                        Text(
-                          '${widget.beatName} • ${widget.areaName}',
-                          style: const TextStyle(fontSize: 11, color: AppConstants.royalBlue),
+            void updateValuesFromSmartText(String val) {
+              final parsed = BookingItemDraft.parseSmartInput(val, packSize);
+              setSheetState(() {
+                currentUnits = parsed.units;
+                currentLoose = parsed.loose;
+                unitsTextController.text = '$currentUnits';
+                looseTextController.text = '$currentLoose';
+              });
+            }
+
+            void onUnitsChanged(String val) {
+              final u = int.tryParse(val.trim()) ?? 0;
+              setSheetState(() {
+                currentUnits = u;
+                syncSmartText();
+              });
+            }
+
+            void onLooseChanged(String val) {
+              final raw = int.tryParse(val.trim()) ?? 0;
+              setSheetState(() {
+                if (packSize > 1 && raw >= packSize) {
+                  currentUnits += raw ~/ packSize;
+                  currentLoose = raw % packSize;
+                  unitsTextController.text = '$currentUnits';
+                  looseTextController.text = '$currentLoose';
+                  looseTextController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: looseTextController.text.length),
+                  );
+                } else {
+                  currentLoose = raw;
+                }
+                syncSmartText();
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: bottomPadding + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Modal Header
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: context.softOrange,
+                          child: Icon(Icons.inventory_2_rounded, color: context.brandSecondary),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_totalQuantity > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppConstants.royalBlue,
-                      borderRadius: BorderRadius.circular(AppConstants.chipRadius),
-                    ),
-                    child: Text(
-                      '$_totalQuantity units',
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Search and Category Filter Bar
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            color: Colors.white,
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search products by name...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                  onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                ),
-                const SizedBox(height: 10),
-
-                // Horizontal Category Filter Pills
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('All Products'),
-                        selected: _selectedFilter == 'all',
-                        selectedColor: AppConstants.softBlueTint,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedFilter == 'all' ? AppConstants.royalBlue : AppConstants.textPrimary,
-                        ),
-                        onSelected: (_) => setState(() => _selectedFilter = 'all'),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Selected Items'),
-                            if (_totalItems > 0) ...[
-                              const SizedBox(width: 4),
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppConstants.primaryOrange,
-                                  shape: BoxShape.circle,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
                                 ),
-                                child: Text(
-                                  '$_totalItems',
-                                  style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                packSize > 1
+                                    ? '1 $unit = $packSize $secondaryUnit'
+                                    : 'Unit: $unit',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.brandPrimary,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
-                          ],
-                        ),
-                        selected: _selectedFilter == 'ordered',
-                        selectedColor: AppConstants.softBlueTint,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedFilter == 'ordered' ? AppConstants.royalBlue : AppConstants.textPrimary,
-                        ),
-                        onSelected: (_) => setState(() => _selectedFilter = 'ordered'),
-                      ),
-                      ...uniqueUnits.map((unit) {
-                        final isSelected = _selectedFilter == unit;
-                        return Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: ChoiceChip(
-                            label: Text(unit.toUpperCase()),
-                            selected: isSelected,
-                            selectedColor: AppConstants.softBlueTint,
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? AppConstants.royalBlue : AppConstants.textPrimary,
-                            ),
-                            onSelected: (_) => setState(() => _selectedFilter = unit),
                           ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.close_rounded, color: context.textSecondary),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
 
-          // Product List
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
+                    // Quick Shorthand Entry (e.g. .24 for 24 nos, 1.24 for 1 bag + 24 nos)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: context.softBlue,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: context.softBlueBorder),
+                      ),
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.inventory_2_outlined, size: 48, color: AppConstants.textTertiary),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'No products found',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                          Row(
+                            children: [
+                              Icon(Icons.bolt_rounded, size: 16, color: context.softBlueText),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Quick Shorthand Entry (e.g. .24 or 1.24)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.softBlueText,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _selectedFilter == 'ordered'
-                                ? 'No products have been added to this order yet'
-                                : 'No items match your search filter',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: smartTextController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: context.textPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Type 1 for full $unit, or .24 for 24 $secondaryUnit',
+                              hintStyle: TextStyle(fontSize: 13, color: context.textSecondary),
+                              fillColor: context.inputBg,
+                              filled: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.cardBorder),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.cardBorder),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.brandPrimary, width: 2),
+                              ),
+                            ),
+                            onChanged: updateValuesFromSmartText,
                           ),
                         ],
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final product = filtered[index];
-                      final pid = product['id'] as String;
-                      final currentQty = _quantities[pid] ?? 0;
+                    const SizedBox(height: 16),
 
-                      return ProductCard(
-                        product: product,
-                        quantity: currentQty,
-                        onQuantityChanged: (newQty) => _updateQuantity(pid, newQty),
-                      );
-                    },
-                  ),
-          ),
-
-          // Sticky Bottom Checkout Dock
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, -3),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    // Primary Full Units Selector (with Direct Typing)
+                    Row(
                       children: [
-                        Text(
-                          '$_totalItems Items • $_totalQuantity Units',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: AppConstants.textPrimary,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Full $unit(s):',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Type or use + / - buttons',
+                                style: TextStyle(fontSize: 11, color: context.textSecondary),
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          _totalQuantity > 0 ? 'Ready for review' : 'Add at least 1 unit to proceed',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: _totalQuantity > 0 ? AppConstants.successGreen : AppConstants.textSecondary,
-                            fontWeight: _totalQuantity > 0 ? FontWeight.w600 : FontWeight.normal,
+                        IconButton(
+                          icon: Icon(Icons.remove_circle_outline_rounded, color: context.brandPrimary, size: 28),
+                          onPressed: currentUnits > 0
+                              ? () {
+                                  setSheetState(() {
+                                    currentUnits--;
+                                    unitsTextController.text = '$currentUnits';
+                                    syncSmartText();
+                                  });
+                                }
+                              : null,
+                        ),
+                        SizedBox(
+                          width: 76,
+                          height: 44,
+                          child: TextFormField(
+                            controller: unitsTextController,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: context.brandPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: context.inputBg,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.cardBorder),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.cardBorder),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.brandPrimary, width: 2),
+                              ),
+                            ),
+                            onChanged: onUnitsChanged,
                           ),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.add_circle_rounded, color: context.brandPrimary, size: 28),
+                          onPressed: () {
+                            setSheetState(() {
+                              currentUnits++;
+                              unitsTextController.text = '$currentUnits';
+                              syncSmartText();
+                            });
+                          },
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: _totalQuantity > 0 ? widget.onReviewPressed : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppConstants.primaryOrange,
-                      disabledBackgroundColor: AppConstants.textTertiary.withOpacity(0.3),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
+                    const SizedBox(height: 14),
+
+                    // Loose Pieces Selector (with Direct Typing if packSize > 1)
+                    if (packSize > 1) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Loose $secondaryUnit(s):',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: context.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Type directly or use + / - (Max ${packSize - 1})',
+                                  style: TextStyle(fontSize: 11, color: context.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.remove_circle_outline_rounded, color: context.brandSecondary, size: 28),
+                            onPressed: currentLoose > 0
+                                ? () {
+                                    setSheetState(() {
+                                      currentLoose--;
+                                      looseTextController.text = '$currentLoose';
+                                      syncSmartText();
+                                    });
+                                  }
+                                : null,
+                          ),
+                          SizedBox(
+                            width: 76,
+                            height: 44,
+                            child: TextFormField(
+                              controller: looseTextController,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: context.brandSecondary,
+                              ),
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: context.inputBg,
+                                contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: context.cardBorder),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: context.cardBorder),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: context.brandSecondary, width: 2),
+                                ),
+                              ),
+                              onChanged: onLooseChanged,
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.add_circle_rounded, color: context.brandSecondary, size: 28),
+                            onPressed: () {
+                              setSheetState(() {
+                                currentLoose++;
+                                if (currentLoose >= packSize) {
+                                  currentUnits++;
+                                  currentLoose = 0;
+                                  unitsTextController.text = '$currentUnits';
+                                }
+                                looseTextController.text = '$currentLoose';
+                                syncSmartText();
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Quick Loose Preset Chips
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          if (packSize >= 2)
+                            ActionChip(
+                              backgroundColor: context.softBlue,
+                              side: BorderSide(color: context.softBlueBorder),
+                              label: Text('+${packSize ~/ 2} (Half)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.softBlueText)),
+                              onPressed: () {
+                                setSheetState(() {
+                                  currentLoose += packSize ~/ 2;
+                                  if (currentLoose >= packSize) {
+                                    currentUnits += currentLoose ~/ packSize;
+                                    currentLoose = currentLoose % packSize;
+                                    unitsTextController.text = '$currentUnits';
+                                  }
+                                  looseTextController.text = '$currentLoose';
+                                  syncSmartText();
+                                });
+                              },
+                            ),
+                          if (packSize >= 4)
+                            ActionChip(
+                              backgroundColor: context.softBlue,
+                              side: BorderSide(color: context.softBlueBorder),
+                              label: Text('+${packSize ~/ 4} (Quarter)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.softBlueText)),
+                              onPressed: () {
+                                setSheetState(() {
+                                  currentLoose += packSize ~/ 4;
+                                  if (currentLoose >= packSize) {
+                                    currentUnits += currentLoose ~/ packSize;
+                                    currentLoose = currentLoose % packSize;
+                                    unitsTextController.text = '$currentUnits';
+                                  }
+                                  looseTextController.text = '$currentLoose';
+                                  syncSmartText();
+                                });
+                              },
+                            ),
+                          if (currentLoose > 0)
+                            ActionChip(
+                              label: Text('Clear Loose', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.softRedText)),
+                              backgroundColor: context.softRed,
+                              side: BorderSide(color: context.softRedBorder),
+                              onPressed: () {
+                                setSheetState(() {
+                                  currentLoose = 0;
+                                  looseTextController.text = '0';
+                                  syncSmartText();
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+
+                    const SizedBox(height: 16),
+
+                    // Live Order Summary Box
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: (currentUnits > 0 || currentLoose > 0) ? context.softGreen : context.surfaceBg,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: (currentUnits > 0 || currentLoose > 0) ? context.softGreenBorder : context.cardBorder,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            (currentUnits > 0 || currentLoose > 0) ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                            color: (currentUnits > 0 || currentLoose > 0) ? context.softGreenText : context.textSecondary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              (currentUnits > 0 || currentLoose > 0)
+                                  ? (packSize > 1
+                                      ? 'Selected: $currentUnits $unit + $currentLoose $secondaryUnit = ${(currentUnits * packSize) + currentLoose} total $secondaryUnit'
+                                      : 'Selected: $currentUnits $unit')
+                                  : 'No quantity selected (Item will be removed)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: (currentUnits > 0 || currentLoose > 0) ? context.softGreenText : context.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Review Order',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        SizedBox(width: 6),
-                        Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
-                      ],
+                    const SizedBox(height: 16),
+
+                    // Apply Button
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          if (currentUnits <= 0 && currentLoose <= 0) {
+                            _selectedItems.remove(pId);
+                          } else {
+                            _selectedItems[pId] = BookingItemDraft(
+                              productId: pId,
+                              productName: pName,
+                              unit: unit,
+                              packSize: packSize,
+                              secondaryUnit: secondaryUnit,
+                              quantity: currentUnits,
+                              looseQuantity: currentLoose,
+                            );
+                          }
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppConstants.primaryOrange,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: const Text('Apply Quantity', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
+            );
+          },
+        );
+      },
     );
   }
 
-  Widget _buildStepItem(String title, {required bool isActive, required bool isDone}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: isActive ? AppConstants.deepBlue : (isDone ? AppConstants.softBlueTint : AppConstants.surfaceLight),
-        borderRadius: BorderRadius.circular(AppConstants.chipRadius),
-      ),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: isActive ? Colors.white : (isDone ? AppConstants.deepBlue : AppConstants.textSecondary),
+  @override
+  Widget build(BuildContext context) {
+    final partyName = widget.party['name'] as String? ?? 'Retailer Shop';
+    final beatName = widget.beat['name'] as String? ?? '';
+    final areaName = widget.area['name'] as String? ?? '';
+
+    final filteredProducts = _products.where((p) {
+      if (_searchQuery.isEmpty) return true;
+      final name = (p['name'] as String?)?.toLowerCase() ?? '';
+      return name.contains(_searchQuery.toLowerCase());
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: context.surfaceBg,
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(partyName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            if (beatName.isNotEmpty || areaName.isNotEmpty)
+              Text(
+                '$beatName • $areaName',
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+              ),
+          ],
         ),
       ),
+      bottomNavigationBar: (_totalFullUnits > 0 || _totalLooseUnits > 0)
+          ? Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.cardBg,
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -4)),
+                ],
+              ),
+              child: SafeArea(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _totalLooseUnits > 0
+                                ? '$_totalFullUnits units + $_totalLooseUnits loose'
+                                : '$_totalFullUnits units',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
+                          ),
+                          Text(
+                            '$_totalSelectedItems products • $_totalSinglePieces total items',
+                            style: TextStyle(fontSize: 12, color: context.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        final draft = BookingDraft(
+                          partyId: widget.party['id'] as String? ?? '',
+                          partyName: partyName,
+                          beatId: widget.beat['id'] as String? ?? '',
+                          beatName: beatName,
+                          areaId: widget.area['id'] as String? ?? '',
+                          areaName: areaName,
+                          items: _selectedItems,
+                        );
+
+                        context.push('/executive/new/review', extra: draft);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppConstants.primaryOrange,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                      label: const Text('Review Booking', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : filteredProducts.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.inventory_2_outlined, size: 56, color: AppConstants.royalBlue),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'No Products Available',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Sync with server to load your vendor catalog products.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: _loadProducts,
+                          icon: const Icon(Icons.sync_rounded),
+                          label: const Text('Sync Products'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    Container(
+                      color: context.cardBg,
+                      padding: const EdgeInsets.all(14),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Search products by name...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                        ),
+                        onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filteredProducts.length,
+                        itemBuilder: (ctx, i) {
+                          final p = filteredProducts[i];
+                          final pId = p['id'] as String;
+                          final unit = p['unit'] as String? ?? 'Bag';
+                          final packSize = (p['pack_size'] as num?)?.toInt() ?? 1;
+                          final secondaryUnit = p['secondary_unit'] as String? ?? 'Nos';
+                          final itemDraft = _selectedItems[pId];
+                          final isSelected = itemDraft != null && itemDraft.hasSelection;
+
+                          return Card(
+                            color: context.cardBg,
+                            elevation: isSelected ? 2 : 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+                              side: BorderSide(
+                                color: isSelected ? context.brandSecondary : context.cardBorder,
+                                width: isSelected ? 1.5 : 1,
+                              ),
+                            ),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        backgroundColor: isSelected
+                                            ? context.softOrange
+                                            : context.softBlue,
+                                        child: Icon(
+                                          Icons.inventory_2_rounded,
+                                          color: isSelected ? context.brandSecondary : context.brandPrimary,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              p['name'] as String? ?? 'Product',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                                color: context.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: context.softBlue,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: context.softBlueBorder),
+                                                  ),
+                                                  child: Text(
+                                                    packSize > 1 ? '1 $unit = $packSize $secondaryUnit' : 'Unit: $unit',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: context.softBlueText,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      // Stepper Buttons
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isSelected) ...[
+                                            IconButton(
+                                              icon: Icon(Icons.remove_circle_outline_rounded, color: context.brandPrimary),
+                                              onPressed: () {
+                                                setState(() {
+                                                  if (itemDraft.quantity > 0) {
+                                                    itemDraft.quantity--;
+                                                    if (!itemDraft.hasSelection) {
+                                                      _selectedItems.remove(pId);
+                                                    }
+                                                  } else if (itemDraft.looseQuantity > 0) {
+                                                    itemDraft.looseQuantity = 0;
+                                                    if (!itemDraft.hasSelection) {
+                                                      _selectedItems.remove(pId);
+                                                    }
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                          ],
+                                          IconButton(
+                                            icon: Icon(Icons.add_circle_rounded, color: context.brandPrimary),
+                                            onPressed: () {
+                                              setState(() {
+                                                if (itemDraft == null) {
+                                                  _selectedItems[pId] = BookingItemDraft(
+                                                    productId: pId,
+                                                    productName: p['name'] as String? ?? 'Product',
+                                                    unit: unit,
+                                                    packSize: packSize,
+                                                    secondaryUnit: secondaryUnit,
+                                                    quantity: 1,
+                                                  );
+                                                } else {
+                                                  itemDraft.quantity++;
+                                                }
+                                              });
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  // Quantity Display / Custom Loose Button Row
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      if (isSelected)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: context.softOrange,
+                                            borderRadius: BorderRadius.circular(6),
+                                            border: Border.all(color: context.softOrangeBorder),
+                                          ),
+                                          child: Text(
+                                            itemDraft.displayQuantity,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: context.softOrangeText,
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Text('0 selected', style: TextStyle(fontSize: 11, color: context.textSecondary)),
+
+                                      TextButton.icon(
+                                        onPressed: () => _showQuantitySheet(p),
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        icon: Icon(Icons.edit_note_rounded, size: 16, color: context.brandPrimary),
+                                        label: Text(
+                                          packSize > 1 ? 'Add Loose / .nos' : 'Custom Qty',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.brandPrimary),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
     );
   }
 }

@@ -82,7 +82,8 @@ class BeatResource extends Resource
                 TextColumn::make('tenant.name')
                     ->label('Vendor')
                     ->badge()
-                    ->color('gray')
+                    ->color('primary')
+                    ->searchable()
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')
