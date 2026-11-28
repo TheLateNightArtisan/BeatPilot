@@ -17,11 +17,18 @@ class PrivacyController extends Controller
     use ApiResponseTrait;
 
     /**
-     * Get DPDP Act 2023 & Google Play compliant Privacy Policy in JSON format.
+     * Get DPDP Act 2023 & Google Play compliant Privacy Policy.
+     * Returns JSON for API requests / Accept: application/json, and full HTML for web browsers.
      * GET /api/v1/privacy-policy
+     * GET /privacy-policy
      */
-    public function getPolicy(): JsonResponse
+    public function getPolicy(Request $request): Response|JsonResponse
     {
+        // If accessed directly from browser without JSON preference or api prefix, serve full HTML page
+        if (!$request->wantsJson() && !$request->is('api/*')) {
+            return $this->webPolicy($request);
+        }
+
         return $this->success([
             'app_name' => 'BeatPilot',
             'effective_date' => '2026-11-24',
@@ -172,9 +179,13 @@ class PrivacyController extends Controller
      * Public responsive Web Privacy Policy page (for Google Play Console URL requirement).
      * GET /privacy-policy
      */
-    public function webPolicy(): Response
+    public function webPolicy(Request $request): Response|JsonResponse
     {
+        if ($request->wantsJson()) {
+            return $this->getPolicy($request);
+        }
+
         $html = view('privacy-policy')->render();
-        return response($html, 200, ['Content-Type' => 'text/html']);
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 }
