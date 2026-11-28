@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
@@ -63,6 +64,7 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
     return Scaffold(
       backgroundColor: context.surfaceBg,
       drawer: const AppDrawer(),
+      bottomNavigationBar: const AppBottomNavBar(currentIndex: 0),
       appBar: AppBar(
         title: const Text('BeatPilot Field Sales'),
         actions: [
@@ -82,15 +84,6 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
             tooltip: 'Logout',
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/executive/new/party'),
-        backgroundColor: AppConstants.primaryOrange,
-        icon: const Icon(Icons.add_shopping_cart_rounded, color: Colors.white),
-        label: const Text(
-          'New Booking',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
       ),
       body: Column(
         children: [
@@ -255,7 +248,14 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  if (_recentBookings.isEmpty) ...[
+                  if (_isLoadingBookings) ...[
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                    ),
+                  ] else if (_recentBookings.isEmpty) ...[
                     Card(
                       color: context.cardBg,
                       child: Padding(

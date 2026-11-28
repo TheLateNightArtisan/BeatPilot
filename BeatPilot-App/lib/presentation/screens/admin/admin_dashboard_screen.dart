@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/app_drawer.dart';
 
 class AdminDashboardScreen extends ConsumerStatefulWidget {
@@ -48,6 +49,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     return Scaffold(
       backgroundColor: context.surfaceBg,
       drawer: const AppDrawer(),
+      bottomNavigationBar: const AppBottomNavBar(currentIndex: 0),
       appBar: AppBar(
         title: const Text('BeatPilot Enterprise'),
         actions: [
@@ -68,8 +70,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5))
+          : RefreshIndicator(
+              onRefresh: _loadData,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(

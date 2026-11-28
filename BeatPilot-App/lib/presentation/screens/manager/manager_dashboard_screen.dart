@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/app_drawer.dart';
 
 class ManagerDashboardScreen extends ConsumerStatefulWidget {
@@ -23,7 +24,6 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
   int _todayBookings = 0;
   int _todayQty = 0;
   int _todayCancelled = 0;
-  List<Map<String, dynamic>> _topProducts = [];
 
   @override
   void initState() {
@@ -57,6 +57,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     return Scaffold(
       backgroundColor: context.surfaceBg,
       drawer: const AppDrawer(),
+      bottomNavigationBar: const AppBottomNavBar(currentIndex: 0),
       appBar: AppBar(
         title: Text(vendorName),
         actions: [
@@ -77,14 +78,10 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/executive/new/party'),
-        backgroundColor: AppConstants.primaryOrange,
-        icon: const Icon(Icons.add_shopping_cart_rounded, color: Colors.white),
-        label: const Text('New Booking', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadDashboardData,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5))
+          : RefreshIndicator(
+              onRefresh: _loadDashboardData,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(

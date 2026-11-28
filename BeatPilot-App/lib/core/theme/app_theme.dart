@@ -59,7 +59,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppConstants.primaryNavy,
           foregroundColor: Colors.white,
-          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          minimumSize: const Size(64, AppConstants.minTouchTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
           ),
@@ -74,7 +74,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppConstants.primaryNavy,
-          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          minimumSize: const Size(64, AppConstants.minTouchTarget),
           side: const BorderSide(color: AppConstants.primaryNavy, width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
@@ -217,7 +217,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF2563EB),
           foregroundColor: Colors.white,
-          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          minimumSize: const Size(64, AppConstants.minTouchTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
           ),
@@ -232,7 +232,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: const Color(0xFF60A5FA),
-          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          minimumSize: const Size(64, AppConstants.minTouchTarget),
           side: const BorderSide(color: Color(0xFF3B82F6), width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
