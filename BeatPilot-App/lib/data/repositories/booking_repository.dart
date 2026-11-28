@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../domain/models/booking_draft.dart';
 import '../remote/sync_api.dart';
@@ -130,13 +131,23 @@ class BookingRepository {
         }
       }
     } catch (e) {
-      // Offline fallback: keep in local store as pending
+      // Offline / Demo fallback: keep in local store as confirmed/pending
+      final isDemo = executiveId.startsWith('demo-');
+      final assignedNo = isDemo
+          ? 'BP-DEMO-${(DateTime.now().millisecondsSinceEpoch % 1000).toString().padLeft(3, '0')}'
+          : 'Offline Pending';
+      localBooking['booking_no'] = assignedNo;
+      localBooking['status'] = isDemo ? 'synced' : 'pending';
+      await _updateLocalBooking(bookingId, localBooking);
+
       return {
         'success': true,
         'is_online': false,
         'booking_id': bookingId,
-        'booking_no': 'Offline Pending',
-        'message': 'Booking saved locally on device. Will auto-sync when online.',
+        'booking_no': assignedNo,
+        'message': isDemo
+            ? 'Order $assignedNo confirmed locally in Demo Mode.'
+            : 'Booking saved locally on device. Will auto-sync when online.',
       };
     }
 
@@ -234,7 +245,12 @@ class BookingRepository {
   Future<List<Map<String, dynamic>>> _getLocalBookings() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_kLocalBookingsKey);
-    if (jsonStr == null || jsonStr.isEmpty) return [];
+    if (jsonStr == null || jsonStr.isEmpty) {
+      // Pre-seed sample bookings so showcase history is never blank
+      final sample = MockDemoData.sampleBookings;
+      await _persistBookings(sample);
+      return List<Map<String, dynamic>>.from(sample);
+    }
 
     try {
       final decoded = jsonDecode(jsonStr);

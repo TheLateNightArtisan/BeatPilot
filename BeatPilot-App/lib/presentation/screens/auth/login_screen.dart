@@ -438,6 +438,146 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  void _showDemoRolePickerSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppConstants.softOrangeTint,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.rocket_launch_rounded, color: AppConstants.primaryOrange, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Explore Interactive Demo',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
+                        ),
+                        Text(
+                          'Select a profile to explore app features (No server needed)',
+                          style: TextStyle(fontSize: 12, color: context.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Executive Profile
+              _buildDemoRoleTile(
+                title: 'Field Sales Executive (Suresh Kumar)',
+                subtitle: 'Daily beat route, retailer parties, shorthand product booking (.24), review & submit',
+                icon: Icons.directions_walk_rounded,
+                color: AppConstants.royalBlue,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(authNotifierProvider.notifier).loginDemo('executive');
+                },
+              ),
+              const SizedBox(height: 10),
+
+              // Manager Profile
+              _buildDemoRoleTile(
+                title: 'Area Manager (Amit Patel)',
+                subtitle: 'Team order approvals, daily summaries, product booking metrics',
+                icon: Icons.supervised_user_circle_rounded,
+                color: AppConstants.primaryOrange,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(authNotifierProvider.notifier).loginDemo('manager');
+                },
+              ),
+              const SizedBox(height: 10),
+
+              // Admin Profile
+              _buildDemoRoleTile(
+                title: 'Head Office Admin (Rajesh Sharma)',
+                subtitle: 'Master catalog, beat planning, distributor analytics, full control',
+                icon: Icons.admin_panel_settings_rounded,
+                color: const Color(0xFF16A34A),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(authNotifierProvider.notifier).loginDemo('admin');
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDemoRoleTile({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withOpacity(0.35)),
+          color: color.withOpacity(0.06),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: color.withOpacity(0.15),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.textPrimary),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11, color: context.textSecondary, height: 1.3),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
@@ -765,6 +905,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Quick Offline Interactive Demo Access
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: context.softBlue,
+                      borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+                      border: Border.all(color: context.softBlueBorder),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: context.brandPrimary.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(Icons.rocket_launch_rounded, size: 18, color: context.brandPrimary),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Public Showcase / Demo Mode',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: context.textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Explore full offline booking & dashboards without server',
+                                    style: TextStyle(fontSize: 11, color: context.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: _showDemoRolePickerSheet,
+                            icon: const Icon(Icons.explore_outlined, size: 18),
+                            label: const Text('Explore Interactive Demo'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppConstants.royalBlue,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
