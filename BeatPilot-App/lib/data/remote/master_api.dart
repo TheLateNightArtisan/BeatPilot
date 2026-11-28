@@ -6,18 +6,18 @@ class MasterApi {
   MasterApi(this.client);
 
   Future<Map<String, dynamic>> getCounts() async {
-    final res = await client.dio.get('/master/counts');
+    final res = await client.dio.get('master/counts');
     return res.data['data'] as Map<String, dynamic>;
   }
 
   Future<List<Map<String, dynamic>>> getBeats() async {
-    final res = await client.dio.get('/master/beats');
+    final res = await client.dio.get('master/beats');
     final list = res.data['data'] as List;
     return list.map((e) => e as Map<String, dynamic>).toList();
   }
 
   Future<Map<String, dynamic>> createBeat({required String name, String? code}) async {
-    final res = await client.dio.post('/master/beats', data: {
+    final res = await client.dio.post('master/beats', data: {
       'name': name,
       if (code != null && code.isNotEmpty) 'code': code,
     });
@@ -25,7 +25,7 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getAreas({String? beatId}) async {
-    final res = await client.dio.get('/master/areas', queryParameters: {
+    final res = await client.dio.get('master/areas', queryParameters: {
       if (beatId != null) 'beat_id': beatId,
     });
     final list = res.data['data'] as List;
@@ -33,7 +33,7 @@ class MasterApi {
   }
 
   Future<Map<String, dynamic>> createArea({required String beatId, required String name}) async {
-    final res = await client.dio.post('/master/areas', data: {
+    final res = await client.dio.post('master/areas', data: {
       'beat_id': beatId,
       'name': name,
     });
@@ -41,7 +41,7 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getProducts() async {
-    final res = await client.dio.get('/master/products');
+    final res = await client.dio.get('master/products');
     final list = res.data['data'] as List;
     return list.map((e) => e as Map<String, dynamic>).toList();
   }
@@ -51,7 +51,7 @@ class MasterApi {
     String unit = 'box',
     int sortOrder = 0,
   }) async {
-    final res = await client.dio.post('/master/products', data: {
+    final res = await client.dio.post('master/products', data: {
       'name': name,
       'unit': unit,
       'sort_order': sortOrder,
@@ -60,7 +60,7 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getParties({String? beatId, String? areaId}) async {
-    final res = await client.dio.get('/master/parties', queryParameters: {
+    final res = await client.dio.get('master/parties', queryParameters: {
       if (beatId != null) 'beat_id': beatId,
       if (areaId != null) 'area_id': areaId,
     });
@@ -76,7 +76,7 @@ class MasterApi {
     String? phone,
     String? address,
   }) async {
-    final res = await client.dio.post('/master/parties', data: {
+    final res = await client.dio.post('master/parties', data: {
       'beat_id': beatId,
       'area_id': areaId,
       'name': name,
@@ -88,7 +88,7 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getExecutives() async {
-    final res = await client.dio.get('/master/executives');
+    final res = await client.dio.get('master/executives');
     final list = res.data['data'] as List;
     return list.map((e) => e as Map<String, dynamic>).toList();
   }
@@ -99,7 +99,7 @@ class MasterApi {
     String? phone,
     required String password,
   }) async {
-    final res = await client.dio.post('/master/executives', data: {
+    final res = await client.dio.post('master/executives', data: {
       'name': name,
       'username': username,
       if (phone != null) 'phone': phone,

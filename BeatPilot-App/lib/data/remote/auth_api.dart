@@ -11,7 +11,7 @@ class AuthApi {
     required String deviceUid,
     String? fcmToken,
   }) async {
-    final response = await client.dio.post('/auth/login', data: {
+    final response = await client.dio.post('auth/login', data: {
       'username': username,
       'password': password,
       'device_uid': deviceUid,
@@ -24,7 +24,7 @@ class AuthApi {
     required String deviceUid,
     required String fcmToken,
   }) async {
-    await client.dio.post('/devices', data: {
+    await client.dio.post('devices', data: {
       'device_uid': deviceUid,
       'fcm_token': fcmToken,
       'platform': 'android',
@@ -32,16 +32,16 @@ class AuthApi {
   }
 
   Future<void> logout() async {
-    await client.dio.post('/auth/logout');
+    await client.dio.post('auth/logout');
   }
 
   Future<Map<String, dynamic>> getMe() async {
-    final response = await client.dio.get('/me');
+    final response = await client.dio.get('me');
     return response.data['data'] as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> deleteAccount(String password) async {
-    final response = await client.dio.delete('/me/account', data: {
+    final response = await client.dio.delete('me/account', data: {
       'password': password,
       'confirmation': 'CONFIRM',
     });
@@ -49,7 +49,7 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> getPrivacyPolicy() async {
-    final response = await client.dio.get('/privacy-policy');
+    final response = await client.dio.get('privacy-policy');
     return response.data['data'] as Map<String, dynamic>;
   }
 }

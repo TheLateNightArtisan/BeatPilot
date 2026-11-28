@@ -8,10 +8,17 @@ class ApiClient {
 
   static String normalizeBaseUrl(String url) {
     var clean = url.trim();
-    if (!clean.endsWith('/')) {
-      clean = '$clean/';
+    while (clean.endsWith('/')) {
+      clean = clean.substring(0, clean.length - 1);
     }
-    return clean;
+    if (!clean.endsWith('/api/v1')) {
+      if (clean.endsWith('/api')) {
+        clean = '$clean/v1';
+      } else {
+        clean = '$clean/api/v1';
+      }
+    }
+    return '$clean/';
   }
 
   ApiClient({required this.storage, String? baseUrl})
@@ -29,15 +36,8 @@ class ApiClient {
         )) {
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
-        // Read custom base URL if configured by user
-        final customUrl = await storage.getBaseUrl();
-        if (customUrl.isNotEmpty) {
-          options.baseUrl = normalizeBaseUrl(customUrl);
-        }
-
-        // RFC 3986 fix: strip leading slash so request path appends to baseUrl (/api/v1/)
-        // instead of resolving against domain root and stripping /api/v1/
-        if (options.path.startsWith('/')) {
+        // Strip any leading slashes so request path cleanly appends to baseUrl (/api/v1/)
+        while (options.path.startsWith('/')) {
           options.path = options.path.substring(1);
         }
 
