@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
-import '../../widgets/app_drawer.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
@@ -63,9 +62,9 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
 
     return Scaffold(
       backgroundColor: context.surfaceBg,
-      drawer: const AppDrawer(),
       bottomNavigationBar: const AppBottomNavBar(currentIndex: 0),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text('BeatPilot Field Sales'),
         actions: [
           IconButton(

@@ -173,14 +173,37 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final res = e.response?.data;
       if (res is Map) {
         if (res['error'] is Map && res['error']['message'] != null) {
-          return res['error']['message'] as String;
+          return _simplifyErrorText(res['error']['message'].toString());
         }
         if (res['message'] != null) {
-          return res['message'] as String;
+          return _simplifyErrorText(res['message'].toString());
         }
+      }
+      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
+        return 'Network timeout. Check connection.';
+      }
+      if (e.type == DioExceptionType.connectionError) {
+        return 'Cannot connect to server.';
       }
     }
     return defaultMsg;
+  }
+
+  String _simplifyErrorText(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('invalid credentials') || lower.contains('unauthenticated') || lower.contains('invalid mpin')) {
+      return 'Invalid credentials. Please verify.';
+    }
+    if (lower.contains('user inactive') || lower.contains('deactivated')) {
+      return 'Account is inactive. Contact admin.';
+    }
+    if (lower.contains('must change password') || lower.contains('temporary password')) {
+      return 'Password update required.';
+    }
+    if (raw.length > 55) {
+      return '${raw.substring(0, 52)}...';
+    }
+    return raw;
   }
 
   Future<bool> loginWithMpin({

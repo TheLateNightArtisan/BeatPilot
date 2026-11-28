@@ -36,7 +36,7 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading beats: $e')),
+          const SnackBar(content: Text('Failed to load beats.')),
         );
       }
     }
@@ -76,10 +76,12 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
               try {
                 await ref.read(masterApiProvider).createBeat(name: name, code: codeCtrl.text.trim());
                 await _loadData();
-              } catch (e) {
+              } catch (_) {
                 if (mounted) {
                   setState(() => _isLoading = false);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add beat: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Could not add beat.')),
+                  );
                 }
               }
             },
@@ -139,10 +141,12 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                 try {
                   await ref.read(masterApiProvider).createArea(beatId: selectedBeatId, name: name);
                   await _loadData();
-                } catch (e) {
+                } catch (_) {
                   if (mounted) {
                     setState(() => _isLoading = false);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add area: $e')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not add area.')),
+                    );
                   }
                 }
               },

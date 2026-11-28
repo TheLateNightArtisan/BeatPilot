@@ -33,7 +33,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading products: $e')),
+          const SnackBar(content: Text('Failed to load products.')),
         );
       }
     }
@@ -98,10 +98,12 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                     sortOrder: sortOrder,
                   );
                   await _loadProducts();
-                } catch (e) {
+                } catch (_) {
                   if (mounted) {
                     setState(() => _isLoading = false);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add product: $e')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not add product.')),
+                    );
                   }
                 }
               },

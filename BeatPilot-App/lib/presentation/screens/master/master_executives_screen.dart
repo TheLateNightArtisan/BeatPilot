@@ -33,7 +33,7 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading executives: $e')),
+          const SnackBar(content: Text('Failed to load executives.')),
         );
       }
     }
@@ -101,7 +101,7 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
 
               if (name.isEmpty || username.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please fill all required fields (Name and Username)')),
+                  const SnackBar(content: Text('Name and username are required.')),
                 );
                 return;
               }
@@ -117,13 +117,15 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                 await _loadExecutives();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Executive $username registered successfully!')),
+                    const SnackBar(content: Text('Executive added successfully!')),
                   );
                 }
-              } catch (e) {
+              } catch (_) {
                 if (mounted) {
                   setState(() => _isLoading = false);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add executive: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Could not add executive.')),
+                  );
                 }
               }
             },
