@@ -40,6 +40,11 @@ class Beat extends Model
         });
     }
 
+    public function tenant()
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
     public function areas()
     {
         return $this->hasMany(Area::class);

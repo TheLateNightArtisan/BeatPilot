@@ -40,6 +40,11 @@ class Area extends Model
         });
     }
 
+    public function tenant()
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
     public function beat()
     {
         return $this->belongsTo(Beat::class);

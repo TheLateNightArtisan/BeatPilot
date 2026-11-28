@@ -56,16 +56,13 @@ class AreaResource extends Resource
                     ->required(),
                 Select::make('beat_id')
                     ->label('Beat Route')
-                    ->options(fn (callable $get) => Beat::when($get('tenant_id'), fn ($q, $tid) => $q->where('tenant_id', $tid))->pluck('name', 'id'))
+                    ->options(fn (callable $get) => Beat::withoutGlobalScope('tenant')->when($get('tenant_id'), fn ($q, $tid) => $q->where('tenant_id', $tid))->pluck('name', 'id'))
                     ->searchable()
                     ->required(),
                 TextInput::make('name')
                     ->label('Area / Sector Name')
                     ->required()
                     ->maxLength(150),
-                TextInput::make('code')
-                    ->label('Area Code')
-                    ->maxLength(50),
                 Toggle::make('is_active')
                     ->label('Active')
                     ->default(true),
@@ -81,11 +78,6 @@ class AreaResource extends Resource
                     ->weight('bold')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('code')
-                    ->label('Code')
-                    ->badge()
-                    ->color('info')
-                    ->searchable(),
                 TextColumn::make('beat.name')
                     ->label('Beat Route')
                     ->badge()
@@ -94,16 +86,20 @@ class AreaResource extends Resource
                 TextColumn::make('tenant.name')
                     ->label('Vendor')
                     ->badge()
-                    ->color('gray')
+                    ->color('primary')
+                    ->searchable()
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean(),
             ])
             ->filters([
+                SelectFilter::make('tenant_id')
+                    ->label('Vendor')
+                    ->options(Tenant::pluck('name', 'id')),
                 SelectFilter::make('beat_id')
                     ->label('Beat')
-                    ->options(Beat::pluck('name', 'id')),
+                    ->options(Beat::withoutGlobalScope('tenant')->pluck('name', 'id')),
                 TrashedFilter::make(),
             ])
             ->recordActions([
