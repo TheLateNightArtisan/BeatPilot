@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/repositories/booking_repository.dart';
+import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
@@ -106,6 +107,7 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
 
     return Scaffold(
       backgroundColor: context.surfaceBg,
+      bottomNavigationBar: const AppBottomNavBar(currentIndex: 2),
       appBar: AppBar(
         title: const Text('My Bookings'),
         actions: [
@@ -120,12 +122,6 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
             tooltip: 'Refresh',
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: widget.onNewBookingPressed,
-        backgroundColor: AppConstants.primaryOrange,
-        tooltip: 'New Booking',
-        child: const Icon(Icons.add_shopping_cart_rounded, color: Colors.white),
       ),
       body: Column(
         children: [

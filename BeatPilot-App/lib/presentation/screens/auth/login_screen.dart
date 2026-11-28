@@ -442,6 +442,52 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
 
+    ref.listen<AuthState>(authNotifierProvider, (previous, next) {
+      if (next.isAuthenticated && next.role != null && !next.mustChangePassword) {
+        _navigateByRole(next.role!);
+      }
+    });
+
+    if (!authState.isSessionChecked || (authState.isAuthenticated && authState.role != null && !authState.mustChangePassword)) {
+      if (authState.isAuthenticated && authState.role != null && !authState.mustChangePassword) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _navigateByRole(authState.role!);
+        });
+      }
+      return Scaffold(
+        backgroundColor: context.surfaceBg,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppConstants.primaryNavy,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppConstants.primaryNavy.withOpacity(0.3),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: const Icon(Icons.shopping_bag_rounded, size: 36, color: Colors.white),
+              ),
+              const SizedBox(height: 24),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: AppConstants.royalBlue),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: context.surfaceBg,
       body: SafeArea(

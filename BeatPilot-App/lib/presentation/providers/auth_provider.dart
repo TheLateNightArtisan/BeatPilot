@@ -31,6 +31,7 @@ final syncApiProvider = Provider<SyncApi>((ref) {
 
 class AuthState {
   final bool isAuthenticated;
+  final bool isSessionChecked;
   final String? role;
   final String? token;
   final String? userId;
@@ -43,6 +44,7 @@ class AuthState {
 
   AuthState({
     this.isAuthenticated = false,
+    this.isSessionChecked = false,
     this.role,
     this.token,
     this.userId,
@@ -56,6 +58,7 @@ class AuthState {
 
   AuthState copyWith({
     bool? isAuthenticated,
+    bool? isSessionChecked,
     String? role,
     String? token,
     String? userId,
@@ -68,6 +71,7 @@ class AuthState {
   }) {
     return AuthState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+      isSessionChecked: isSessionChecked ?? this.isSessionChecked,
       role: role ?? this.role,
       token: token ?? this.token,
       userId: userId ?? this.userId,
@@ -102,12 +106,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (token != null && token.isNotEmpty && role != null) {
       state = state.copyWith(
         isAuthenticated: true,
+        isSessionChecked: true,
         token: token,
         role: role,
         userId: userId,
         tenantId: tenantId,
         name: name ?? username ?? 'User',
         username: username,
+      );
+    } else {
+      state = state.copyWith(
+        isAuthenticated: false,
+        isSessionChecked: true,
       );
     }
   }
@@ -132,6 +142,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     state = state.copyWith(
       isAuthenticated: true,
+      isSessionChecked: true,
       role: role,
       token: token,
       userId: userId,
@@ -248,7 +259,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    state = AuthState();
+    state = AuthState(isSessionChecked: true);
     await storage.clearAll();
     try {
       authApi.logout().catchError((_) {});

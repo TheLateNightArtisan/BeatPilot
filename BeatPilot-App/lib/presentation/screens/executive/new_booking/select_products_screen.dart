@@ -605,11 +605,16 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
       ),
       bottomNavigationBar: (_totalFullUnits > 0 || _totalLooseUnits > 0)
           ? Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: context.cardBg,
+                border: Border(top: BorderSide(color: context.cardBorder)),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -4)),
+                  BoxShadow(
+                    color: Colors.black.withOpacity(context.isDark ? 0.25 : 0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, -4),
+                  ),
                 ],
               ),
               child: SafeArea(
@@ -624,15 +629,25 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                             _totalLooseUnits > 0
                                 ? '$_totalFullUnits units + $_totalLooseUnits loose'
                                 : '$_totalFullUnits units',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppConstants.royalBlue,
+                            ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             '$_totalSelectedItems products • $_totalSinglePieces total items',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 12, color: context.textSecondary),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 12),
                     ElevatedButton.icon(
                       onPressed: () {
                         final draft = BookingDraft(
@@ -649,11 +664,16 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppConstants.primaryOrange,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(140, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
-                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-                      label: const Text('Review Booking', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                      label: const Text(
+                        'Review Booking',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
                     ),
                   ],
                 ),

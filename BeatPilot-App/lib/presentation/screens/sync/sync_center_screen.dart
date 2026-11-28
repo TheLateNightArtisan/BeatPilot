@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
@@ -32,6 +33,7 @@ class SyncCenterScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavBar(currentIndex: 3),
       appBar: AppBar(
         title: const Text('Sync Center'),
       ),
