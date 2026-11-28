@@ -224,7 +224,7 @@ class MasterDataController extends Controller
             'name' => 'required|string|max:120',
             'username' => 'required|string|max:60|unique:master.users,username',
             'phone' => 'nullable|string|max:20',
-            'password' => 'required|string|min:6',
+            'password' => 'nullable|string|min:6',
         ]);
 
         $user = User::create([
@@ -233,7 +233,7 @@ class MasterDataController extends Controller
             'name' => $validated['name'],
             'username' => $validated['username'],
             'phone' => $validated['phone'] ?? null,
-            'password' => Hash::make($validated['password']),
+            'password' => !empty($validated['password']) ? Hash::make($validated['password']) : null,
             'is_active' => true,
             'must_change_password' => false,
             'created_by' => $request->user()->id,

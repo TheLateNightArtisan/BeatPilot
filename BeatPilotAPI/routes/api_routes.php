@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\Route;
 return function () {
     // Public endpoints (rate-limited login to mitigate brute-force attacks)
     Route::get('/health', [HealthController::class, 'check']);
-    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/auth/check-user', [AuthController::class, 'checkUser'])->middleware('throttle:30,1');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:15,1');
+    Route::post('/auth/set-mpin', [AuthController::class, 'setMpin'])->middleware('throttle:15,1');
     Route::get('/privacy-policy', [PrivacyController::class, 'getPolicy']);
 
     // Authenticated routes
@@ -25,6 +27,7 @@ return function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/me/password', [AuthController::class, 'changePassword']);
+        Route::post('/me/mpin', [AuthController::class, 'setMpin']);
 
         // Data Principal Rights (DPDP Act 2023 & Google Play Account Deletion)
         Route::get('/me/privacy', [PrivacyController::class, 'getUserPrivacySummary']);
