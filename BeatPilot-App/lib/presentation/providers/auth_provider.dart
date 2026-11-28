@@ -140,8 +140,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   String _extractErrorMessage(dynamic e, String defaultMsg) {
-    if (e is DioException && e.response?.data != null) {
-      final res = e.response.data;
+    if (e is DioException) {
+      final res = e.response?.data;
       if (res is Map) {
         if (res['error'] is Map && res['error']['message'] != null) {
           return res['error']['message'] as String;
