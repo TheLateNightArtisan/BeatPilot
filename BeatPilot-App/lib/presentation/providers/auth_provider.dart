@@ -156,11 +156,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    try {
-      await authApi.logout();
-    } catch (_) {}
-    await storage.clearAll();
     state = AuthState();
+    await storage.clearAll();
+    try {
+      authApi.logout().catchError((_) {});
+    } catch (_) {}
   }
 }
 

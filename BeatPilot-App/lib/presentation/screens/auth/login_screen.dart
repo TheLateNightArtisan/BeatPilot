@@ -22,8 +22,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final auth = ref.read(authNotifierProvider);
-      if (auth.isAuthenticated && auth.role != null) {
+      if (auth.isAuthenticated && auth.role != null && auth.token != null && auth.token!.isNotEmpty) {
         if (auth.role == 'super_admin' || auth.role == 'admin') {
           context.go('/admin');
         } else if (auth.role == 'manager') {

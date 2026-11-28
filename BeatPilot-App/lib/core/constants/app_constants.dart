@@ -8,7 +8,7 @@ class AppConstants {
   // Base API URL (can be configured via --dart-define=API_BASE_URL or in-app settings)
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://beatpilothost.yagneshbhanani.com/api/v1',
+    defaultValue: 'https://beatpilothost.yagneshbhanani.com/api/v1/',
   );
 
   // Primary Palette (BeatPilot Official Brand System)
