@@ -78,17 +78,22 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
       final String msg = result['message'] as String? ?? 'Booking recorded successfully.';
 
       if (isSuccess) {
+        final shortMsg = bookingNo.isNotEmpty && bookingNo != 'Draft' && bookingNo != 'Saved'
+            ? 'Order #$bookingNo placed!'
+            : 'Order recorded successfully!';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppConstants.successGreen,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Success: $bookingNo\n$msg')),
+                Expanded(child: Text(shortMsg, style: const TextStyle(fontWeight: FontWeight.bold))),
               ],
             ),
-            duration: const Duration(seconds: 4),
+            duration: const Duration(seconds: 3),
           ),
         );
         // Clear draft and navigate back to executive home
@@ -96,20 +101,25 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
         context.go('/executive');
       } else {
         setState(() => _isSubmitting = false);
+        final shortErr = msg.length > 50 ? 'Failed to submit order. Please retry.' : msg;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppConstants.errorRed,
-            content: Text('Failed to submit booking: $msg'),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            content: Text(shortErr),
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppConstants.errorRed,
-            content: Text('Error saving booking: $e'),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            content: const Text('Failed to submit order. Please retry.'),
           ),
         );
       }

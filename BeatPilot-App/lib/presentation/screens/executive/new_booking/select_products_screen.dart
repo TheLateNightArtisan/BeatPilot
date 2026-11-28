@@ -542,6 +542,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                     // Apply Button
                     ElevatedButton(
                       onPressed: () {
+                        FocusScope.of(ctx).unfocus();
                         setState(() {
                           if (currentUnits <= 0 && currentLoose <= 0) {
                             _selectedItems.remove(pId);
@@ -561,6 +562,8 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppConstants.primaryOrange,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 48),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -605,21 +608,22 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
       ),
       bottomNavigationBar: (_totalFullUnits > 0 || _totalLooseUnits > 0)
           ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: context.cardBg,
                 border: Border(top: BorderSide(color: context.cardBorder)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(context.isDark ? 0.25 : 0.06),
+                    color: Colors.black.withOpacity(context.isDark ? 0.35 : 0.08),
                     blurRadius: 10,
                     offset: const Offset(0, -4),
                   ),
                 ],
               ),
               child: SafeArea(
+                top: false,
                 child: SizedBox(
-                  height: 50,
+                  height: 52,
                   child: Row(
                     children: [
                       Expanded(
@@ -632,6 +636,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                                   ? '$_totalFullUnits units + $_totalLooseUnits loose'
                                   : '$_totalFullUnits units',
                               maxLines: 1,
+                              softWrap: false,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 15,
@@ -643,6 +648,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                             Text(
                               '$_totalSelectedItems products • $_totalSinglePieces total items',
                               maxLines: 1,
+                              softWrap: false,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 11, color: context.textSecondary),
                             ),
@@ -650,31 +656,34 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          final draft = BookingDraft(
-                            partyId: widget.party['id'] as String? ?? '',
-                            partyName: partyName,
-                            beatId: widget.beat['id'] as String? ?? '',
-                            beatName: beatName,
-                            areaId: widget.area['id'] as String? ?? '',
-                            areaName: areaName,
-                            items: _selectedItems,
-                          );
+                      SizedBox(
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            final draft = BookingDraft(
+                              partyId: widget.party['id'] as String? ?? '',
+                              partyName: partyName,
+                              beatId: widget.beat['id'] as String? ?? '',
+                              beatName: beatName,
+                              areaId: widget.area['id'] as String? ?? '',
+                              areaName: areaName,
+                              items: _selectedItems,
+                            );
 
-                          context.push('/executive/new/review', extra: draft);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppConstants.primaryOrange,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(140, 42),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
-                        label: const Text(
-                          'Review Booking',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                            context.push('/executive/new/review', extra: draft);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppConstants.primaryOrange,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(130, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                          label: const Text(
+                            'Review',
+                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                          ),
                         ),
                       ),
                     ],

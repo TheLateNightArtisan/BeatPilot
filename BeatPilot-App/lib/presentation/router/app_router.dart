@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/models/booking_draft.dart';
 import '../screens/admin/admin_dashboard_screen.dart';
@@ -15,7 +17,10 @@ import '../screens/master/master_parties_screen.dart';
 import '../screens/master/master_products_screen.dart';
 import '../screens/sync/sync_center_screen.dart';
 
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/login',
   routes: [
     GoRoute(
@@ -98,18 +103,40 @@ final appRouter = GoRouter(
       path: '/executive/booking/:id',
       builder: (context, state) {
         final id = state.pathParameters['id'] ?? 'b1';
-        final extraBooking = state.extra as Map<String, dynamic>?;
+        final rawExtra = state.extra;
+        final Map<String, dynamic>? extraBooking = rawExtra is Map
+            ? Map<String, dynamic>.from(rawExtra)
+            : null;
+
         final booking = extraBooking ?? {
           'id': id,
-          'booking_no': 'Draft',
-          'party_name': 'Retailer',
-          'beat_name': '',
-          'area_name': '',
+          'booking_no': 'Order #$id',
+          'party_name': 'Customer Retailer',
+          'beat_name': '-',
+          'area_name': '-',
           'booking_date': 'Today',
           'status': 'synced',
           'total_qty': 0,
         };
-        final items = (booking['items'] as List?)?.map((e) => e as Map<String, dynamic>).toList() ?? [];
+
+        List<Map<String, dynamic>> items = [];
+        final rawItems = booking['items'];
+        if (rawItems is List) {
+          items = rawItems
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        } else if (rawItems is String && rawItems.isNotEmpty) {
+          try {
+            final decoded = jsonDecode(rawItems);
+            if (decoded is List) {
+              items = decoded
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList();
+            }
+          } catch (_) {}
+        }
 
         return BookingDetailScreen(
           booking: booking,

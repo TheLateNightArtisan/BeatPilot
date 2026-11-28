@@ -39,7 +39,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading parties: $e')),
+          const SnackBar(content: Text('Failed to load parties.')),
         );
       }
     }
@@ -148,10 +148,12 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                     address: addrCtrl.text.trim(),
                   );
                   await _loadData();
-                } catch (e) {
+                } catch (_) {
                   if (mounted) {
                     setState(() => _isLoading = false);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add party: $e')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not add shop.')),
+                    );
                   }
                 }
               },

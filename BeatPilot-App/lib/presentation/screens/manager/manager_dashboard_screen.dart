@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
-import '../../widgets/app_drawer.dart';
 
 class ManagerDashboardScreen extends ConsumerStatefulWidget {
   const ManagerDashboardScreen({super.key});
@@ -56,9 +55,9 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
 
     return Scaffold(
       backgroundColor: context.surfaceBg,
-      drawer: const AppDrawer(),
       bottomNavigationBar: const AppBottomNavBar(currentIndex: 0),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: Text(vendorName),
         actions: [
           IconButton(
