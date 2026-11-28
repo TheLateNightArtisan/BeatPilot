@@ -42,6 +42,8 @@ class AuthState {
   final bool mustChangePassword;
   final String? error;
 
+  bool get isDemoMode => (token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true);
+
   AuthState({
     this.isAuthenticated = false,
     this.isSessionChecked = false,
@@ -153,6 +155,43 @@ class AuthNotifier extends StateNotifier<AuthState> {
       isLoading: false,
       error: null,
     );
+    return true;
+  }
+
+  Future<bool> loginDemo(String role) async {
+    final name = role == 'admin'
+        ? 'Rajesh Sharma (Admin Demo)'
+        : role == 'manager'
+            ? 'Amit Patel (Manager Demo)'
+            : 'Suresh Kumar (Executive Demo)';
+    final username = 'demo_$role';
+    final userId = 'demo-user-$role';
+    const tenantId = 'demo-tenant-fmcg-01';
+    const token = 'demo_mock_token_beatpilot';
+
+    await storage.saveUserSession(
+      token: token,
+      role: role,
+      userId: userId,
+      tenantId: tenantId,
+      name: name,
+      username: username,
+    );
+
+    state = state.copyWith(
+      isAuthenticated: true,
+      isSessionChecked: true,
+      role: role,
+      token: token,
+      userId: userId,
+      tenantId: tenantId,
+      username: username,
+      name: name,
+      mustChangePassword: false,
+      isLoading: false,
+      error: null,
+    );
+
     return true;
   }
 
