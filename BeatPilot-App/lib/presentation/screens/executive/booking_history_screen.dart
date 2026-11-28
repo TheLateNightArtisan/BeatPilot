@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/repositories/booking_repository.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/booking_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
@@ -29,7 +31,7 @@ class BookingHistoryScreen extends ConsumerStatefulWidget {
   ConsumerState<BookingHistoryScreen> createState() => _BookingHistoryScreenState();
 }
 
-class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
+class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> with WidgetsBindingObserver {
   String _selectedStatusFilter = 'all';
   String _searchQuery = '';
   final _searchController = TextEditingController();
@@ -39,6 +41,7 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.bookings != null && widget.bookings!.isNotEmpty) {
       _loadedBookings = widget.bookings!;
     } else {
@@ -46,10 +49,27 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadHistory();
+    }
+  }
+
   Future<void> _loadHistory() async {
     setState(() => _isLoading = true);
     try {
-      final list = await ref.read(bookingRepositoryProvider).getExecutiveBookings();
+      final authState = ref.read(authNotifierProvider);
+      final isExecutive = authState.role == 'executive';
+      final execId = isExecutive ? authState.userId : null;
+      final list = await ref.read(bookingRepositoryProvider).getExecutiveBookings(executiveId: execId);
       if (mounted) {
         setState(() {
           _loadedBookings = list;
@@ -62,29 +82,33 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    ref.listen<int>(bookingRevisionProvider, (_, __) {
+      _loadHistory();
+    });
+
     final effectiveBookings = widget.bookings != null && widget.bookings!.isNotEmpty
         ? widget.bookings!
         : _loadedBookings;
 
     // Count per status
     final totalCount = effectiveBookings.length;
-    final pendingCount = effectiveBookings.where((b) => b['status'] == 'pending').length;
-    final syncedCount = effectiveBookings.where((b) => b['status'] == 'synced' || b['status'] == 'active').length;
-    final conflictCount = effectiveBookings.where((b) => b['status'] == 'conflict' || b['status'] == 'failed').length;
-    final cancelledCount = effectiveBookings.where((b) => b['status'] == 'cancelled').length;
+    final pendingCount = effectiveBookings.where((b) => b['status']?.toString() == 'pending').length;
+    final syncedCount = effectiveBookings.where((b) {
+      final s = b['status']?.toString() ?? '';
+      return s == 'synced' || s == 'active';
+    }).length;
+    final conflictCount = effectiveBookings.where((b) {
+      final s = b['status']?.toString() ?? '';
+      return s == 'conflict' || s == 'failed';
+    }).length;
+    final cancelledCount = effectiveBookings.where((b) => b['status']?.toString() == 'cancelled').length;
 
     // Filter list
     final filtered = effectiveBookings.where((b) {
-      final status = (b['status'] as String? ?? 'pending').toLowerCase();
-      final partyName = (b['party_name'] as String? ?? '').toLowerCase();
-      final bookingNo = (b['booking_no'] as String? ?? '').toLowerCase();
+      final status = (b['status']?.toString() ?? 'pending').toLowerCase();
+      final partyName = (b['party_name']?.toString() ?? '').toLowerCase();
+      final bookingNo = (b['booking_no']?.toString() ?? '').toLowerCase();
       final query = _searchQuery.toLowerCase();
 
       final matchesQuery = query.isEmpty ||
@@ -226,15 +250,21 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
                             final b = filtered[index];
-                            final id = b['id'] as String? ?? 'b$index';
-                            final bookingNo = b['booking_no'] as String? ?? 'Draft';
-                            final partyName = b['party_name'] as String? ?? 'Retailer';
-                            final beatName = b['beat_name'] as String? ?? '';
-                            final totalQty = (b['total_qty'] as num?)?.toInt() ?? 0;
-                            final totalLoose = (b['total_loose_qty'] as num?)?.toInt() ?? 0;
-                            final itemCount = (b['item_count'] as num?)?.toInt() ?? 0;
-                            final status = b['status'] as String? ?? 'pending';
-                            final date = b['booking_date'] as String? ?? '';
+                            final id = b['id']?.toString() ?? 'b$index';
+                            final bookingNo = b['booking_no']?.toString() ?? 'Draft';
+                            final partyName = b['party_name']?.toString() ?? 'Customer Retailer';
+                            final beatName = b['beat_name']?.toString() ?? '';
+                            final totalQty = (b['total_qty'] as num?)?.toInt() ??
+                                int.tryParse(b['total_qty']?.toString() ?? '') ??
+                                0;
+                            final totalLoose = (b['total_loose_qty'] as num?)?.toInt() ??
+                                int.tryParse(b['total_loose_qty']?.toString() ?? '') ??
+                                0;
+                            final itemCount = (b['item_count'] as num?)?.toInt() ??
+                                int.tryParse(b['item_count']?.toString() ?? '') ??
+                                0;
+                            final status = b['status']?.toString() ?? 'pending';
+                            final date = b['booking_date']?.toString() ?? '';
 
                             final qtyDisplay = totalLoose > 0
                                 ? '$totalQty units + $totalLoose loose'

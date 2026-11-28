@@ -41,8 +41,8 @@ class ConnectivityBanner extends StatelessWidget {
         break;
 
       case ConnectivityState.syncing:
-        bgColor = AppConstants.softBlueTint;
-        textColor = AppConstants.royalBlue;
+        bgColor = context.isDark ? context.softBlue : AppConstants.softBlueTint;
+        textColor = context.isDark ? context.softBlueText : AppConstants.royalBlue;
         icon = Icons.sync_rounded;
         message = pendingCount > 0
             ? 'Syncing $pendingCount booking${pendingCount == 1 ? '' : 's'}...'
@@ -50,8 +50,8 @@ class ConnectivityBanner extends StatelessWidget {
         break;
 
       case ConnectivityState.online:
-        bgColor = AppConstants.softOrangeTint;
-        textColor = const Color(0xFFC2410C);
+        bgColor = context.isDark ? context.softOrange : AppConstants.softOrangeTint;
+        textColor = context.isDark ? context.softOrangeText : const Color(0xFFC2410C);
         icon = Icons.cloud_upload_outlined;
         message = '$pendingCount booking${pendingCount == 1 ? '' : 's'} waiting to sync';
         break;

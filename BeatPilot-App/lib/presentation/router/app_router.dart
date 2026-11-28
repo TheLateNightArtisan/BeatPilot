@@ -62,10 +62,14 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/executive/new/products',
       builder: (context, state) {
-        final extra = state.extra as Map<String, dynamic>? ?? {};
-        final party = extra['party'] as Map<String, dynamic>? ?? {'name': 'Retailer'};
-        final beat = extra['beat'] as Map<String, dynamic>? ?? {'name': 'Beat'};
-        final area = extra['area'] as Map<String, dynamic>? ?? {'name': 'Area'};
+        final rawExtra = state.extra;
+        final extra = rawExtra is Map ? Map<String, dynamic>.from(rawExtra) : <String, dynamic>{};
+        final rawParty = extra['party'];
+        final party = rawParty is Map ? Map<String, dynamic>.from(rawParty) : <String, dynamic>{'name': 'Retailer'};
+        final rawBeat = extra['beat'];
+        final beat = rawBeat is Map ? Map<String, dynamic>.from(rawBeat) : <String, dynamic>{'name': 'Beat'};
+        final rawArea = extra['area'];
+        final area = rawArea is Map ? Map<String, dynamic>.from(rawArea) : <String, dynamic>{'name': 'Area'};
 
         return SelectProductsScreen(
           party: party,
@@ -77,13 +81,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/executive/new/review',
       builder: (context, state) {
-        final draft = state.extra as BookingDraft? ??
-            BookingDraft(
-              partyName: 'Retailer',
-              beatName: 'Beat',
-              areaName: 'Area',
-              items: {},
-            );
+        final extra = state.extra;
+        final draft = extra is BookingDraft
+            ? extra
+            : BookingDraft(
+                partyName: 'Retailer',
+                beatName: 'Beat',
+                areaName: 'Area',
+                items: {},
+              );
 
         return ReviewBookingScreen(
           draft: draft,

@@ -50,26 +50,26 @@ class SyncCenterScreen extends StatelessWidget {
           // Sync Status & Metrics Header Card
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.white,
+            color: context.cardBg,
             child: Column(
               children: [
                 // 4 Status Counters
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMetricPill('Pending', pendingCount, AppConstants.primaryOrange, AppConstants.softOrangeTint),
+                      child: _buildMetricPill(context, 'Pending', pendingCount, AppConstants.primaryOrange, AppConstants.softOrangeTint),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildMetricPill('Synced', syncedCount, AppConstants.successGreen, const Color(0xFFDCFCE7)),
+                      child: _buildMetricPill(context, 'Synced', syncedCount, AppConstants.successGreen, const Color(0xFFDCFCE7)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildMetricPill('Conflict', conflictCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
+                      child: _buildMetricPill(context, 'Conflict', conflictCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildMetricPill('Failed', failedCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
+                      child: _buildMetricPill(context, 'Failed', failedCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
                     ),
                   ],
                 ),
@@ -241,11 +241,11 @@ class SyncCenterScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricPill(String label, int count, Color color, Color bgColor) {
+  Widget _buildMetricPill(BuildContext context, String label, int count, Color color, Color bgColor) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: context.isDark ? color.withOpacity(0.18) : bgColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(

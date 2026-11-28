@@ -36,11 +36,11 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
       final masterApi = ref.read(masterApiProvider);
       final counts = await masterApi.getCounts();
       setState(() {
-        _beatCount = counts['beats'] as int? ?? 0;
-        _areaCount = counts['areas'] as int? ?? 0;
-        _partyCount = counts['parties'] as int? ?? 0;
-        _productCount = counts['products'] as int? ?? 0;
-        _execCount = counts['executives'] as int? ?? 0;
+        _beatCount = (counts['beats'] as num?)?.toInt() ?? int.tryParse(counts['beats']?.toString() ?? '') ?? 0;
+        _areaCount = (counts['areas'] as num?)?.toInt() ?? int.tryParse(counts['areas']?.toString() ?? '') ?? 0;
+        _partyCount = (counts['parties'] as num?)?.toInt() ?? int.tryParse(counts['parties']?.toString() ?? '') ?? 0;
+        _productCount = (counts['products'] as num?)?.toInt() ?? int.tryParse(counts['products']?.toString() ?? '') ?? 0;
+        _execCount = (counts['executives'] as num?)?.toInt() ?? int.tryParse(counts['executives']?.toString() ?? '') ?? 0;
         _isLoading = false;
       });
     } catch (e) {

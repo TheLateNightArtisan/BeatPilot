@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/booking_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
@@ -16,7 +17,7 @@ class ExecutiveHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<ExecutiveHomeScreen> createState() => _ExecutiveHomeScreenState();
 }
 
-class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
+class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> with WidgetsBindingObserver {
   int _visitedShops = 0;
   int _totalShops = 0;
   int _todayBookingsCount = 0;
@@ -30,21 +31,37 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadBookings();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadBookings();
+    }
   }
 
   Future<void> _loadBookings() async {
     setState(() => _isLoadingBookings = true);
     try {
+      final authState = ref.read(authNotifierProvider);
+      final execId = authState.userId;
       final repo = ref.read(bookingRepositoryProvider);
-      final summary = await repo.getTodaySummary();
-      final allBookings = await repo.getExecutiveBookings();
+      final summary = await repo.getTodaySummary(executiveId: execId);
+      final allBookings = await repo.getExecutiveBookings(executiveId: execId);
 
       if (mounted) {
         setState(() {
-          _todayBookingsCount = summary['count'] as int? ?? 0;
-          _todayTotalQty = summary['total_units'] as int? ?? 0;
-          _todayTotalLoose = summary['total_loose'] as int? ?? 0;
+          _todayBookingsCount = (summary['count'] as num?)?.toInt() ?? int.tryParse(summary['count']?.toString() ?? '') ?? 0;
+          _todayTotalQty = (summary['total_units'] as num?)?.toInt() ?? int.tryParse(summary['total_units']?.toString() ?? '') ?? 0;
+          _todayTotalLoose = (summary['total_loose'] as num?)?.toInt() ?? int.tryParse(summary['total_loose']?.toString() ?? '') ?? 0;
           _recentBookings = allBookings.take(10).toList();
           _pendingSyncCount = allBookings.where((b) => b['status'] == 'pending').length;
           _isLoadingBookings = false;
@@ -57,6 +74,10 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(bookingRevisionProvider, (_, __) {
+      _loadBookings();
+    });
+
     final authState = ref.watch(authNotifierProvider);
     final executiveName = authState.name ?? 'Field Executive';
 
