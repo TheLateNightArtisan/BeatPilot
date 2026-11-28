@@ -284,14 +284,19 @@ class AuthController extends Controller
      */
     public function changePassword(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|different:current_password',
-        ]);
-
         $user = $request->user();
+        $requiresCurrent = !empty($user->password) && !(bool) $user->must_change_password;
 
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        $rules = [
+            'new_password' => 'required|string|min:6',
+        ];
+        if ($requiresCurrent) {
+            $rules['current_password'] = 'required|string';
+        }
+
+        $validated = $request->validate($rules);
+
+        if ($requiresCurrent && !Hash::check($validated['current_password'], $user->password)) {
             return $this->error('VALIDATION_FAILED', 'Current password is incorrect.', [
                 'current_password' => ['Incorrect current password.'],
             ], 422);
@@ -303,6 +308,7 @@ class AuthController extends Controller
 
         return $this->success([
             'message' => 'Password updated successfully.',
+            'must_change_password' => false,
         ]);
     }
 }
