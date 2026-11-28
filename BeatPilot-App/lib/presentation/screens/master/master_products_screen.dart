@@ -1,6 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/csv_parser.dart';
 import '../../providers/auth_provider.dart';
 
 class MasterProductsScreen extends ConsumerStatefulWidget {
@@ -37,6 +43,236 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
         );
       }
     }
+  }
+
+  void _showBulkUploadDialog() {
+    final csvTextCtrl = TextEditingController();
+    String? pickedFileName;
+    List<Map<String, dynamic>> parsedRows = [];
+    bool isProcessing = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          void updatePreview(String text) {
+            final parsed = CsvParser.parseProductsCsv(text);
+            setSheetState(() {
+              parsedRows = parsed;
+            });
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppConstants.primaryOrange.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.upload_file_rounded, color: AppConstants.primaryOrange, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Bulk Upload Products (CSV)',
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Upload a CSV file or paste CSV text with: Product Name, Unit, Pack Size, Secondary Unit, Display Order',
+                    style: TextStyle(fontSize: 12, color: context.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Pick File Button & Status
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            try {
+                              final result = await FilePicker.pickFiles(
+                                type: FileType.custom,
+                                allowedExtensions: ['csv', 'txt'],
+                                withData: true,
+                              );
+                              if (result != null && result.files.isNotEmpty) {
+                                final file = result.files.first;
+                                String content = '';
+                                if (file.bytes != null) {
+                                  content = utf8.decode(file.bytes!);
+                                } else if (!kIsWeb && file.path != null) {
+                                  content = await File(file.path!).readAsString();
+                                }
+                                csvTextCtrl.text = content;
+                                setSheetState(() {
+                                  pickedFileName = file.name;
+                                });
+                                updatePreview(content);
+                              }
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Error reading file: $e')),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.folder_open_rounded),
+                          label: Text(pickedFileName ?? 'Choose CSV File'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Copy Sample CSV Format',
+                        icon: const Icon(Icons.copy_rounded, color: AppConstants.royalBlue),
+                        onPressed: () {
+                          Clipboard.setData(const ClipboardData(text: CsvParser.sampleProductsCsv));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Sample CSV template copied to clipboard!')),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // CSV Text Box
+                  TextField(
+                    controller: csvTextCtrl,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Or Paste CSV Content Here',
+                      hintText: 'Product Name,Unit,Pack Size,Secondary Unit,Display Order\nBasmati Rice 5kg Box,box,1,Nos,1',
+                    ),
+                    onChanged: (val) => updatePreview(val),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Preview parsed rows
+                  if (parsedRows.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppConstants.primaryOrange.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppConstants.primaryOrange.withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.check_circle_outline, color: AppConstants.primaryOrange, size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${parsedRows.length} Products detected ready to import',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppConstants.primaryOrange),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ...parsedRows.take(3).map((r) => Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              '• ${r['name']} (${r['unit']} • Pack: ${r['pack_size']} ${r['secondary_unit']})',
+                              style: const TextStyle(fontSize: 12),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          )),
+                          if (parsedRows.length > 3)
+                            Text(
+                              '+ ${parsedRows.length - 3} more products...',
+                              style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: context.textSecondary),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Action Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancel'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton.icon(
+                          onPressed: (parsedRows.isEmpty || isProcessing)
+                              ? null
+                              : () async {
+                                  setSheetState(() => isProcessing = true);
+                                  try {
+                                    final res = await ref.read(masterApiProvider).bulkUploadProducts(
+                                      products: parsedRows,
+                                      csvText: csvTextCtrl.text.trim(),
+                                    );
+                                    Navigator.pop(ctx);
+                                    await _loadProducts();
+                                    if (mounted) {
+                                      final count = res['imported'] ?? parsedRows.length;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Successfully imported $count products!'),
+                                          backgroundColor: const Color(0xFF16A34A),
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    setSheetState(() => isProcessing = false);
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Failed to import: $e')),
+                                      );
+                                    }
+                                  }
+                                },
+                          icon: isProcessing
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.cloud_upload_rounded),
+                          label: Text(isProcessing ? 'Importing...' : 'Import ${parsedRows.isNotEmpty ? '(${parsedRows.length})' : ''}'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _showAddProductDialog() {
@@ -121,6 +357,11 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
       appBar: AppBar(
         title: const Text('Product Catalog'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file_rounded),
+            tooltip: 'Bulk Upload CSV',
+            onPressed: _showBulkUploadDialog,
+          ),
           IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadProducts),
         ],
       ),
@@ -151,10 +392,22 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                           style: TextStyle(fontSize: 13, color: context.textSecondary),
                         ),
                         const SizedBox(height: 24),
-                        ElevatedButton.icon(
-                          onPressed: _showAddProductDialog,
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Add First Product'),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: _showAddProductDialog,
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Add Product'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _showBulkUploadDialog,
+                              icon: const Icon(Icons.upload_file_rounded),
+                              label: const Text('Bulk CSV Upload'),
+                            ),
+                          ],
                         ),
                       ],
                     ),

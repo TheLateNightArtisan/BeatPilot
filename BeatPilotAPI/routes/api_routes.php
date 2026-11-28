@@ -75,8 +75,12 @@ return function () {
         Route::post('/master/areas', [MasterDataController::class, 'createArea']);
         Route::get('/master/products', [MasterDataController::class, 'getProducts']);
         Route::post('/master/products', [MasterDataController::class, 'createProduct']);
+        Route::post('/master/products/bulk-upload', [MasterDataController::class, 'bulkUploadProducts']);
+        Route::get('/master/products/sample-csv', [MasterDataController::class, 'sampleProductCsv']);
         Route::get('/master/parties', [MasterDataController::class, 'getParties']);
         Route::post('/master/parties', [MasterDataController::class, 'createParty']);
+        Route::post('/master/parties/bulk-upload', [MasterDataController::class, 'bulkUploadParties']);
+        Route::get('/master/parties/sample-csv', [MasterDataController::class, 'sampleCsv']);
         Route::get('/master/executives', [MasterDataController::class, 'getExecutives']);
         Route::post('/master/executives', [MasterDataController::class, 'createExecutive']);
     });
