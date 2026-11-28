@@ -121,6 +121,7 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
     final items = widget.draft.items.values.where((i) => i.hasSelection).toList();
 
     return Scaffold(
+      backgroundColor: context.surfaceBg,
       appBar: AppBar(
         title: const Text('Review Booking - Step 3 of 3'),
       ),
@@ -129,19 +130,19 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
           // 3-Step Progress Stepper Header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: AppConstants.borderLight)),
+            decoration: BoxDecoration(
+              color: context.cardBg,
+              border: Border(bottom: BorderSide(color: context.cardBorder)),
             ),
             child: Row(
               children: [
                 _buildStepItem('1. Retailer', isActive: false, isDone: true),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.royalBlue),
+                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: context.brandPrimary),
                 const SizedBox(width: 8),
                 _buildStepItem('2. Products', isActive: false, isDone: true),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppConstants.royalBlue),
+                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: context.brandPrimary),
                 const SizedBox(width: 8),
                 _buildStepItem('3. Review', isActive: true, isDone: false),
               ],
@@ -167,10 +168,11 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: AppConstants.softBlueTint,
+                                  color: context.softBlue,
                                   borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: context.softBlueBorder),
                                 ),
-                                child: const Icon(Icons.storefront_rounded, color: AppConstants.royalBlue, size: 24),
+                                child: Icon(Icons.storefront_rounded, color: context.brandPrimary, size: 24),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -252,9 +254,9 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: items.length,
-                            separatorBuilder: (_, __) => const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: Divider(height: 1, color: AppConstants.borderLight),
+                            separatorBuilder: (_, __) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Divider(height: 1, color: context.cardBorder),
                             ),
                             itemBuilder: (context, index) {
                               final item = items[index];
@@ -264,16 +266,17 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                                     width: 28,
                                     height: 28,
                                     decoration: BoxDecoration(
-                                      color: AppConstants.surfaceLight,
+                                      color: context.surfaceBg,
                                       borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: context.cardBorder),
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
                                       '${index + 1}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: AppConstants.textSecondary,
+                                        color: context.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -295,9 +298,9 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                                           item.packSize > 1
                                               ? '1 ${item.unit} = ${item.packSize} ${item.secondaryUnit}'
                                               : 'Unit: ${item.unit}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: AppConstants.textSecondary,
+                                            color: context.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -306,16 +309,16 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppConstants.softOrangeTint,
+                                      color: context.softOrange,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: AppConstants.primaryOrange.withOpacity(0.4)),
+                                      border: Border.all(color: context.softOrangeBorder),
                                     ),
                                     child: Text(
                                       item.displayQuantity,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
-                                        color: AppConstants.accentOrangeDark,
+                                        color: context.softOrangeText,
                                       ),
                                     ),
                                   ),
@@ -331,24 +334,25 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppConstants.softBlueTint,
+                              color: context.softBlue,
                               borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: context.softBlueBorder),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   'Total Summary:',
-                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.softBlueText),
                                 ),
                                 Text(
                                   widget.draft.totalLooseQuantity > 0
                                       ? '${widget.draft.totalQuantity} units + ${widget.draft.totalLooseQuantity} loose (${widget.draft.totalPieces} total pieces)'
                                       : '${widget.draft.totalQuantity} units',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: AppConstants.royalBlue,
+                                    color: context.brandPrimary,
                                   ),
                                 ),
                               ],
@@ -420,7 +424,8 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.cardBg,
+              border: Border(top: BorderSide(color: context.cardBorder)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.08),
@@ -464,7 +469,7 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+          style: TextStyle(fontSize: 11, color: context.textSecondary),
         ),
         const SizedBox(height: 2),
         Text(
@@ -481,15 +486,18 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isActive ? AppConstants.deepBlue : (isDone ? AppConstants.softBlueTint : AppConstants.surfaceLight),
+        color: isActive ? context.brandPrimary : (isDone ? context.softBlue : context.surfaceBg),
         borderRadius: BorderRadius.circular(AppConstants.chipRadius),
+        border: Border.all(
+          color: isActive ? context.brandPrimary : (isDone ? context.softBlueBorder : context.cardBorder),
+        ),
       ),
       child: Text(
         title,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          color: isActive ? Colors.white : (isDone ? AppConstants.deepBlue : AppConstants.textSecondary),
+          color: isActive ? Colors.white : (isDone ? context.softBlueText : context.textSecondary),
         ),
       ),
     );

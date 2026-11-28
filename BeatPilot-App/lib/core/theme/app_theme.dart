@@ -140,6 +140,18 @@ class AppTheme {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: const DialogTheme(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppConstants.borderLight,
+        thickness: 1,
+      ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
         selectedItemColor: AppConstants.primaryNavy,
@@ -163,12 +175,20 @@ class AppTheme {
         primary: const Color(0xFF60A5FA), // High contrast blue for dark surfaces
         onPrimary: AppConstants.backgroundDark,
         secondary: AppConstants.accentOrange,
+        onSecondary: Colors.white,
         surface: AppConstants.surfaceDark,
         onSurface: AppConstants.textLight,
         onSurfaceVariant: AppConstants.textLightSecondary,
         error: const Color(0xFFF87171),
+        onError: Colors.white,
       ),
       scaffoldBackgroundColor: AppConstants.backgroundDark,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppConstants.primaryOrange,
+        foregroundColor: Colors.white,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppConstants.surfaceDark,
         foregroundColor: Colors.white,
@@ -193,6 +213,48 @@ class AppTheme {
         labelLarge: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: AppConstants.textLight),
         labelSmall: TextStyle(fontFamily: fontFamily, fontSize: 11, fontWeight: FontWeight.w500, color: AppConstants.textLightSecondary),
       ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF2563EB),
+          foregroundColor: Colors.white,
+          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+          elevation: 1,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF60A5FA),
+          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          side: const BorderSide(color: Color(0xFF3B82F6), width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFF60A5FA),
+          minimumSize: const Size(AppConstants.minTouchTarget, AppConstants.minTouchTarget),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
       cardTheme: CardTheme(
         color: AppConstants.surfaceDark,
         elevation: 0,
@@ -201,6 +263,39 @@ class AppTheme {
           side: const BorderSide(color: AppConstants.borderDark, width: 1),
         ),
         margin: EdgeInsets.zero,
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.chipRadius),
+        ),
+        labelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: AppConstants.textLight,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppConstants.surfaceDark,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: const DialogTheme(
+        backgroundColor: AppConstants.surfaceDark,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppConstants.borderDark,
+        thickness: 1,
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: AppConstants.surfaceDark,
+        selectedItemColor: Color(0xFF60A5FA),
+        unselectedItemColor: AppConstants.textLightSecondary,
+        selectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        type: BottomNavigationBarType.fixed,
+        elevation: 8,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

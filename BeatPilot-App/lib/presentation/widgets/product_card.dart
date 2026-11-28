@@ -22,11 +22,12 @@ class ProductCard extends StatelessWidget {
     final hasQuantity = quantity > 0;
 
     return Card(
+      color: context.cardBg,
       elevation: hasQuantity ? 1.5 : 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppConstants.cardRadius),
         side: BorderSide(
-          color: hasQuantity ? AppConstants.royalBlue.withOpacity(0.6) : AppConstants.borderLight,
+          color: hasQuantity ? context.brandPrimary : context.cardBorder,
           width: hasQuantity ? 1.5 : 1,
         ),
       ),
@@ -39,14 +40,14 @@ class ProductCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: hasQuantity ? AppConstants.deepBlue : const Color(0xFFF1F5F9),
+                color: hasQuantity ? context.brandPrimary : context.softBlue,
                 borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,
               child: Icon(
                 Icons.inventory_2_rounded,
                 size: 22,
-                color: hasQuantity ? Colors.white : AppConstants.textSecondary,
+                color: hasQuantity ? Colors.white : context.softBlueText,
               ),
             ),
             const SizedBox(width: 12),
@@ -61,7 +62,7 @@ class ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: hasQuantity ? FontWeight.bold : FontWeight.w600,
-                      color: AppConstants.textPrimary,
+                      color: context.textPrimary,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -72,15 +73,16 @@ class ProductCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: context.softBlue,
                           borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: context.softBlueBorder),
                         ),
                         child: Text(
                           unit.toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppConstants.textSecondary,
+                            color: context.softBlueText,
                           ),
                         ),
                       ),
@@ -89,17 +91,22 @@ class ProductCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: context.isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: context.isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A)),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.lock_rounded, size: 10, color: Color(0xFFB45309)),
-                              SizedBox(width: 2),
+                              Icon(Icons.lock_rounded, size: 10, color: context.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309)),
+                              const SizedBox(width: 2),
                               Text(
                                 'Locked',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+                                ),
                               ),
                             ],
                           ),

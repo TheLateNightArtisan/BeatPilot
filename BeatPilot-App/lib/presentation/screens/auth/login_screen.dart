@@ -407,23 +407,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Text('Privacy & DPDP Notice', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'BeatPilot complies with India\'s Digital Personal Data Protection Act, 2023 (DPDP Act) and Google Play user data safety guidelines.',
-                style: TextStyle(fontSize: 12, height: 1.4, color: AppConstants.textSecondary),
+                style: TextStyle(fontSize: 12, height: 1.4, color: context.textSecondary),
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               Text(
                 '• Purpose: Field sales order booking, route management, and offline sync.\n'
                 '• Data Collected: Name, phone number, retailer shop details, device identifier.\n'
                 '• Security: AES-256 / SQLCipher encrypted storage, TLS 1.3 transit encryption.\n'
                 '• Data Rights: Right to access, export, and account deletion under Section 12.\n'
                 '• Statutory Retention: 72 months for sales invoices under Indian GST regulations.',
-                style: TextStyle(fontSize: 11, height: 1.4, color: AppConstants.textPrimary),
+                style: TextStyle(fontSize: 11, height: 1.4, color: context.textPrimary),
               ),
             ],
           ),
@@ -577,15 +577,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: _useMpin ? AppConstants.softOrangeTint : AppConstants.softBlueTint,
+                                  color: _useMpin ? context.softOrange : context.softBlue,
                                   borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _useMpin ? context.softOrangeBorder : context.softBlueBorder,
+                                  ),
                                 ),
                                 child: Text(
                                   _useMpin ? '6-Digit MPIN' : 'Password',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: _useMpin ? AppConstants.primaryOrange : AppConstants.royalBlue,
+                                    color: _useMpin ? context.softOrangeText : context.softBlueText,
                                   ),
                                 ),
                               ),
@@ -630,7 +633,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscureMpin ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                    color: AppConstants.textSecondary,
+                                    color: context.textSecondary,
                                   ),
                                   onPressed: () {
                                     setState(() => _obscureMpin = !_obscureMpin);
@@ -656,7 +659,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                    color: AppConstants.textSecondary,
+                                    color: context.textSecondary,
                                   ),
                                   onPressed: () {
                                     setState(() => _obscurePassword = !_obscurePassword);

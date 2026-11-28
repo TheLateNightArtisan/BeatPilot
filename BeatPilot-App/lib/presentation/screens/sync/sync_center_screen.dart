@@ -88,7 +88,7 @@ class SyncCenterScreen extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppConstants.deepBlue,
+                    backgroundColor: context.brandPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
@@ -100,13 +100,13 @@ class SyncCenterScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'Last synchronized: $lastSyncTime',
-                    style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                    style: TextStyle(fontSize: 12, color: context.textSecondary),
                   ),
                 ],
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: context.cardBorder),
 
           // Outbox Operations Queue
           Expanded(
@@ -119,22 +119,23 @@ class SyncCenterScreen extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(16),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFDCFCE7),
+                            decoration: BoxDecoration(
+                              color: context.softGreen,
                               shape: BoxShape.circle,
+                              border: Border.all(color: context.softGreenBorder),
                             ),
-                            child: const Icon(Icons.cloud_done_rounded, size: 48, color: AppConstants.successGreen),
+                            child: Icon(Icons.cloud_done_rounded, size: 48, color: context.softGreenText),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'All operations synchronized',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Your offline outbox is empty. All field bookings and edits are saved on the central server.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                            style: TextStyle(fontSize: 13, color: context.textSecondary),
                           ),
                         ],
                       ),
@@ -153,6 +154,7 @@ class SyncCenterScreen extends StatelessWidget {
                       final errorMessage = op['error_message'] as String?;
 
                       return Card(
+                        color: context.cardBg,
                         child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(
@@ -163,13 +165,14 @@ class SyncCenterScreen extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppConstants.softBlueTint,
+                                      color: context.softBlue,
                                       borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: context.softBlueBorder),
                                     ),
                                     child: Icon(
                                       type.contains('cancel') ? Icons.cancel_outlined : Icons.receipt_long_rounded,
                                       size: 20,
-                                      color: AppConstants.royalBlue,
+                                      color: context.softBlueText,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -179,11 +182,11 @@ class SyncCenterScreen extends StatelessWidget {
                                       children: [
                                         Text(
                                           type.toUpperCase(),
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppConstants.textPrimary),
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.textPrimary),
                                         ),
                                         Text(
                                           'Booking ID: ${bookingId.length > 8 ? bookingId.substring(0, 8) : bookingId}',
-                                          style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                                          style: TextStyle(fontSize: 12, color: context.textSecondary),
                                         ),
                                       ],
                                     ),

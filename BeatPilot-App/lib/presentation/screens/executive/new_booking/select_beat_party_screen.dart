@@ -228,11 +228,14 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                   child: ChoiceChip(
                                     label: Text(b['name'] as String? ?? 'Beat'),
                                     selected: isSelected,
-                                    selectedColor: AppConstants.deepBlue,
+                                    selectedColor: context.brandPrimary,
                                     labelStyle: TextStyle(
                                       color: isSelected ? Colors.white : context.textPrimary,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 12,
+                                    ),
+                                    side: BorderSide(
+                                      color: isSelected ? context.brandPrimary : context.cardBorder,
                                     ),
                                     onSelected: (_) {
                                       setState(() {
@@ -257,9 +260,13 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                     child: ChoiceChip(
                                       label: const Text('All Areas'),
                                       selected: _selectedAreaId == null,
-                                      selectedColor: AppConstants.royalBlue,
+                                      selectedColor: context.softBlue,
+                                      side: BorderSide(
+                                        color: _selectedAreaId == null ? context.softBlueBorder : context.cardBorder,
+                                      ),
                                       labelStyle: TextStyle(
-                                        color: _selectedAreaId == null ? Colors.white : context.textPrimary,
+                                        color: _selectedAreaId == null ? context.softBlueText : context.textPrimary,
+                                        fontWeight: _selectedAreaId == null ? FontWeight.bold : FontWeight.w500,
                                         fontSize: 11,
                                       ),
                                       onSelected: (_) => setState(() => _selectedAreaId = null),
@@ -272,9 +279,13 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                       child: ChoiceChip(
                                         label: Text(a['name'] as String? ?? 'Area'),
                                         selected: isSelected,
-                                        selectedColor: AppConstants.royalBlue,
+                                        selectedColor: context.softBlue,
+                                        side: BorderSide(
+                                          color: isSelected ? context.softBlueBorder : context.cardBorder,
+                                        ),
                                         labelStyle: TextStyle(
-                                          color: isSelected ? Colors.white : context.textPrimary,
+                                          color: isSelected ? context.softBlueText : context.textPrimary,
+                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                           fontSize: 11,
                                         ),
                                         onSelected: (_) => setState(() => _selectedAreaId = a['id'] as String),
@@ -351,38 +362,14 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                 final party = filteredParties[i];
                                 final isSelected = party['id'] == _selectedPartyId;
 
-                                return Card(
-                                  color: context.cardBg,
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-                                    side: BorderSide(
-                                      color: isSelected ? AppConstants.royalBlue : (context.isDark ? AppConstants.borderDark : AppConstants.borderLight),
-                                      width: isSelected ? 2 : 1,
-                                    ),
-                                  ),
-                                  child: ListTile(
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: PartyCard(
+                                    party: party,
+                                    isSelected: isSelected,
                                     onTap: () {
                                       setState(() => _selectedPartyId = party['id'] as String);
                                     },
-                                    leading: CircleAvatar(
-                                      backgroundColor: isSelected ? AppConstants.royalBlue : (context.isDark ? AppConstants.surfaceDark : AppConstants.softBlueTint),
-                                      child: Icon(
-                                        Icons.storefront_rounded,
-                                        color: isSelected ? Colors.white : AppConstants.royalBlue,
-                                      ),
-                                    ),
-                                    title: Text(
-                                      party['name'] as String? ?? 'Shop',
-                                      style: TextStyle(fontWeight: FontWeight.bold, color: context.textPrimary),
-                                    ),
-                                    subtitle: Text(
-                                      '${party['owner_name'] ?? 'Owner'} • ${party['phone'] ?? ''}',
-                                      style: TextStyle(fontSize: 12, color: context.textSecondary),
-                                    ),
-                                    trailing: isSelected
-                                        ? const Icon(Icons.check_circle_rounded, color: AppConstants.royalBlue)
-                                        : null,
                                   ),
                                 );
                               },

@@ -36,6 +36,7 @@ class BookingDetailScreen extends StatelessWidget {
     final isCancelled = status.toLowerCase() == 'cancelled';
 
     return Scaffold(
+      backgroundColor: context.surfaceBg,
       appBar: AppBar(
         title: Text(bookingNo),
         actions: [
@@ -54,6 +55,7 @@ class BookingDetailScreen extends StatelessWidget {
           children: [
             // Status Banner Card
             Card(
+              color: context.cardBg,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -62,9 +64,9 @@ class BookingDetailScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'ORDER STATUS',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: AppConstants.textSecondary),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: context.textSecondary),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -74,7 +76,7 @@ class BookingDetailScreen extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             '$beatName • $areaName',
-                            style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                            style: TextStyle(fontSize: 13, color: context.textSecondary),
                           ),
                         ],
                       ),
@@ -91,20 +93,20 @@ class BookingDetailScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEE2E2),
+                  color: context.softRed,
                   borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: context.softRedBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.cancel_rounded, color: AppConstants.errorRed, size: 18),
-                        SizedBox(width: 8),
+                        Icon(Icons.cancel_rounded, color: context.softRedText, size: 18),
+                        const SizedBox(width: 8),
                         Text(
                           'This booking has been cancelled',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: AppConstants.errorRed, fontSize: 13),
+                          style: TextStyle(fontWeight: FontWeight.bold, color: context.softRedText, fontSize: 13),
                         ),
                       ],
                     ),
@@ -112,7 +114,7 @@ class BookingDetailScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         'Reason: "$cancelReason"',
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
+                        style: TextStyle(fontSize: 13, color: context.softRedText),
                       ),
                     ],
                   ],
@@ -123,6 +125,7 @@ class BookingDetailScreen extends StatelessWidget {
 
             // Order Breakdown Card
             Card(
+              color: context.cardBg,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -137,21 +140,21 @@ class BookingDetailScreen extends StatelessWidget {
                         ),
                         Text(
                           '${items.length} items',
-                          style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                          style: TextStyle(fontSize: 13, color: context.textSecondary),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: context.cardBorder),
                     const SizedBox(height: 12),
 
                     ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: items.length,
-                      separatorBuilder: (_, __) => const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Divider(height: 1, color: AppConstants.borderLight),
+                      separatorBuilder: (_, __) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Divider(height: 1, color: context.cardBorder),
                       ),
                       itemBuilder: (context, index) {
                         final item = items[index];
@@ -179,13 +182,14 @@ class BookingDetailScreen extends StatelessWidget {
                               width: 28,
                               height: 28,
                               decoration: BoxDecoration(
-                                color: AppConstants.surfaceLight,
+                                color: context.surfaceBg,
                                 borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: context.cardBorder),
                               ),
                               alignment: Alignment.center,
                               child: Text(
                                 '${index + 1}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.textSecondary),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.textSecondary),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -201,7 +205,7 @@ class BookingDetailScreen extends StatelessWidget {
                                     packSize > 1
                                         ? '1 $unit = $packSize $secondaryUnit'
                                         : 'Unit: $unit',
-                                    style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                                    style: TextStyle(fontSize: 11, color: context.textSecondary),
                                   ),
                                 ],
                               ),
@@ -209,12 +213,13 @@ class BookingDetailScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppConstants.softOrangeTint,
+                                color: context.softOrange,
                                 borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: context.softOrangeBorder),
                               ),
                               child: Text(
                                 displayQty,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.accentOrangeDark),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.softOrangeText),
                               ),
                             ),
                           ],
@@ -222,7 +227,7 @@ class BookingDetailScreen extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: 16),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: context.cardBorder),
                     const SizedBox(height: 12),
 
                     Row(
@@ -234,7 +239,7 @@ class BookingDetailScreen extends StatelessWidget {
                         ),
                         Text(
                           '$totalQty Units',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.brandPrimary),
                         ),
                       ],
                     ),
@@ -246,6 +251,7 @@ class BookingDetailScreen extends StatelessWidget {
 
             // Metadata & Audit Timeline
             Card(
+              color: context.cardBg,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -296,7 +302,7 @@ class BookingDetailScreen extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary)),
+        Text(label, style: TextStyle(fontSize: 13, color: context.textSecondary)),
         const SizedBox(width: 16),
         Flexible(
           child: Text(

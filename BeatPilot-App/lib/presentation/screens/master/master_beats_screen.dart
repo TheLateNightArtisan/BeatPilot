@@ -227,12 +227,13 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: AppConstants.softBlueTint,
+                                      color: context.softBlue,
                                       borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: context.softBlueBorder),
                                     ),
                                     child: Text(
                                       beat['code'].toString(),
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.softBlueText),
                                     ),
                                   ),
                               ],

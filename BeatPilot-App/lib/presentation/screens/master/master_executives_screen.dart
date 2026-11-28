@@ -72,17 +72,18 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppConstants.softBlueTint,
+                  color: context.softBlue,
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: context.softBlueBorder),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.pin_rounded, color: AppConstants.royalBlue, size: 18),
-                    SizedBox(width: 8),
+                    Icon(Icons.pin_rounded, color: context.brandPrimary, size: 18),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'No password needed. The executive will set their 6-digit MPIN directly on their mobile app upon first login.',
-                        style: TextStyle(fontSize: 11, color: AppConstants.deepBlue, height: 1.3),
+                        style: TextStyle(fontSize: 11, color: context.softBlueText, height: 1.3),
                       ),
                     ),
                   ],

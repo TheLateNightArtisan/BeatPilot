@@ -60,6 +60,7 @@ class AppConstants {
   static const Color borderDark = Color(0xFF334155);     // Slate 700
   static const Color textLight = Color(0xFFF8FAFC);      // Slate 50 (Crisp White)
   static const Color textLightSecondary = Color(0xFF94A3B8); // Slate 400 (Readable Silver)
+  static const Color textLightTertiary = Color(0xFF64748B);  // Slate 500
 
   // Status Chip Colors
   static const Color statusPending = primaryOrange;
@@ -94,6 +95,31 @@ extension ThemeContext on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get textPrimary => isDark ? AppConstants.textLight : AppConstants.textPrimary;
   Color get textSecondary => isDark ? AppConstants.textLightSecondary : AppConstants.textSecondary;
+  Color get textTertiary => isDark ? AppConstants.textLightTertiary : AppConstants.textTertiary;
   Color get cardBg => isDark ? AppConstants.surfaceDark : Colors.white;
   Color get surfaceBg => isDark ? AppConstants.backgroundDark : AppConstants.surfaceLight;
+  Color get cardBorder => isDark ? AppConstants.borderDark : AppConstants.borderLight;
+
+  // Adaptive Brand Tokens
+  Color get brandPrimary => isDark ? const Color(0xFF60A5FA) : AppConstants.deepBlue;
+  Color get brandSecondary => isDark ? const Color(0xFFFDBA74) : AppConstants.primaryOrange;
+
+  // Adaptive WCAG AA Compliant Surface Tints
+  Color get softBlue => isDark ? const Color(0xFF172554) : AppConstants.softBlueTint;
+  Color get softBlueBorder => isDark ? const Color(0xFF1E40AF) : const Color(0xFFBFDBFE);
+  Color get softBlueText => isDark ? const Color(0xFF93C5FD) : AppConstants.deepBlue;
+
+  Color get softOrange => isDark ? const Color(0xFF2E1906) : AppConstants.softOrangeTint;
+  Color get softOrangeBorder => isDark ? const Color(0xFF7C2D12) : const Color(0xFFFED7AA);
+  Color get softOrangeText => isDark ? const Color(0xFFFDBA74) : AppConstants.accentOrangeDark;
+
+  Color get softGreen => isDark ? const Color(0xFF062E1B) : AppConstants.softGreenTint;
+  Color get softGreenBorder => isDark ? const Color(0xFF14532D) : const Color(0xFFBBF7D0);
+  Color get softGreenText => isDark ? const Color(0xFF86EFAC) : AppConstants.successGreen;
+
+  Color get softRed => isDark ? const Color(0xFF371212) : AppConstants.softRedTint;
+  Color get softRedBorder => isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA);
+  Color get softRedText => isDark ? const Color(0xFFFCA5A5) : AppConstants.errorRed;
+
+  Color get inputBg => isDark ? AppConstants.surfaceDark : Colors.white;
 }

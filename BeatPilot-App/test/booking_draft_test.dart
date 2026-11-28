@@ -60,6 +60,32 @@ void main() {
       final p4 = BookingItemDraft.parseSmartInput('1.48', 48);
       expect(p4.units, 2);
       expect(p4.loose, 0);
+
+      // Direct loose overflow: .50 with pack size 48 -> 1 unit + 2 loose
+      final p5 = BookingItemDraft.parseSmartInput('.50', 48);
+      expect(p5.units, 1);
+      expect(p5.loose, 2);
+    });
+
+    test('direct loose quantity typing and rollover calculations', () {
+      final item = BookingItemDraft(
+        productId: 'p-loose-1',
+        productName: 'Biscuits Box',
+        unit: 'Box',
+        packSize: 24,
+        secondaryUnit: 'Pcs',
+        quantity: 0,
+        looseQuantity: 12,
+      );
+      expect(item.looseQuantity, 12);
+      expect(item.quantity, 0);
+      expect(item.totalPieces, 12);
+      expect(item.displayQuantity, '12 Pcs');
+
+      // Add full boxes
+      item.quantity = 3;
+      expect(item.totalPieces, (3 * 24) + 12); // 84
+      expect(item.displayQuantity, '3 Box + 12 Pcs');
     });
 
     test('item draft displays correct formatting for full and loose units', () {

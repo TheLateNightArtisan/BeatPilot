@@ -22,23 +22,23 @@ class AppDrawer extends ConsumerWidget {
     switch (role) {
       case 'super_admin':
         roleDisplay = 'Super Admin';
-        roleBadgeBg = const Color(0xFFFEE2E2);
-        roleBadgeText = const Color(0xFFDC2626);
+        roleBadgeBg = context.softRed;
+        roleBadgeText = context.softRedText;
         break;
       case 'admin':
         roleDisplay = 'Head Office Admin';
-        roleBadgeBg = const Color(0xFFDBEAFE);
-        roleBadgeText = const Color(0xFF2563EB);
+        roleBadgeBg = context.softBlue;
+        roleBadgeText = context.softBlueText;
         break;
       case 'manager':
         roleDisplay = 'Distributor Admin';
-        roleBadgeBg = const Color(0xFFDCFCE7);
-        roleBadgeText = const Color(0xFF16A34A);
+        roleBadgeBg = context.softGreen;
+        roleBadgeText = context.softGreenText;
         break;
       default:
         roleDisplay = 'Booking Executive';
-        roleBadgeBg = AppConstants.softOrangeTint;
-        roleBadgeText = AppConstants.primaryOrange;
+        roleBadgeBg = context.softOrange;
+        roleBadgeText = context.softOrangeText;
     }
 
     return Drawer(

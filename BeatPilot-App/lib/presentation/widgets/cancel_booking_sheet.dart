@@ -65,9 +65,9 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
       child: Column(
@@ -80,7 +80,7 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppConstants.borderLight,
+                color: context.cardBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -93,23 +93,24 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppConstants.errorRed.withOpacity(0.1),
+                  color: context.softRed,
                   shape: BoxShape.circle,
+                  border: Border.all(color: context.softRedBorder),
                 ),
-                child: const Icon(Icons.cancel_outlined, color: AppConstants.errorRed, size: 24),
+                child: Icon(Icons.cancel_outlined, color: context.softRedText, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Cancel Booking',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
                     ),
                     Text(
                       'Booking: ${widget.bookingNo}',
-                      style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                      style: TextStyle(fontSize: 13, color: context.textSecondary),
                     ),
                   ],
                 ),
@@ -117,12 +118,12 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1),
+          Divider(height: 1, color: context.cardBorder),
           const SizedBox(height: 16),
 
-          const Text(
+          Text(
             'Select Reason',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.textSecondary),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.textSecondary),
           ),
           const SizedBox(height: 8),
 
@@ -135,14 +136,14 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               return ChoiceChip(
                 label: Text(preset),
                 selected: isSelected,
-                selectedColor: AppConstants.errorRed.withOpacity(0.12),
+                selectedColor: context.softRed,
                 labelStyle: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: isSelected ? AppConstants.errorRed : AppConstants.textPrimary,
+                  color: isSelected ? context.softRedText : context.textPrimary,
                 ),
                 side: BorderSide(
-                  color: isSelected ? AppConstants.errorRed : AppConstants.borderLight,
+                  color: isSelected ? context.softRedBorder : context.cardBorder,
                 ),
                 onSelected: (_) => _selectPreset(preset),
               );
@@ -172,8 +173,8 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppConstants.textSecondary,
-                    side: const BorderSide(color: AppConstants.borderLight),
+                    foregroundColor: context.textSecondary,
+                    side: BorderSide(color: context.cardBorder),
                   ),
                   child: const Text('Keep Booking'),
                 ),

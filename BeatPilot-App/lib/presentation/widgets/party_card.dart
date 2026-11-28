@@ -33,11 +33,12 @@ class PartyCard extends StatelessWidget {
     final initials = _getInitials(name);
 
     return Card(
+      color: context.cardBg,
       elevation: isSelected ? 2 : 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppConstants.cardRadius),
         side: BorderSide(
-          color: isSelected ? AppConstants.royalBlue : AppConstants.borderLight,
+          color: isSelected ? context.brandPrimary : context.cardBorder,
           width: isSelected ? 2 : 1,
         ),
       ),
@@ -54,8 +55,11 @@ class PartyCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppConstants.royalBlue : AppConstants.softBlueTint,
+                  color: isSelected ? context.brandPrimary : context.softBlue,
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isSelected ? context.brandPrimary : context.softBlueBorder,
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -63,7 +67,7 @@ class PartyCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : AppConstants.deepBlue,
+                    color: isSelected ? Colors.white : context.softBlueText,
                   ),
                 ),
               ),
@@ -76,10 +80,10 @@ class PartyCard extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppConstants.textPrimary,
+                        color: context.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -88,14 +92,14 @@ class PartyCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Owner: $owner',
-                        style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                        style: TextStyle(fontSize: 13, color: context.textSecondary),
                       ),
                     ],
                     if (address != null && address.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         address,
-                        style: const TextStyle(fontSize: 12, color: AppConstants.textTertiary),
+                        style: TextStyle(fontSize: 12, color: context.textTertiary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -107,23 +111,23 @@ class PartyCard extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppConstants.surfaceLight,
+                              color: context.surfaceBg,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppConstants.borderLight),
+                              border: Border.all(color: context.cardBorder),
                             ),
                             child: Text(
                               areaName,
-                              style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                              style: TextStyle(fontSize: 11, color: context.textSecondary),
                             ),
                           ),
                           const SizedBox(width: 8),
                         ],
                         if (phone != null && phone.isNotEmpty) ...[
-                          Icon(Icons.phone_rounded, size: 12, color: AppConstants.royalBlue),
+                          Icon(Icons.phone_rounded, size: 12, color: context.brandPrimary),
                           const SizedBox(width: 4),
                           Text(
                             phone,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppConstants.royalBlue),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: context.brandPrimary),
                           ),
                         ],
                       ],
@@ -137,7 +141,7 @@ class PartyCard extends StatelessWidget {
                 value: true,
                 groupValue: isSelected ? true : null,
                 onChanged: (_) => onTap(),
-                activeColor: AppConstants.royalBlue,
+                activeColor: context.brandPrimary,
               ),
             ],
           ),

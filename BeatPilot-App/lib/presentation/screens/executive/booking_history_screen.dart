@@ -279,38 +279,38 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
                                         children: [
                                           Text(
                                             bookingNo,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: AppConstants.royalBlue,
+                                              color: context.brandPrimary,
                                             ),
                                           ),
                                           if (beatName.isNotEmpty) ...[
                                             Text(
                                               ' • $beatName',
-                                              style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                                              style: TextStyle(fontSize: 12, color: context.textSecondary),
                                             ),
                                           ],
                                         ],
                                       ),
                                       const SizedBox(height: 8),
-                                      const Divider(height: 1),
+                                      Divider(height: 1, color: context.cardBorder),
                                       const SizedBox(height: 8),
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
                                             '$itemCount items • $qtyDisplay',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: AppConstants.textSecondary,
+                                              color: context.textSecondary,
                                             ),
                                           ),
                                           if (date.isNotEmpty)
                                             Text(
                                               date,
-                                              style: const TextStyle(fontSize: 12, color: AppConstants.textTertiary),
+                                              style: TextStyle(fontSize: 12, color: context.textTertiary),
                                             ),
                                         ],
                                       ),
@@ -333,14 +333,14 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: AppConstants.softBlueTint,
+      selectedColor: context.softBlue,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-        color: isSelected ? AppConstants.royalBlue : context.textPrimary,
+        color: isSelected ? context.softBlueText : context.textPrimary,
       ),
       side: BorderSide(
-        color: isSelected ? AppConstants.royalBlue : AppConstants.borderLight,
+        color: isSelected ? context.softBlueBorder : context.cardBorder,
       ),
       onSelected: (_) => setState(() => _selectedStatusFilter = key),
     );
