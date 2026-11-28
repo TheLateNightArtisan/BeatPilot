@@ -51,6 +51,17 @@ class AuthApi {
     return response.data['data'] as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> changePassword({
+    required String newPassword,
+    String? currentPassword,
+  }) async {
+    final response = await client.dio.post('me/password', data: {
+      'new_password': newPassword,
+      if (currentPassword != null && currentPassword.isNotEmpty) 'current_password': currentPassword,
+    });
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
   Future<void> registerDeviceToken({
     required String deviceUid,
     required String fcmToken,

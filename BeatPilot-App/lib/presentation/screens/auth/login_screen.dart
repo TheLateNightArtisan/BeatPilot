@@ -83,9 +83,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     if (success && mounted) {
-      final role = ref.read(authNotifierProvider).role;
-      if (role != null) {
-        _navigateByRole(role);
+      final auth = ref.read(authNotifierProvider);
+      if (auth.mustChangePassword && auth.role != null) {
+        _showForcePasswordChangeDialog(auth.role!);
+      } else if (auth.role != null) {
+        _navigateByRole(auth.role!);
       }
     } else if (mounted) {
       final error = ref.read(authNotifierProvider).error ?? '';
@@ -276,6 +278,118 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showForcePasswordChangeDialog(String role) {
+    final formKey = GlobalKey<FormState>();
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    bool isSubmitting = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+          title: const Row(
+            children: [
+              Icon(Icons.lock_reset_rounded, color: AppConstants.primaryOrange, size: 24),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text('Password Change Required', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Your administrator requires you to set a new password on your first sign-in before accessing the system.',
+                  style: TextStyle(fontSize: 12, color: AppConstants.textSecondary, height: 1.3),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: passCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'New Password *',
+                    hintText: 'Minimum 6 characters',
+                    prefixIcon: Icon(Icons.lock_outline_rounded),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: confirmCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm Password *',
+                    hintText: 'Re-enter new password',
+                    prefixIcon: Icon(Icons.check_circle_outline_rounded),
+                  ),
+                  validator: (val) {
+                    if (val != passCtrl.text) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      if (!(formKey.currentState?.validate() ?? false)) return;
+                      setDialogState(() => isSubmitting = true);
+
+                      final ok = await ref.read(authNotifierProvider.notifier).forceChangePassword(passCtrl.text);
+
+                      if (mounted) {
+                        setDialogState(() => isSubmitting = false);
+                        if (ok) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Password updated successfully! Welcome to BeatPilot.'),
+                              backgroundColor: AppConstants.successGreen,
+                            ),
+                          );
+                          _navigateByRole(role);
+                        } else {
+                          final err = ref.read(authNotifierProvider).error ?? 'Failed to update password.';
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppConstants.deepBlue,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: isSubmitting
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Save & Continue', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
         ),
       ),
     );

@@ -38,6 +38,7 @@ class AuthState {
   final String? username;
   final String? name;
   final bool isLoading;
+  final bool mustChangePassword;
   final String? error;
 
   AuthState({
@@ -49,6 +50,7 @@ class AuthState {
     this.username,
     this.name,
     this.isLoading = false,
+    this.mustChangePassword = false,
     this.error,
   });
 
@@ -61,6 +63,7 @@ class AuthState {
     String? username,
     String? name,
     bool? isLoading,
+    bool? mustChangePassword,
     String? error,
   }) {
     return AuthState(
@@ -72,6 +75,7 @@ class AuthState {
       username: username ?? this.username,
       name: name ?? this.name,
       isLoading: isLoading ?? this.isLoading,
+      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
       error: error,
     );
   }
@@ -115,6 +119,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     final userId = user['id'] as String;
     final tenantId = user['tenant_id'] as String? ?? '';
     final name = user['name'] as String? ?? username;
+    final mustChange = user['must_change_password'] == true;
 
     await storage.saveUserSession(
       token: token,
@@ -133,10 +138,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
       tenantId: tenantId,
       username: username,
       name: name,
+      mustChangePassword: mustChange,
       isLoading: false,
       error: null,
     );
     return true;
+  }
+
+  Future<bool> forceChangePassword(String newPassword) async {
+    try {
+      await authApi.changePassword(newPassword: newPassword);
+      state = state.copyWith(mustChangePassword: false);
+      return true;
+    } catch (e) {
+      final msg = _extractErrorMessage(e, 'Failed to update password.');
+      state = state.copyWith(error: msg);
+      return false;
+    }
   }
 
   String _extractErrorMessage(dynamic e, String defaultMsg) {
