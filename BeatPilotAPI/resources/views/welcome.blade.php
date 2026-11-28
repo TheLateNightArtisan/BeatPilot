@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BeatPilot | Enterprise Field Sales & Order Booking</title>
-    <link rel="icon" type="image/png" href="/images/beatpilot_favicon_32.png">
+    <link rel="icon" type="image/png" href="{{ asset('images/beatpilot_icon.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/beatpilot_icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -92,11 +93,23 @@
 
         .brand-icon-wrapper {
             margin: 0 auto 1.5rem;
-            width: 96px;
-            height: 96px;
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+
+        .brand-app-icon {
+            width: 104px;
+            height: 104px;
+            border-radius: 24px;
+            box-shadow: 0 16px 32px -4px rgba(10, 45, 107, 0.22), 0 6px 12px -2px rgba(255, 140, 0, 0.15);
+            object-fit: cover;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+        }
+
+        .brand-app-icon:hover {
+            transform: scale(1.05);
+            box-shadow: 0 20px 36px -4px rgba(10, 45, 107, 0.28), 0 8px 16px -2px rgba(255, 140, 0, 0.2);
         }
 
         .brand-title {
@@ -229,7 +242,10 @@
 </head>
 <body>
     <div class="header-top">
-        <span style="font-weight: 800; color: var(--deep-blue); font-size: 1.15rem; letter-spacing: -0.02em;">BeatPilot</span>
+        <a href="/" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+            <img src="{{ asset('images/beatpilot_icon.png') }}" alt="BeatPilot Icon" style="height: 38px; width: 38px; border-radius: 9px; box-shadow: 0 4px 10px rgba(10, 45, 107, 0.15);">
+            <span style="font-weight: 800; color: var(--deep-blue); font-size: 1.25rem; letter-spacing: -0.02em;">BeatPilot</span>
+        </a>
         <div class="badge-status">
             <span class="status-dot"></span>
             <span>SYSTEM OPERATIONAL</span>
@@ -237,24 +253,9 @@
     </div>
 
     <main class="main-container">
-        <!-- Official BeatPilot Vector Emblem Mark -->
+        <!-- Official BeatPilot App Icon -->
         <div class="brand-icon-wrapper">
-            <svg width="96" height="96" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- Outer Navy Circle -->
-                <circle cx="50" cy="50" r="44" fill="#0A2D6B" />
-                <!-- Left Wing Feathers (Orange & Yellow) -->
-                <path d="M12 40 C18 36, 28 38, 36 44 L34 49 C26 44, 18 43, 12 47 Z" fill="#FF8C00" />
-                <path d="M14 49 C20 47, 28 48, 34 52 L32 57 C26 53, 20 53, 14 56 Z" fill="#FFC107" />
-                <path d="M18 58 C22 56, 28 57, 32 60 L30 64 C26 62, 22 62, 18 64 Z" fill="#FF8C00" />
-                <!-- Right Wing Feathers (Orange & Yellow) -->
-                <path d="M88 40 C82 36, 72 38, 64 44 L66 49 C74 44, 82 43, 88 47 Z" fill="#FF8C00" />
-                <path d="M86 49 C80 47, 72 48, 66 52 L68 57 C74 53, 80 53, 86 56 Z" fill="#FFC107" />
-                <path d="M82 58 C78 56, 72 57, 68 60 L70 64 C74 62, 78 62, 82 64 Z" fill="#FF8C00" />
-                <!-- White Location Pin -->
-                <path d="M50 24 C41.7 24, 35 30.7, 35 39 C35 49.5, 47.5 67, 50 70 C52.5 67, 65 49.5, 65 39 C65 30.7, 58.3 24, 50 24 Z" fill="#FFFFFF" />
-                <!-- Orange Paper Plane Icon -->
-                <path d="M44 34 L58 40 L44 46 L47 40 Z" fill="#FF8C00" />
-            </svg>
+            <img src="{{ asset('images/beatpilot_icon.png') }}" alt="BeatPilot App Icon" class="brand-app-icon">
         </div>
 
         <h1 class="brand-title">BeatPilot</h1>
