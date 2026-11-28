@@ -26,7 +26,7 @@ class SelectProductsScreen extends ConsumerStatefulWidget {
 class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
   bool _isLoading = false;
   List<Map<String, dynamic>> _products = [];
-  final Map<String, int> _quantities = {};
+  final Map<String, BookingItemDraft> _selectedItems = {};
   String _searchQuery = '';
   final _searchController = TextEditingController();
 
@@ -59,8 +59,394 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
     super.dispose();
   }
 
-  int get _totalItems => _quantities.values.where((q) => q > 0).length;
-  int get _totalQuantity => _quantities.values.fold(0, (sum, q) => sum + q);
+  int get _totalSelectedItems =>
+      _selectedItems.values.where((item) => item.hasSelection).length;
+
+  int get _totalFullUnits =>
+      _selectedItems.values.fold(0, (sum, item) => sum + item.quantity);
+
+  int get _totalLooseUnits =>
+      _selectedItems.values.fold(0, (sum, item) => sum + item.looseQuantity);
+
+  int get _totalSinglePieces =>
+      _selectedItems.values.fold(0, (sum, item) => sum + item.totalPieces);
+
+  void _showQuantitySheet(Map<String, dynamic> p) {
+    final pId = p['id'] as String;
+    final pName = p['name'] as String? ?? 'Product';
+    final unit = p['unit'] as String? ?? 'Bag';
+    final packSize = (p['pack_size'] as num?)?.toInt() ?? 1;
+    final secondaryUnit = p['secondary_unit'] as String? ?? 'Nos';
+
+    final currentDraft = _selectedItems[pId] ??
+        BookingItemDraft(
+          productId: pId,
+          productName: pName,
+          unit: unit,
+          packSize: packSize,
+          secondaryUnit: secondaryUnit,
+          quantity: 0,
+          looseQuantity: 0,
+        );
+
+    int currentUnits = currentDraft.quantity;
+    int currentLoose = currentDraft.looseQuantity;
+
+    final smartTextController = TextEditingController();
+    if (currentUnits > 0 || currentLoose > 0) {
+      if (currentUnits > 0 && currentLoose > 0) {
+        smartTextController.text = '$currentUnits.$currentLoose';
+      } else if (currentUnits > 0) {
+        smartTextController.text = '$currentUnits';
+      } else {
+        smartTextController.text = '.$currentLoose';
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final bottomPadding = MediaQuery.of(ctx).viewInsets.bottom;
+
+            void updateValuesFromSmartText(String val) {
+              final parsed = BookingItemDraft.parseSmartInput(val, packSize);
+              setSheetState(() {
+                currentUnits = parsed.units;
+                currentLoose = parsed.loose;
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: bottomPadding + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: AppConstants.softOrangeTint,
+                          child: const Icon(Icons.inventory_2_rounded, color: AppConstants.primaryOrange),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                packSize > 1
+                                    ? '1 $unit = $packSize $secondaryUnit'
+                                    : 'Unit: $unit',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppConstants.royalBlue,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
+
+                    // Smart Shorthand Input (Type .24 for 24 nos, 1.24 for 1 bag + 24 nos)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppConstants.softBlueTint,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.bolt_rounded, size: 16, color: AppConstants.royalBlue),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Quick Shorthand Entry (e.g. .24 or 1.24)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppConstants.deepBlue,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: smartTextController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              hintText: 'Type 1 for full $unit, or .24 for 24 $secondaryUnit',
+                              fillColor: Colors.white,
+                              filled: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onChanged: updateValuesFromSmartText,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Primary Full Units Selector
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Full $unit(s):',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.remove_circle_outline_rounded, color: AppConstants.royalBlue, size: 28),
+                          onPressed: currentUnits > 0
+                              ? () {
+                                  setSheetState(() {
+                                    currentUnits--;
+                                    smartTextController.text = currentLoose > 0 ? '$currentUnits.$currentLoose' : '$currentUnits';
+                                  });
+                                }
+                              : null,
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: AppConstants.borderLight),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '$currentUnits',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.add_circle_rounded, color: AppConstants.royalBlue, size: 28),
+                          onPressed: () {
+                            setSheetState(() {
+                              currentUnits++;
+                              smartTextController.text = currentLoose > 0 ? '$currentUnits.$currentLoose' : '$currentUnits';
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Loose Pieces Selector (if packSize > 1)
+                    if (packSize > 1) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Loose $secondaryUnit(s):',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: context.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Max ${packSize - 1} $secondaryUnit ($packSize makes 1 $unit)',
+                                  style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.remove_circle_outline_rounded, color: AppConstants.primaryOrange, size: 28),
+                            onPressed: currentLoose > 0
+                                ? () {
+                                    setSheetState(() {
+                                      currentLoose--;
+                                      smartTextController.text = currentUnits > 0 ? '$currentUnits.$currentLoose' : '.$currentLoose';
+                                    });
+                                  }
+                                : null,
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: AppConstants.borderLight),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '$currentLoose',
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.primaryOrange),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.add_circle_rounded, color: AppConstants.primaryOrange, size: 28),
+                            onPressed: () {
+                              setSheetState(() {
+                                currentLoose++;
+                                if (currentLoose >= packSize) {
+                                  currentUnits++;
+                                  currentLoose = 0;
+                                }
+                                smartTextController.text = currentUnits > 0 ? (currentLoose > 0 ? '$currentUnits.$currentLoose' : '$currentUnits') : '.$currentLoose';
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Quick Loose Chips
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          if (packSize >= 2)
+                            ActionChip(
+                              label: Text('+${packSize ~/ 2} (Half)'),
+                              onPressed: () {
+                                setSheetState(() {
+                                  currentLoose += packSize ~/ 2;
+                                  if (currentLoose >= packSize) {
+                                    currentUnits += currentLoose ~/ packSize;
+                                    currentLoose = currentLoose % packSize;
+                                  }
+                                  smartTextController.text = currentUnits > 0 ? '$currentUnits.$currentLoose' : '.$currentLoose';
+                                });
+                              },
+                            ),
+                          if (packSize >= 4)
+                            ActionChip(
+                              label: Text('+${packSize ~/ 4} (Quarter)'),
+                              onPressed: () {
+                                setSheetState(() {
+                                  currentLoose += packSize ~/ 4;
+                                  if (currentLoose >= packSize) {
+                                    currentUnits += currentLoose ~/ packSize;
+                                    currentLoose = currentLoose % packSize;
+                                  }
+                                  smartTextController.text = currentUnits > 0 ? '$currentUnits.$currentLoose' : '.$currentLoose';
+                                });
+                              },
+                            ),
+                          if (currentLoose > 0)
+                            ActionChip(
+                              label: const Text('Clear Loose'),
+                              backgroundColor: AppConstants.softRedTint,
+                              onPressed: () {
+                                setSheetState(() {
+                                  currentLoose = 0;
+                                  smartTextController.text = '$currentUnits';
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+
+                    const SizedBox(height: 16),
+
+                    // Live Order Summary Box
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: (currentUnits > 0 || currentLoose > 0) ? AppConstants.softGreenTint : AppConstants.surfaceLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            (currentUnits > 0 || currentLoose > 0) ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                            color: (currentUnits > 0 || currentLoose > 0) ? AppConstants.successGreen : AppConstants.textSecondary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              (currentUnits > 0 || currentLoose > 0)
+                                  ? (packSize > 1
+                                      ? 'Selected: $currentUnits $unit + $currentLoose $secondaryUnit = ${(currentUnits * packSize) + currentLoose} total $secondaryUnit'
+                                      : 'Selected: $currentUnits $unit')
+                                  : 'No quantity selected (Item will be removed)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: (currentUnits > 0 || currentLoose > 0) ? AppConstants.successGreen : AppConstants.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Apply Button
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          if (currentUnits <= 0 && currentLoose <= 0) {
+                            _selectedItems.remove(pId);
+                          } else {
+                            _selectedItems[pId] = BookingItemDraft(
+                              productId: pId,
+                              productName: pName,
+                              unit: unit,
+                              packSize: packSize,
+                              secondaryUnit: secondaryUnit,
+                              quantity: currentUnits,
+                              looseQuantity: currentLoose,
+                            );
+                          }
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppConstants.primaryOrange,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: const Text('Apply Quantity', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +459,6 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
       final name = (p['name'] as String?)?.toLowerCase() ?? '';
       return name.contains(_searchQuery.toLowerCase());
     }).toList();
-
-    final authRole = ref.watch(authNotifierProvider).role ?? 'executive';
-    final isManagerOrAdmin = ['super_admin', 'admin', 'manager'].contains(authRole);
 
     return Scaffold(
       backgroundColor: context.surfaceBg,
@@ -92,7 +475,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _totalQuantity > 0
+      bottomNavigationBar: (_totalFullUnits > 0 || _totalLooseUnits > 0)
           ? Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -110,29 +493,20 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '$_totalQuantity units',
+                            _totalLooseUnits > 0
+                                ? '$_totalFullUnits units + $_totalLooseUnits loose'
+                                : '$_totalFullUnits units',
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
                           ),
-                          Text('$_totalItems products selected', style: TextStyle(fontSize: 12, color: context.textSecondary)),
+                          Text(
+                            '$_totalSelectedItems products • $_totalSinglePieces total items',
+                            style: TextStyle(fontSize: 12, color: context.textSecondary),
+                          ),
                         ],
                       ),
                     ),
-                    ElevatedButton(
+                    ElevatedButton.icon(
                       onPressed: () {
-                        final itemsMap = <String, BookingItemDraft>{};
-                        for (final p in _products) {
-                          final pId = p['id'] as String;
-                          final qty = _quantities[pId] ?? 0;
-                          if (qty > 0) {
-                            itemsMap[pId] = BookingItemDraft(
-                              productId: pId,
-                              productName: p['name'] as String? ?? 'Product',
-                              unit: p['unit'] as String?,
-                              quantity: qty,
-                            );
-                          }
-                        }
-
                         final draft = BookingDraft(
                           partyId: widget.party['id'] as String? ?? '',
                           partyName: partyName,
@@ -140,12 +514,18 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                           beatName: beatName,
                           areaId: widget.area['id'] as String? ?? '',
                           areaName: areaName,
-                          items: itemsMap,
+                          items: _selectedItems,
                         );
 
                         context.push('/executive/new/review', extra: draft);
                       },
-                      child: const Text('Review Order'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppConstants.primaryOrange,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                      label: const Text('Review Booking', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                     ),
                   ],
                 ),
@@ -154,44 +534,31 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
           : null,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _products.isEmpty
+          : filteredProducts.isEmpty
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.inventory_2_outlined, size: 64, color: AppConstants.primaryOrange),
+                        const Icon(Icons.inventory_2_outlined, size: 56, color: AppConstants.royalBlue),
                         const SizedBox(height: 16),
-                        Text(
-                          'No Products in Catalog',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
+                        const Text(
+                          'No Products Available',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          isManagerOrAdmin
-                              ? 'Your catalog is empty. Add products so booking staff can take orders.'
-                              : 'No products are registered. Ask your manager to setup products or sync.',
+                        const Text(
+                          'Sync with server to load your vendor catalog products.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: context.textSecondary),
+                          style: TextStyle(fontSize: 13, color: AppConstants.textSecondary),
                         ),
-                        const SizedBox(height: 24),
-                        if (isManagerOrAdmin) ...[
-                          ElevatedButton.icon(
-                            onPressed: () async {
-                              await context.push('/master/products');
-                              _loadProducts();
-                            },
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('Add Products'),
-                          ),
-                        ] else ...[
-                          ElevatedButton.icon(
-                            onPressed: _loadProducts,
-                            icon: const Icon(Icons.sync_rounded),
-                            label: const Text('Sync Products'),
-                          ),
-                        ],
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: _loadProducts,
+                          icon: const Icon(Icons.sync_rounded),
+                          label: const Text('Sync Products'),
+                        ),
                       ],
                     ),
                   ),
@@ -227,64 +594,161 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                         itemBuilder: (ctx, i) {
                           final p = filteredProducts[i];
                           final pId = p['id'] as String;
-                          final qty = _quantities[pId] ?? 0;
+                          final unit = p['unit'] as String? ?? 'Bag';
+                          final packSize = (p['pack_size'] as num?)?.toInt() ?? 1;
+                          final secondaryUnit = p['secondary_unit'] as String? ?? 'Nos';
+                          final itemDraft = _selectedItems[pId];
+                          final isSelected = itemDraft != null && itemDraft.hasSelection;
 
                           return Card(
                             color: context.cardBg,
+                            elevation: isSelected ? 2 : 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+                              side: BorderSide(
+                                color: isSelected ? AppConstants.primaryOrange : AppConstants.borderLight,
+                                width: isSelected ? 1.5 : 1,
+                              ),
+                            ),
                             margin: const EdgeInsets.only(bottom: 12),
                             child: Padding(
                               padding: const EdgeInsets.all(14),
-                              child: Row(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  CircleAvatar(
-                                    backgroundColor: context.isDark ? AppConstants.surfaceDark : AppConstants.softOrangeTint,
-                                    child: const Icon(Icons.inventory_2_rounded, color: AppConstants.primaryOrange, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          p['name'] as String? ?? 'Product',
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.textPrimary),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'Unit: ${p['unit'] ?? 'box'}',
-                                          style: TextStyle(fontSize: 12, color: context.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                   Row(
-                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      if (qty > 0) ...[
-                                        IconButton(
-                                          icon: const Icon(Icons.remove_circle_outline_rounded, color: AppConstants.royalBlue),
-                                          onPressed: () {
-                                            setState(() {
-                                              if (qty == 1) {
-                                                _quantities.remove(pId);
-                                              } else {
-                                                _quantities[pId] = qty - 1;
-                                              }
-                                            });
-                                          },
+                                      CircleAvatar(
+                                        backgroundColor: isSelected
+                                            ? AppConstants.softOrangeTint
+                                            : (context.isDark ? AppConstants.surfaceDark : AppConstants.softBlueTint),
+                                        child: Icon(
+                                          Icons.inventory_2_rounded,
+                                          color: isSelected ? AppConstants.primaryOrange : AppConstants.royalBlue,
+                                          size: 20,
                                         ),
-                                        Text(
-                                          '$qty',
-                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              p['name'] as String? ?? 'Product',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                                color: context.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: AppConstants.softBlueTint,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                  ),
+                                                  child: Text(
+                                                    packSize > 1 ? '1 $unit = $packSize $secondaryUnit' : 'Unit: $unit',
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: AppConstants.deepBlue,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                      IconButton(
-                                        icon: const Icon(Icons.add_circle_rounded, color: AppConstants.royalBlue),
-                                        onPressed: () {
-                                          setState(() {
-                                            _quantities[pId] = qty + 1;
-                                          });
-                                        },
+                                      ),
+                                      // Stepper Buttons
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isSelected) ...[
+                                            IconButton(
+                                              icon: const Icon(Icons.remove_circle_outline_rounded, color: AppConstants.royalBlue),
+                                              onPressed: () {
+                                                setState(() {
+                                                  if (itemDraft.quantity > 0) {
+                                                    itemDraft.quantity--;
+                                                    if (!itemDraft.hasSelection) {
+                                                      _selectedItems.remove(pId);
+                                                    }
+                                                  } else if (itemDraft.looseQuantity > 0) {
+                                                    itemDraft.looseQuantity = 0;
+                                                    if (!itemDraft.hasSelection) {
+                                                      _selectedItems.remove(pId);
+                                                    }
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                          ],
+                                          IconButton(
+                                            icon: const Icon(Icons.add_circle_rounded, color: AppConstants.royalBlue),
+                                            onPressed: () {
+                                              setState(() {
+                                                if (itemDraft == null) {
+                                                  _selectedItems[pId] = BookingItemDraft(
+                                                    productId: pId,
+                                                    productName: p['name'] as String? ?? 'Product',
+                                                    unit: unit,
+                                                    packSize: packSize,
+                                                    secondaryUnit: secondaryUnit,
+                                                    quantity: 1,
+                                                  );
+                                                } else {
+                                                  itemDraft.quantity++;
+                                                }
+                                              });
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  // Quantity Display / Custom Loose Button Row
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      if (isSelected)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: AppConstants.softOrangeTint,
+                                            borderRadius: BorderRadius.circular(6),
+                                            border: Border.all(color: AppConstants.primaryOrange.withOpacity(0.4)),
+                                          ),
+                                          child: Text(
+                                            itemDraft.displayQuantity,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppConstants.accentOrangeDark,
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        const Text('0 selected', style: TextStyle(fontSize: 11, color: AppConstants.textSecondary)),
+
+                                      TextButton.icon(
+                                        onPressed: () => _showQuantitySheet(p),
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        icon: const Icon(Icons.edit_note_rounded, size: 16, color: AppConstants.royalBlue),
+                                        label: Text(
+                                          packSize > 1 ? 'Add Loose / .nos' : 'Custom Qty',
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
+                                        ),
                                       ),
                                     ],
                                   ),

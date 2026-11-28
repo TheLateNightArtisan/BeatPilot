@@ -167,6 +167,8 @@ class BookingSyncService
         }
 
         $totalQty = 0;
+        $totalLooseQty = 0;
+        $totalPiecesAll = 0;
         $validatedItems = [];
         $productIds = array_column($items, 'product_id');
         $products = Product::withoutTenantScope()
@@ -178,15 +180,7 @@ class BookingSyncService
         foreach ($items as $idx => $item) {
             $pId = $item['product_id'] ?? null;
             $qty = (int) ($item['quantity'] ?? 0);
-
-            if ($qty < 1) {
-                return [
-                    'op_id' => $opId,
-                    'status' => 'rejected',
-                    'error_code' => 'VALIDATION_FAILED',
-                    'message' => "Product quantity must be at least 1 at row {$idx}.",
-                ];
-            }
+            $looseQty = (int) ($item['loose_quantity'] ?? 0);
 
             $prod = $products->get($pId);
             if (!$prod) {
@@ -198,16 +192,43 @@ class BookingSyncService
                 ];
             }
 
+            $packSize = (int) ($item['pack_size'] ?? $prod->pack_size ?? 1);
+            if ($packSize < 1) $packSize = 1;
+            $secUnit = $item['secondary_unit'] ?? $prod->secondary_unit ?? 'Nos';
+
+            // Roll over excess loose items to full units if pack_size > 1
+            if ($packSize > 1 && $looseQty >= $packSize) {
+                $qty += intdiv($looseQty, $packSize);
+                $looseQty = $looseQty % $packSize;
+            }
+
+            $linePieces = ($qty * $packSize) + $looseQty;
+            if ($qty < 1 && $looseQty < 1) {
+                return [
+                    'op_id' => $opId,
+                    'status' => 'rejected',
+                    'error_code' => 'VALIDATION_FAILED',
+                    'message' => "Product quantity must be at least 1 unit or piece at row {$idx}.",
+                ];
+            }
+
             if (!$prod->is_active && !in_array('product_inactive', $flags, true)) {
                 $flags[] = 'product_inactive';
             }
 
             $totalQty += $qty;
+            $totalLooseQty += $looseQty;
+            $totalPiecesAll += $linePieces;
+
             $validatedItems[] = [
                 'product_id' => $pId,
                 'product_name' => $item['product_name'] ?? $prod->name,
                 'unit' => $item['unit'] ?? $prod->unit,
                 'quantity' => $qty,
+                'loose_quantity' => $looseQty,
+                'pack_size' => $packSize,
+                'secondary_unit' => $secUnit,
+                'total_pieces' => $linePieces,
                 'item_id' => $item['item_id'] ?? (string) Str::uuid(),
             ];
         }
@@ -225,7 +246,7 @@ class BookingSyncService
         // FY DB Transaction
         $resultData = DB::connection('fy')->transaction(function () use (
             $opId, $bookingId, $tenantId, $user, $executiveId, $bookingDateStr, $party,
-            $payload, $validatedItems, $totalQty, $deviceCreatedAt, $deviceInfo, $flags, $fy
+            $payload, $validatedItems, $totalQty, $totalLooseQty, $totalPiecesAll, $deviceCreatedAt, $deviceInfo, $flags, $fy
         ) {
             $binaryTenantId = BinaryUuid::uuidToBinary($tenantId);
             $binaryBookingId = BinaryUuid::uuidToBinary($bookingId);
@@ -276,6 +297,8 @@ class BookingSyncService
                 'flags' => !empty($flags) ? json_encode($flags) : null,
                 'item_count' => count($validatedItems),
                 'total_qty' => $totalQty,
+                'total_loose_qty' => $totalLooseQty,
+                'total_pieces' => $totalPiecesAll,
                 'created_at' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
                 'updated_at' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
             ]);
@@ -290,6 +313,10 @@ class BookingSyncService
                     'product_name_snapshot' => $item['product_name'],
                     'unit_snapshot' => $item['unit'],
                     'quantity' => $item['quantity'],
+                    'loose_quantity' => $item['loose_quantity'],
+                    'pack_size_snapshot' => $item['pack_size'],
+                    'secondary_unit_snapshot' => $item['secondary_unit'],
+                    'total_pieces' => $item['total_pieces'],
                     'line_no' => $lineNo + 1,
                 ]);
             }

@@ -41,6 +41,52 @@ void main() {
       expect(draft.totalItems, 0);
       expect(draft.totalQuantity, 0);
     });
+
+    test('smart quantity parsing handles .24, 1.24, and full integers correctly', () {
+      // 1 Bag = 48 Nos
+      final p1 = BookingItemDraft.parseSmartInput('.24', 48);
+      expect(p1.units, 0);
+      expect(p1.loose, 24);
+
+      final p2 = BookingItemDraft.parseSmartInput('1.24', 48);
+      expect(p2.units, 1);
+      expect(p2.loose, 24);
+
+      final p3 = BookingItemDraft.parseSmartInput('2', 48);
+      expect(p3.units, 2);
+      expect(p3.loose, 0);
+
+      // Roll over: 1 Bag + 48 Nos -> 2 Bags
+      final p4 = BookingItemDraft.parseSmartInput('1.48', 48);
+      expect(p4.units, 2);
+      expect(p4.loose, 0);
+    });
+
+    test('item draft displays correct formatting for full and loose units', () {
+      final itemFullAndLoose = BookingItemDraft(
+        productId: 'p1',
+        productName: 'Nirma Pink Soap',
+        unit: 'Box',
+        packSize: 48,
+        secondaryUnit: 'Nos',
+        quantity: 1,
+        looseQuantity: 24,
+      );
+      expect(itemFullAndLoose.displayQuantity, '1 Box + 24 Nos');
+      expect(itemFullAndLoose.totalPieces, 72);
+
+      final itemLooseOnly = BookingItemDraft(
+        productId: 'p2',
+        productName: 'Nirma Yellow Powder',
+        unit: 'Bag',
+        packSize: 56,
+        secondaryUnit: 'Nos',
+        quantity: 0,
+        looseQuantity: 28,
+      );
+      expect(itemLooseOnly.displayQuantity, '28 Nos');
+      expect(itemLooseOnly.totalPieces, 28);
+    });
   });
 
   group('BookingNotifier Unit Tests', () {

@@ -21,6 +21,8 @@ class Product extends Model
         'tenant_id',
         'name',
         'unit',
+        'pack_size',
+        'secondary_unit',
         'sort_order',
         'is_active',
         'has_bookings',
@@ -28,6 +30,8 @@ class Product extends Model
     ];
 
     protected $casts = [
+        'pack_size' => 'integer',
+        'secondary_unit' => 'string',
         'sort_order' => 'integer',
         'is_active' => 'boolean',
         'has_bookings' => 'boolean',

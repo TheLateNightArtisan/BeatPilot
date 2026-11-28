@@ -7,6 +7,8 @@ import '../../widgets/app_drawer.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
+import '../../../../data/repositories/booking_repository.dart';
+
 class ExecutiveHomeScreen extends ConsumerStatefulWidget {
   const ExecutiveHomeScreen({super.key});
 
@@ -15,13 +17,43 @@ class ExecutiveHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
-  final int _visitedShops = 0;
-  final int _totalShops = 0;
-  final int _todayBookingsCount = 0;
-  final int _todayTotalQty = 0;
-  final int _pendingSyncCount = 0;
-  final bool _isOnline = true;
-  final List<Map<String, dynamic>> _recentBookings = [];
+  int _visitedShops = 0;
+  int _totalShops = 0;
+  int _todayBookingsCount = 0;
+  int _todayTotalQty = 0;
+  int _todayTotalLoose = 0;
+  int _pendingSyncCount = 0;
+  bool _isOnline = true;
+  bool _isLoadingBookings = false;
+  List<Map<String, dynamic>> _recentBookings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookings();
+  }
+
+  Future<void> _loadBookings() async {
+    setState(() => _isLoadingBookings = true);
+    try {
+      final repo = ref.read(bookingRepositoryProvider);
+      final summary = await repo.getTodaySummary();
+      final allBookings = await repo.getExecutiveBookings();
+
+      if (mounted) {
+        setState(() {
+          _todayBookingsCount = summary['count'] as int? ?? 0;
+          _todayTotalQty = summary['total_units'] as int? ?? 0;
+          _todayTotalLoose = summary['total_loose'] as int? ?? 0;
+          _recentBookings = allBookings.take(10).toList();
+          _pendingSyncCount = allBookings.where((b) => b['status'] == 'pending').length;
+          _isLoadingBookings = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingBookings = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,11 +100,14 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
             onTap: () => context.push('/sync-center'),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+            child: RefreshIndicator(
+              onRefresh: _loadBookings,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   // Greeting & Date Header
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -189,7 +224,7 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
                         child: _buildKpiTile(
                           context: context,
                           label: 'Total Units',
-                          value: '$_todayTotalQty',
+                          value: _todayTotalLoose > 0 ? '$_todayTotalQty + $_todayTotalLoose l' : '$_todayTotalQty',
                           icon: Icons.inventory_2_rounded,
                           color: AppConstants.primaryOrange,
                           bgLight: AppConstants.softOrangeTint,
@@ -276,12 +311,19 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
                               b['party_name'] ?? 'Retailer',
                               style: TextStyle(fontWeight: FontWeight.bold, color: context.textPrimary),
                             ),
-                            subtitle: Text(
-                              '${b['booking_no'] ?? ''} • ${b['total_qty'] ?? 0} units',
-                              style: TextStyle(fontSize: 12, color: context.textSecondary),
+                            subtitle: Builder(
+                              builder: (context) {
+                                final totalQty = (b['total_qty'] as num?)?.toInt() ?? 0;
+                                final totalLoose = (b['total_loose_qty'] as num?)?.toInt() ?? 0;
+                                final qtyDesc = totalLoose > 0 ? '$totalQty units + $totalLoose loose' : '$totalQty units';
+                                return Text(
+                                  '${b['booking_no'] ?? 'Draft'} • $qtyDesc',
+                                  style: TextStyle(fontSize: 12, color: context.textSecondary),
+                                );
+                              },
                             ),
                             trailing: StatusBadge(status: b['status'] ?? 'synced', compact: true),
-                            onTap: () => context.push('/executive/booking/${b['id']}'),
+                            onTap: () => context.push('/executive/booking/${b['id']}', extra: b),
                           ),
                         );
                       },
@@ -293,6 +335,7 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> {
               ),
             ),
           ),
+        ),
         ],
       ),
     );

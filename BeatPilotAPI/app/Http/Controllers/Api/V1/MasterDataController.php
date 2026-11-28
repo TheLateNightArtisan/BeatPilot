@@ -145,13 +145,17 @@ class MasterDataController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'unit' => 'nullable|string|max:30',
+            'pack_size' => 'nullable|integer|min:1',
+            'secondary_unit' => 'nullable|string|max:20',
             'sort_order' => 'nullable|integer',
         ]);
 
         $product = Product::create([
             'tenant_id' => $request->user()->tenant_id,
             'name' => $validated['name'],
-            'unit' => $validated['unit'] ?? 'box',
+            'unit' => $validated['unit'] ?? 'Bag',
+            'pack_size' => $validated['pack_size'] ?? 1,
+            'secondary_unit' => $validated['secondary_unit'] ?? 'Nos',
             'sort_order' => $validated['sort_order'] ?? 0,
             'is_active' => true,
         ]);

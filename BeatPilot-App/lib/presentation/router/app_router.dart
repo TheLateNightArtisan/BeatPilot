@@ -84,7 +84,6 @@ final appRouter = GoRouter(
         return ReviewBookingScreen(
           draft: draft,
           isOnline: true,
-          onSubmit: (remarks) => context.go('/executive'),
           onEditItems: () => context.pop(),
         );
       },
@@ -92,30 +91,30 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/executive/history',
       builder: (context, state) => BookingHistoryScreen(
-        bookings: const [],
-        pendingSyncCount: 0,
-        isOnline: true,
         onBookingTapped: (id) => context.push('/executive/booking/$id'),
         onNewBookingPressed: () => context.push('/executive/new/party'),
-        onRefresh: () {},
       ),
     ),
     GoRoute(
       path: '/executive/booking/:id',
       builder: (context, state) {
         final id = state.pathParameters['id'] ?? 'b1';
+        final extraBooking = state.extra as Map<String, dynamic>?;
+        final booking = extraBooking ?? {
+          'id': id,
+          'booking_no': 'Draft',
+          'party_name': 'Retailer',
+          'beat_name': '',
+          'area_name': '',
+          'booking_date': 'Today',
+          'status': 'synced',
+          'total_qty': 0,
+        };
+        final items = (booking['items'] as List?)?.map((e) => e as Map<String, dynamic>).toList() ?? [];
+
         return BookingDetailScreen(
-          booking: {
-            'id': id,
-            'booking_no': 'BK-2026-001',
-            'party_name': 'Retailer',
-            'beat_name': 'Beat',
-            'area_name': 'Area',
-            'booking_date': 'Today',
-            'status': 'synced',
-            'total_qty': 0,
-          },
-          items: const [],
+          booking: booking,
+          items: items,
           onCancelBooking: (reason) => context.pop(),
           onEditBooking: () => context.push('/executive/new/products'),
         );

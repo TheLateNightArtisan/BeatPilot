@@ -1,29 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../data/repositories/booking_repository.dart';
 import '../../../../domain/models/booking_draft.dart';
+import '../../../providers/auth_provider.dart';
 
-class ReviewBookingScreen extends StatefulWidget {
+class ReviewBookingScreen extends ConsumerStatefulWidget {
   final BookingDraft draft;
-  final Function(String remarks) onSubmit;
+  final Function(String remarks)? onSubmit;
   final VoidCallback onEditItems;
-  final bool isSubmitting;
   final bool isOnline;
 
   const ReviewBookingScreen({
     super.key,
     required this.draft,
-    required this.onSubmit,
+    this.onSubmit,
     required this.onEditItems,
-    this.isSubmitting = false,
     this.isOnline = true,
   });
 
   @override
-  State<ReviewBookingScreen> createState() => _ReviewBookingScreenState();
+  ConsumerState<ReviewBookingScreen> createState() => _ReviewBookingScreenState();
 }
 
-class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
+class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
   late TextEditingController _remarksController;
+  bool _isSubmitting = false;
 
   final List<String> _quickRemarks = [
     'Urgent Delivery',
@@ -44,9 +47,78 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
     super.dispose();
   }
 
+  Future<void> _handleConfirmSubmit() async {
+    if (_isSubmitting) return;
+
+    final remarks = _remarksController.text.trim();
+    if (widget.onSubmit != null) {
+      widget.onSubmit!(remarks);
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final auth = ref.read(authNotifierProvider);
+      final execId = auth.userId ?? '';
+      final tenantId = auth.tenantId ?? '';
+
+      final repo = ref.read(bookingRepositoryProvider);
+      final result = await repo.saveAndSubmitBooking(
+        draft: widget.draft,
+        executiveId: execId,
+        tenantId: tenantId,
+        remarks: remarks,
+      );
+
+      if (!mounted) return;
+
+      final bool isSuccess = result['success'] as bool? ?? true;
+      final String bookingNo = result['booking_no'] as String? ?? 'Saved';
+      final String msg = result['message'] as String? ?? 'Booking recorded successfully.';
+
+      if (isSuccess) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppConstants.successGreen,
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Success: $bookingNo\n$msg')),
+              ],
+            ),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        // Clear draft and navigate back to executive home
+        widget.draft.clear();
+        context.go('/executive');
+      } else {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppConstants.errorRed,
+            content: Text('Failed to submit booking: $msg'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppConstants.errorRed,
+            content: Text('Error saving booking: $e'),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final items = widget.draft.items.values.toList();
+    final items = widget.draft.items.values.where((i) => i.hasSelection).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -98,28 +170,27 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                   color: AppConstants.softBlueTint,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(Icons.store_rounded, color: AppConstants.royalBlue, size: 20),
+                                child: const Icon(Icons.storefront_rounded, color: AppConstants.royalBlue, size: 24),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      'CUSTOMER & ROUTE',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.5,
-                                        color: AppConstants.textSecondary,
-                                      ),
-                                    ),
                                     Text(
-                                      widget.draft.partyName ?? 'Customer Retailer',
+                                      widget.draft.partyName ?? 'Retailer',
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: context.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Target Retailer Shop',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: context.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -127,16 +198,16 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           const Divider(height: 1),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Row(
                             children: [
                               Expanded(
-                                child: _buildInfoPair('Beat Route', widget.draft.beatName ?? '-'),
+                                child: _buildInfoPair('Beat (Route)', widget.draft.beatName ?? '-'),
                               ),
                               Expanded(
-                                child: _buildInfoPair('Area / Sector', widget.draft.areaName ?? '-'),
+                                child: _buildInfoPair('Area / Locality', widget.draft.areaName ?? '-'),
                               ),
                             ],
                           ),
@@ -144,9 +215,10 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 16),
 
-                  // Order Items Card
+                  // Order Items Breakdown Card
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -157,7 +229,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Order Items (${widget.draft.totalItems})',
+                                'Order Items (${items.length})',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
@@ -218,8 +290,11 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                             color: context.textPrimary,
                                           ),
                                         ),
+                                        const SizedBox(height: 2),
                                         Text(
-                                          item.unit.toUpperCase(),
+                                          item.packSize > 1
+                                              ? '1 ${item.unit} = ${item.packSize} ${item.secondaryUnit}'
+                                              : 'Unit: ${item.unit}',
                                           style: const TextStyle(
                                             fontSize: 11,
                                             color: AppConstants.textSecondary,
@@ -231,15 +306,16 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppConstants.softBlueTint,
+                                      color: AppConstants.softOrangeTint,
                                       borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: AppConstants.primaryOrange.withOpacity(0.4)),
                                     ),
                                     child: Text(
-                                      '${item.quantity} ${item.unit}',
+                                      item.displayQuantity,
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
-                                        color: AppConstants.deepBlue,
+                                        color: AppConstants.accentOrangeDark,
                                       ),
                                     ),
                                   ),
@@ -251,132 +327,96 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                           const Divider(height: 1),
                           const SizedBox(height: 12),
 
-                          // Total Qty Row
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Total Units Booked',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: context.textPrimary,
+                          // Total summary row
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppConstants.softBlueTint,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Total Summary:',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
                                 ),
-                              ),
-                              Text(
-                                '${widget.draft.totalQuantity} Units',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppConstants.deepBlue,
+                                Text(
+                                  widget.draft.totalLooseQuantity > 0
+                                      ? '${widget.draft.totalQuantity} units + ${widget.draft.totalLooseQuantity} loose (${widget.draft.totalPieces} total pieces)'
+                                      : '${widget.draft.totalQuantity} units',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppConstants.royalBlue,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 16),
 
-                  // Remarks & Notes Card
+                  // Delivery Remarks Card
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Delivery Remarks & Notes',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: context.textPrimary,
+                          Row(
+                            children: [
+                              const Icon(Icons.note_alt_outlined, size: 18, color: AppConstants.royalBlue),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Order Remarks (Optional)',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _remarksController,
+                            maxLines: 2,
+                            decoration: const InputDecoration(
+                              hintText: 'Add instructions, e.g. deliver before 11 AM...',
                             ),
                           ),
-                          const SizedBox(height: 8),
-
-                          // Quick Chips
+                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
-                            runSpacing: 6,
-                            children: _quickRemarks.map((remark) {
+                            children: _quickRemarks.map((qr) {
                               return ActionChip(
-                                label: Text(remark, style: const TextStyle(fontSize: 11)),
-                                backgroundColor: AppConstants.surfaceLight,
-                                side: const BorderSide(color: AppConstants.borderLight),
+                                label: Text(qr, style: const TextStyle(fontSize: 11)),
                                 onPressed: () {
                                   final current = _remarksController.text.trim();
                                   if (current.isEmpty) {
-                                    _remarksController.text = remark;
+                                    _remarksController.text = qr;
                                   } else {
-                                    _remarksController.text = '$current, $remark';
+                                    _remarksController.text = '$current, $qr';
                                   }
                                 },
                               );
                             }).toList(),
                           ),
-                          const SizedBox(height: 10),
-
-                          TextField(
-                            controller: _remarksController,
-                            maxLines: 2,
-                            maxLength: 200,
-                            decoration: const InputDecoration(
-                              hintText: 'Add special delivery notes or instructions...',
-                            ),
-                          ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Offline Guarantee Card
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.offline_pin_rounded, color: Color(0xFFB45309), size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Instant Local Guarantee',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF92400E),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                widget.isOnline
-                                    ? 'Order will be stored locally on device and synced immediately with the central server.'
-                                    : 'Saved offline securely on device. It will automatically synchronize as soon as an internet connection is detected.',
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF78350F), height: 1.3),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
 
-          // Bottom Fixed Action Dock
+          // Bottom Confirmation Action Bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
@@ -391,10 +431,8 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
             ),
             child: SafeArea(
               child: ElevatedButton.icon(
-                onPressed: widget.isSubmitting
-                    ? null
-                    : () => widget.onSubmit(_remarksController.text.trim()),
-                icon: widget.isSubmitting
+                onPressed: _isSubmitting ? null : _handleConfirmSubmit,
+                icon: _isSubmitting
                     ? const SizedBox(
                         width: 20,
                         height: 20,
@@ -402,7 +440,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                       )
                     : const Icon(Icons.check_circle_rounded, color: Colors.white),
                 label: Text(
-                  widget.isSubmitting ? 'Recording Booking...' : 'Confirm & Submit Booking',
+                  _isSubmitting ? 'Recording Booking...' : 'Confirm & Submit Booking',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                 ),
                 style: ElevatedButton.styleFrom(

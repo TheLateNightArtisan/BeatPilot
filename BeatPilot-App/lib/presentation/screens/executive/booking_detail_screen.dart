@@ -156,8 +156,22 @@ class BookingDetailScreen extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final item = items[index];
                         final pName = item['product_name'] as String? ?? 'Product';
-                        final unit = item['unit'] as String? ?? 'unit';
-                        final qty = item['quantity'] as int? ?? 0;
+                        final unit = item['unit'] as String? ?? 'Bag';
+                        final qty = (item['quantity'] as num?)?.toInt() ?? 0;
+                        final looseQty = (item['loose_quantity'] as num?)?.toInt() ?? 0;
+                        final packSize = (item['pack_size'] as num?)?.toInt() ?? 1;
+                        final secondaryUnit = item['secondary_unit'] as String? ?? 'Nos';
+
+                        String displayQty;
+                        if (packSize <= 1) {
+                          displayQty = '$qty $unit';
+                        } else if (qty > 0 && looseQty > 0) {
+                          displayQty = '$qty $unit + $looseQty $secondaryUnit';
+                        } else if (qty > 0) {
+                          displayQty = '$qty $unit';
+                        } else {
+                          displayQty = '$looseQty $secondaryUnit';
+                        }
 
                         return Row(
                           children: [
@@ -184,7 +198,9 @@ class BookingDetailScreen extends StatelessWidget {
                                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.textPrimary),
                                   ),
                                   Text(
-                                    unit.toUpperCase(),
+                                    packSize > 1
+                                        ? '1 $unit = $packSize $secondaryUnit'
+                                        : 'Unit: $unit',
                                     style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
                                   ),
                                 ],
@@ -193,12 +209,12 @@ class BookingDetailScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppConstants.softBlueTint,
+                                color: AppConstants.softOrangeTint,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                '$qty $unit',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.deepBlue),
+                                displayQty,
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.accentOrangeDark),
                               ),
                             ),
                           ],
