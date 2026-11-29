@@ -75,6 +75,313 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
     super.dispose();
   }
 
+  void _showQuickAddPartyDialog() {
+    if (_beats.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No route beats found. Please ask your manager or admin to setup beats.')),
+      );
+      return;
+    }
+
+    final nameCtrl = TextEditingController();
+    final ownerCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final addrCtrl = TextEditingController();
+    final newAreaCtrl = TextEditingController();
+
+    String currentBeatId = _selectedBeatId ?? (_beats.first['id'] as String);
+    List<Map<String, dynamic>> beatAreas = _areas.where((a) => a['beat_id'] == currentBeatId).toList();
+    String? currentAreaId = (_selectedAreaId != null && beatAreas.any((a) => a['id'] == _selectedAreaId))
+        ? _selectedAreaId
+        : (beatAreas.isNotEmpty ? beatAreas.first['id'] as String : null);
+
+    bool isCreatingNewArea = beatAreas.isEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppConstants.primaryOrange.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.add_business_rounded, color: AppConstants.primaryOrange, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Add New Retailer Shop',
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Beat Selector
+                DropdownButtonFormField<String>(
+                  value: currentBeatId,
+                  decoration: const InputDecoration(
+                    labelText: 'Route Beat *',
+                    prefixIcon: Icon(Icons.route_outlined),
+                  ),
+                  items: _beats.map((b) => DropdownMenuItem(
+                    value: b['id'] as String,
+                    child: Text(b['name'] as String),
+                  )).toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setSheetState(() {
+                        currentBeatId = val;
+                        beatAreas = _areas.where((a) => a['beat_id'] == currentBeatId).toList();
+                        currentAreaId = beatAreas.isNotEmpty ? beatAreas.first['id'] as String : null;
+                        if (beatAreas.isEmpty) isCreatingNewArea = true;
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                // Area Selector or Create Area
+                if (!isCreatingNewArea && beatAreas.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: currentAreaId,
+                          decoration: const InputDecoration(
+                            labelText: 'Sub-Area *',
+                            prefixIcon: Icon(Icons.location_on_outlined),
+                          ),
+                          items: beatAreas.map((a) => DropdownMenuItem(
+                            value: a['id'] as String,
+                            child: Text(a['name'] as String),
+                          )).toList(),
+                          onChanged: (val) {
+                            if (val != null) setSheetState(() => currentAreaId = val);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Add new sub-area',
+                        icon: const Icon(Icons.add_circle_outline, color: AppConstants.primaryOrange),
+                        onPressed: () => setSheetState(() => isCreatingNewArea = true),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: newAreaCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'New Sub-Area Name *',
+                            hintText: 'e.g. Station Road',
+                            prefixIcon: Icon(Icons.add_location_alt_outlined),
+                          ),
+                        ),
+                      ),
+                      if (beatAreas.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => setSheetState(() => isCreatingNewArea = false),
+                          child: const Text('Select Existing', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+
+                // Shop Name
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Shop / Retailer Name *',
+                    hintText: 'e.g. Mahadev Provision Store',
+                    prefixIcon: Icon(Icons.storefront_outlined),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+
+                // Owner Name
+                TextField(
+                  controller: ownerCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Proprietor / Contact Name',
+                    hintText: 'e.g. Ramesh Patel',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+
+                // Phone
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Mobile Number',
+                    hintText: 'e.g. 9825012345',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Address
+                TextField(
+                  controller: addrCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Shop Address / Landmark',
+                    hintText: 'e.g. Shop 4, Opp Tower Clock',
+                    prefixIcon: Icon(Icons.pin_drop_outlined),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Action Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          final name = nameCtrl.text.trim();
+                          if (name.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please enter a shop name.')),
+                            );
+                            return;
+                          }
+
+                          String areaIdToUse = currentAreaId ?? '';
+                          if (isCreatingNewArea || areaIdToUse.isEmpty) {
+                            final newAreaName = newAreaCtrl.text.trim();
+                            if (newAreaName.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Please enter or select a sub-area.')),
+                              );
+                              return;
+                            }
+                            try {
+                              final createdArea = await ref.read(masterApiProvider).createArea(
+                                beatId: currentBeatId,
+                                name: newAreaName,
+                              );
+                              areaIdToUse = createdArea['id']?.toString() ?? 'area-${DateTime.now().millisecondsSinceEpoch}';
+                              _areas.add({
+                                'id': areaIdToUse,
+                                'beat_id': currentBeatId,
+                                'name': newAreaName,
+                              });
+                            } catch (_) {
+                              areaIdToUse = 'area-${DateTime.now().millisecondsSinceEpoch}';
+                            }
+                          }
+
+                          Navigator.pop(ctx);
+                          setState(() => _isLoading = true);
+
+                          try {
+                            final party = await ref.read(masterApiProvider).createParty(
+                              beatId: currentBeatId,
+                              areaId: areaIdToUse,
+                              name: name,
+                              ownerName: ownerCtrl.text.trim().isNotEmpty ? ownerCtrl.text.trim() : null,
+                              phone: phoneCtrl.text.trim().isNotEmpty ? phoneCtrl.text.trim() : null,
+                              address: addrCtrl.text.trim().isNotEmpty ? addrCtrl.text.trim() : null,
+                            );
+
+                            final newPartyId = party['id']?.toString() ?? 'party-${DateTime.now().millisecondsSinceEpoch}';
+                            final existingIndex = _parties.indexWhere((p) => p['id']?.toString() == newPartyId);
+                            if (existingIndex == -1) {
+                              _parties.insert(0, {
+                                ...party,
+                                'id': newPartyId,
+                                'beat_id': currentBeatId,
+                                'area_id': areaIdToUse,
+                                'name': name,
+                                'owner_name': ownerCtrl.text.trim(),
+                                'phone': phoneCtrl.text.trim(),
+                                'address': addrCtrl.text.trim(),
+                              });
+                            }
+
+                            setState(() {
+                              _selectedBeatId = currentBeatId;
+                              _selectedAreaId = areaIdToUse;
+                              _selectedPartyId = newPartyId;
+                              _searchQuery = '';
+                              _searchController.clear();
+                              _isLoading = false;
+                            });
+
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Retailer "$name" added & selected!'),
+                                  backgroundColor: const Color(0xFF16A34A),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              setState(() => _isLoading = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Failed to add party. Please try again.')),
+                              );
+                            }
+                          }
+                        },
+                        child: const Text('Add & Select Retailer'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filteredAreas = _areas
@@ -107,6 +414,11 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
       appBar: AppBar(
         title: const Text('Select Beat & Retailer'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            onPressed: _showQuickAddPartyDialog,
+            tooltip: 'Add New Retailer',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _fetchDynamicData,
@@ -211,14 +523,11 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                   color: context.textSecondary,
                                 ),
                               ),
-                              if (isManagerOrAdmin)
-                                TextButton(
-                                  onPressed: () async {
-                                    await context.push('/master/parties');
-                                    _fetchDynamicData();
-                                  },
-                                  child: const Text('+ Add Shop', style: TextStyle(fontSize: 12)),
-                                ),
+                              TextButton.icon(
+                                onPressed: _showQuickAddPartyDialog,
+                                icon: const Icon(Icons.add_rounded, size: 16),
+                                label: const Text('Add Shop', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -344,17 +653,12 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                       textAlign: TextAlign.center,
                                       style: TextStyle(fontSize: 12, color: context.textSecondary),
                                     ),
-                                    if (isManagerOrAdmin) ...[
-                                      const SizedBox(height: 16),
-                                      ElevatedButton.icon(
-                                        onPressed: () async {
-                                          await context.push('/master/parties');
-                                          _fetchDynamicData();
-                                        },
-                                        icon: const Icon(Icons.add_rounded),
-                                        label: const Text('Add Retailer Shop'),
-                                      ),
-                                    ],
+                                    const SizedBox(height: 16),
+                                    ElevatedButton.icon(
+                                      onPressed: _showQuickAddPartyDialog,
+                                      icon: const Icon(Icons.add_rounded),
+                                      label: const Text('Add Retailer Shop'),
+                                    ),
                                   ],
                                 ),
                               ),
