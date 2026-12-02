@@ -1,9 +1,20 @@
+import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 
 class MasterApi {
   final ApiClient client;
 
   MasterApi(this.client);
+
+  static String extractErrorMessage(Object error, String fallback) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null && data['message'].toString().trim().isNotEmpty) {
+        return data['message'].toString().trim();
+      }
+    }
+    return fallback;
+  }
 
   Future<Map<String, dynamic>> getDashboardOverview({String period = 'week'}) async {
     final res = await client.dio.get('dashboard/overview', queryParameters: {
@@ -49,6 +60,21 @@ class MasterApi {
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>> updateBeat({
+    required String id,
+    required String name,
+    String? code,
+    bool? isActive,
+  }) async {
+    final res = await client.dio.put('master/beats/$id', data: {
+      'name': name,
+      'code': code ?? '',
+      if (isActive != null) 'is_active': isActive,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> bulkUploadBeats({
     List<Map<String, dynamic>>? beats,
     String? csvText,
@@ -81,6 +107,21 @@ class MasterApi {
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>> updateArea({
+    required String id,
+    required String beatId,
+    required String name,
+    bool? isActive,
+  }) async {
+    final res = await client.dio.put('master/areas/$id', data: {
+      'beat_id': beatId,
+      'name': name,
+      if (isActive != null) 'is_active': isActive,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   Future<List<Map<String, dynamic>>> getProducts() async {
     final res = await client.dio.get('master/products');
     final data = res.data is Map ? res.data['data'] : null;
@@ -93,12 +134,37 @@ class MasterApi {
   Future<Map<String, dynamic>> createProduct({
     required String name,
     String unit = 'box',
+    int packSize = 1,
+    String secondaryUnit = 'Nos',
     int sortOrder = 0,
   }) async {
     final res = await client.dio.post('master/products', data: {
       'name': name,
       'unit': unit,
+      'pack_size': packSize,
+      'secondary_unit': secondaryUnit,
       'sort_order': sortOrder,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> updateProduct({
+    required String id,
+    required String name,
+    String? unit,
+    int? packSize,
+    String? secondaryUnit,
+    int? sortOrder,
+    bool? isActive,
+  }) async {
+    final res = await client.dio.put('master/products/$id', data: {
+      'name': name,
+      if (unit != null) 'unit': unit,
+      if (packSize != null) 'pack_size': packSize,
+      if (secondaryUnit != null) 'secondary_unit': secondaryUnit,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isActive != null) 'is_active': isActive,
     });
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
@@ -148,6 +214,29 @@ class MasterApi {
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>> updateParty({
+    required String id,
+    required String beatId,
+    required String areaId,
+    required String name,
+    String? ownerName,
+    String? phone,
+    String? address,
+    bool? isActive,
+  }) async {
+    final res = await client.dio.put('master/parties/$id', data: {
+      'beat_id': beatId,
+      'area_id': areaId,
+      'name': name,
+      'owner_name': ownerName ?? '',
+      'phone': phone ?? '',
+      'address': address ?? '',
+      if (isActive != null) 'is_active': isActive,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> bulkUploadParties({
     List<Map<String, dynamic>>? parties,
     String? csvText,
@@ -180,6 +269,23 @@ class MasterApi {
       'username': username,
       if (phone != null && phone.isNotEmpty) 'phone': phone,
       if (password != null && password.isNotEmpty) 'password': password,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> updateExecutive({
+    required String id,
+    required String name,
+    required String username,
+    String? phone,
+    bool? isActive,
+  }) async {
+    final res = await client.dio.put('master/executives/$id', data: {
+      'name': name,
+      'username': username,
+      'phone': phone ?? '',
+      if (isActive != null) 'is_active': isActive,
     });
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};

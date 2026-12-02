@@ -24,9 +24,6 @@ class BookingItemDraft {
   bool get hasSelection => quantity > 0 || looseQuantity > 0;
 
   String get displayQuantity {
-    if (packSize <= 1) {
-      return '$quantity $unit';
-    }
     if (quantity > 0 && looseQuantity > 0) {
       return '$quantity $unit + $looseQuantity $secondaryUnit';
     }

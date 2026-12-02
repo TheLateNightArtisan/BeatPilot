@@ -86,9 +86,12 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
       _loadHistory();
     });
 
-    final effectiveBookings = widget.bookings != null && widget.bookings!.isNotEmpty
+    final rawBookings = widget.bookings != null && widget.bookings!.isNotEmpty
         ? widget.bookings!
         : _loadedBookings;
+    final effectiveBookings = rawBookings
+        .where((b) => (b['status']?.toString() ?? '').toLowerCase() != 'cancelled')
+        .toList();
 
     // Count per status
     final totalCount = effectiveBookings.length;
@@ -101,7 +104,6 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
       final s = b['status']?.toString() ?? '';
       return s == 'conflict' || s == 'failed';
     }).length;
-    final cancelledCount = effectiveBookings.where((b) => b['status']?.toString() == 'cancelled').length;
 
     // Filter list
     final filtered = effectiveBookings.where((b) {
@@ -121,8 +123,6 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
         matchesStatus = status == 'synced' || status == 'active';
       } else if (_selectedStatusFilter == 'conflict') {
         matchesStatus = status == 'conflict' || status == 'failed';
-      } else if (_selectedStatusFilter == 'cancelled') {
-        matchesStatus = status == 'cancelled';
       }
 
       return matchesQuery && matchesStatus;
@@ -189,10 +189,6 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
                 if (conflictCount > 0) ...[
                   const SizedBox(width: 8),
                   _buildFilterChip('conflict', 'Failed ($conflictCount)'),
-                ],
-                if (cancelledCount > 0) ...[
-                  const SizedBox(width: 8),
-                  _buildFilterChip('cancelled', 'Cancelled ($cancelledCount)'),
                 ],
               ],
             ),

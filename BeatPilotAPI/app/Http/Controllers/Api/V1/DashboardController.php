@@ -267,9 +267,10 @@ class DashboardController extends Controller
 
         $chartPoints = $this->populateChartBuckets($period, $now, $chartRows, $tz);
 
-        // Today's Orders List (latest 8 active/recent orders)
+        // Today's Orders List (latest 8 active/non-cancelled orders)
         $todayOrders = $baseBookings()
             ->where('booking_date', $today)
+            ->where('status', '!=', 'cancelled')
             ->orderByDesc('created_at')
             ->limit(8)
             ->get()

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 
 class AuthApi {
@@ -81,8 +82,13 @@ class AuthApi {
     });
   }
 
-  Future<void> logout() async {
-    await client.dio.post('auth/logout');
+  Future<void> logout({String? token}) async {
+    await client.dio.post(
+      'auth/logout',
+      options: token != null && token.isNotEmpty
+          ? Options(headers: {'Authorization': 'Bearer $token'})
+          : null,
+    );
   }
 
   Future<Map<String, dynamic>> getMe() async {

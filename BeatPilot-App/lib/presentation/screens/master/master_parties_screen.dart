@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/csv_parser.dart';
+import '../../../data/remote/master_api.dart';
 import '../../providers/auth_provider.dart';
 
 class MasterPartiesScreen extends ConsumerStatefulWidget {
@@ -281,7 +282,8 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
     );
   }
 
-  void _showAddPartyDialog() {
+  void _showPartyDialog({Map<String, dynamic>? existing}) {
+    final isEdit = existing != null;
     if (_beats.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please create at least one Beat and Area before adding a Retailer shop.')),
@@ -289,21 +291,32 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
       return;
     }
 
-    final nameCtrl = TextEditingController();
-    final ownerCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final addrCtrl = TextEditingController();
+    final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final ownerCtrl = TextEditingController(text: existing?['owner_name']?.toString() ?? '');
+    final phoneCtrl = TextEditingController(text: existing?['phone']?.toString() ?? '');
+    final addrCtrl = TextEditingController(text: existing?['address']?.toString() ?? '');
 
-    String selectedBeatId = _beats.first['id'] as String;
-    List<Map<String, dynamic>> filteredAreas = _areas.where((a) => a['beat_id'] == selectedBeatId).toList();
-    String? selectedAreaId = filteredAreas.isNotEmpty ? filteredAreas.first['id'] as String : null;
+    final existingBeatId = existing?['beat_id']?.toString();
+    final hasBeat = existingBeatId != null && _beats.any((b) => b['id']?.toString() == existingBeatId);
+    String selectedBeatId = hasBeat ? existingBeatId : _beats.first['id'].toString();
+
+    List<Map<String, dynamic>> filteredAreas =
+        _areas.where((a) => a['beat_id']?.toString() == selectedBeatId).toList();
+    final existingAreaId = existing?['area_id']?.toString();
+    final hasArea = existingAreaId != null && filteredAreas.any((a) => a['id']?.toString() == existingAreaId);
+    String? selectedAreaId = hasArea
+        ? existingAreaId
+        : (filteredAreas.isNotEmpty ? filteredAreas.first['id'].toString() : null);
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-          title: const Text('Add Retailer / Shop', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          title: Text(
+            isEdit ? 'Edit Retailer / Shop' : 'Add Retailer / Shop',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -312,15 +325,15 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                   value: selectedBeatId,
                   decoration: const InputDecoration(labelText: 'Route Beat *'),
                   items: _beats.map((b) => DropdownMenuItem(
-                    value: b['id'] as String,
-                    child: Text(b['name'] as String),
+                    value: b['id'].toString(),
+                    child: Text(b['name']?.toString() ?? 'Beat'),
                   )).toList(),
                   onChanged: (val) {
                     if (val != null) {
                       setDialogState(() {
                         selectedBeatId = val;
-                        filteredAreas = _areas.where((a) => a['beat_id'] == selectedBeatId).toList();
-                        selectedAreaId = filteredAreas.isNotEmpty ? filteredAreas.first['id'] as String : null;
+                        filteredAreas = _areas.where((a) => a['beat_id']?.toString() == selectedBeatId).toList();
+                        selectedAreaId = filteredAreas.isNotEmpty ? filteredAreas.first['id'].toString() : null;
                       });
                     }
                   },
@@ -330,8 +343,8 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                   value: selectedAreaId,
                   decoration: const InputDecoration(labelText: 'Sub-Area *'),
                   items: filteredAreas.map((a) => DropdownMenuItem(
-                    value: a['id'] as String,
-                    child: Text(a['name'] as String),
+                    value: a['id'].toString(),
+                    child: Text(a['name']?.toString() ?? 'Area'),
                   )).toList(),
                   onChanged: (val) {
                     if (val != null) setDialogState(() => selectedAreaId = val);
@@ -375,25 +388,47 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                 Navigator.pop(ctx);
                 setState(() => _isLoading = true);
                 try {
-                  await ref.read(masterApiProvider).createParty(
-                    beatId: selectedBeatId,
-                    areaId: selectedAreaId!,
-                    name: name,
-                    ownerName: ownerCtrl.text.trim(),
-                    phone: phoneCtrl.text.trim(),
-                    address: addrCtrl.text.trim(),
-                  );
+                  final api = ref.read(masterApiProvider);
+                  if (isEdit) {
+                    await api.updateParty(
+                      id: existing['id'].toString(),
+                      beatId: selectedBeatId,
+                      areaId: selectedAreaId!,
+                      name: name,
+                      ownerName: ownerCtrl.text.trim(),
+                      phone: phoneCtrl.text.trim(),
+                      address: addrCtrl.text.trim(),
+                    );
+                  } else {
+                    await api.createParty(
+                      beatId: selectedBeatId,
+                      areaId: selectedAreaId!,
+                      name: name,
+                      ownerName: ownerCtrl.text.trim(),
+                      phone: phoneCtrl.text.trim(),
+                      address: addrCtrl.text.trim(),
+                    );
+                  }
                   await _loadData();
-                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(isEdit ? 'Retailer updated!' : 'Retailer added!')),
+                    );
+                  }
+                } catch (e) {
                   if (mounted) {
                     setState(() => _isLoading = false);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Could not add shop.')),
+                      SnackBar(
+                        content: Text(
+                          MasterApi.extractErrorMessage(e, isEdit ? 'Could not update shop.' : 'Could not add shop.'),
+                        ),
+                      ),
                     );
                   }
                 }
               },
-              child: const Text('Add Shop'),
+              child: Text(isEdit ? 'Save Changes' : 'Add Shop'),
             ),
           ],
         ),
@@ -416,7 +451,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddPartyDialog,
+        onPressed: () => _showPartyDialog(),
         icon: const Icon(Icons.add_business_rounded),
         label: const Text('Add Retailer'),
       ),
@@ -448,7 +483,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                           alignment: WrapAlignment.center,
                           children: [
                             ElevatedButton.icon(
-                              onPressed: _showAddPartyDialog,
+                              onPressed: () => _showPartyDialog(),
                               icon: const Icon(Icons.add_rounded),
                               label: const Text('Add Retailer'),
                             ),
@@ -473,44 +508,59 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    party['name'] ?? 'Shop',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+                        onTap: () => _showPartyDialog(existing: party),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      party['name'] ?? 'Shop',
+                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
+                                    ),
                                   ),
-                                ),
-                                if (party['phone'] != null && party['phone'].toString().isNotEmpty)
-                                  Text(
-                                    party['phone'].toString(),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
+                                  if (party['phone'] != null && party['phone'].toString().isNotEmpty) ...[
+                                    Text(
+                                      party['phone'].toString(),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined, size: 19),
+                                    tooltip: 'Edit Retailer',
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(),
+                                    padding: const EdgeInsets.all(4),
+                                    color: context.textSecondary,
+                                    onPressed: () => _showPartyDialog(existing: party),
                                   ),
+                                ],
+                              ),
+                              if (party['owner_name'] != null && party['owner_name'].toString().isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text('Prop: ${party['owner_name']}', style: TextStyle(fontSize: 13, color: context.textSecondary)),
                               ],
-                            ),
-                            if (party['owner_name'] != null && party['owner_name'].toString().isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text('Prop: ${party['owner_name']}', style: TextStyle(fontSize: 13, color: context.textSecondary)),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(Icons.route_outlined, size: 14, color: AppConstants.primaryOrange),
+                                  const SizedBox(width: 4),
+                                  Text(beat.isNotEmpty ? beat : 'Beat', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.location_on_outlined, size: 14, color: AppConstants.royalBlue),
+                                  const SizedBox(width: 4),
+                                  Text(area.isNotEmpty ? area : 'Area', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                ],
+                              ),
                             ],
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.route_outlined, size: 14, color: AppConstants.primaryOrange),
-                                const SizedBox(width: 4),
-                                Text(beat.isNotEmpty ? beat : 'Beat', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                                const SizedBox(width: 8),
-                                const Icon(Icons.location_on_outlined, size: 14, color: AppConstants.royalBlue),
-                                const SizedBox(width: 4),
-                                Text(area.isNotEmpty ? area : 'Area', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                              ],
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     );

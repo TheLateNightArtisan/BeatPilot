@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/csv_parser.dart';
+import '../../../data/remote/master_api.dart';
 import '../../providers/auth_provider.dart';
 
 class MasterProductsScreen extends ConsumerStatefulWidget {
@@ -275,48 +276,134 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
     );
   }
 
-  void _showAddProductDialog() {
-    final nameCtrl = TextEditingController();
-    String unit = 'box';
-    final sortCtrl = TextEditingController(text: '${_products.length + 1}');
+  void _showProductDialog({Map<String, dynamic>? existing}) {
+    final isEdit = existing != null;
+    final isNameLocked = existing?['has_bookings'] == true;
+    final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final packCtrl = TextEditingController(text: '${existing?['pack_size'] ?? 1}');
+    final secUnitCtrl = TextEditingController(text: existing?['secondary_unit']?.toString() ?? 'Nos');
+    final sortCtrl = TextEditingController(
+      text: isEdit ? '${existing['sort_order'] ?? 0}' : '${_products.length + 1}',
+    );
+
+    const standardUnits = <MapEntry<String, String>>[
+      MapEntry('box', 'Box'),
+      MapEntry('case', 'Case / Carton'),
+      MapEntry('tin', 'Tin'),
+      MapEntry('bag', 'Bag / Sack'),
+      MapEntry('pack', 'Pack / Pouch'),
+      MapEntry('kg', 'Kilogram (kg)'),
+      MapEntry('ltr', 'Litre (ltr)'),
+      MapEntry('btl', 'Bottle (btl)'),
+      MapEntry('pcs', 'Pieces (pcs)'),
+    ];
+
+    final rawUnit = (existing?['unit']?.toString() ?? 'box').trim();
+    final matchedUnit = standardUnits
+        .where((e) => e.key.toLowerCase() == rawUnit.toLowerCase())
+        .map((e) => e.key)
+        .firstOrNull;
+    String unit = matchedUnit ?? (rawUnit.isNotEmpty ? rawUnit : 'box');
+    final unitOptions = [
+      ...standardUnits,
+      if (matchedUnit == null && rawUnit.isNotEmpty) MapEntry(rawUnit, rawUnit),
+    ];
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-          title: const Text('Add Product to Catalog', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Product Name *', hintText: 'e.g. Basmati Rice 5kg Box'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: unit,
-                decoration: const InputDecoration(labelText: 'Order Unit'),
-                items: const [
-                  DropdownMenuItem(value: 'box', child: Text('Box')),
-                  DropdownMenuItem(value: 'case', child: Text('Case / Carton')),
-                  DropdownMenuItem(value: 'tin', child: Text('Tin')),
-                  DropdownMenuItem(value: 'bag', child: Text('Bag / Sack')),
-                  DropdownMenuItem(value: 'pack', child: Text('Pack / Pouch')),
-                  DropdownMenuItem(value: 'kg', child: Text('Kilogram (kg)')),
-                  DropdownMenuItem(value: 'pcs', child: Text('Pieces (pcs)')),
+          title: Text(
+            isEdit ? 'Edit Product' : 'Add Product to Catalog',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  enabled: !isNameLocked,
+                  decoration: const InputDecoration(
+                    labelText: 'Product Name *',
+                    hintText: 'e.g. Basmati Rice 5kg Box',
+                  ),
+                ),
+                if (isNameLocked) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppConstants.softOrangeTint,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.lock_outline_rounded, size: 16, color: AppConstants.primaryOrange),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Name is locked because orders exist for this item. You can still update unit, packing, and display order.',
+                            style: TextStyle(fontSize: 11, color: AppConstants.primaryOrange),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-                onChanged: (val) {
-                  if (val != null) setDialogState(() => unit = val);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: sortCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Display Order', hintText: '1, 2, 3...'),
-              ),
-            ],
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: unit,
+                  decoration: const InputDecoration(labelText: 'Main Unit (UoM) *'),
+                  items: unitOptions
+                      .map((u) => DropdownMenuItem(value: u.key, child: Text(u.value)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setDialogState(() => unit = val);
+                  },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: secUnitCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Loose Unit (UoM) *',
+                          hintText: 'Nos, Pcs, Pouch',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: packCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: 'Loose Qty / $unit *',
+                          hintText: 'e.g. 12 or 24',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Conversion: 1 $unit = ${(int.tryParse(packCtrl.text.trim()) ?? 1).clamp(1, 999999)} ${secUnitCtrl.text.trim().isEmpty ? 'Nos' : secUnitCtrl.text.trim()}',
+                    style: TextStyle(fontSize: 11, color: context.textSecondary),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: sortCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Display Order', hintText: '1, 2, 3...'),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -324,26 +411,51 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
               onPressed: () async {
                 final name = nameCtrl.text.trim();
                 if (name.isEmpty) return;
+                final packSize = (int.tryParse(packCtrl.text.trim()) ?? 1).clamp(1, 999999);
+                final secondaryUnit = secUnitCtrl.text.trim().isEmpty ? 'Nos' : secUnitCtrl.text.trim();
                 final sortOrder = int.tryParse(sortCtrl.text.trim()) ?? 0;
                 Navigator.pop(ctx);
                 setState(() => _isLoading = true);
                 try {
-                  await ref.read(masterApiProvider).createProduct(
-                    name: name,
-                    unit: unit,
-                    sortOrder: sortOrder,
-                  );
+                  final api = ref.read(masterApiProvider);
+                  if (isEdit) {
+                    await api.updateProduct(
+                      id: existing['id'].toString(),
+                      name: name,
+                      unit: unit,
+                      packSize: packSize,
+                      secondaryUnit: secondaryUnit,
+                      sortOrder: sortOrder,
+                    );
+                  } else {
+                    await api.createProduct(
+                      name: name,
+                      unit: unit,
+                      packSize: packSize,
+                      secondaryUnit: secondaryUnit,
+                      sortOrder: sortOrder,
+                    );
+                  }
                   await _loadProducts();
-                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(isEdit ? 'Product updated!' : 'Product added!')),
+                    );
+                  }
+                } catch (e) {
                   if (mounted) {
                     setState(() => _isLoading = false);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Could not add product.')),
+                      SnackBar(
+                        content: Text(
+                          MasterApi.extractErrorMessage(e, isEdit ? 'Could not update product.' : 'Could not add product.'),
+                        ),
+                      ),
                     );
                   }
                 }
               },
-              child: const Text('Add Product'),
+              child: Text(isEdit ? 'Save Changes' : 'Add Product'),
             ),
           ],
         ),
@@ -366,7 +478,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddProductDialog,
+        onPressed: () => _showProductDialog(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Product'),
       ),
@@ -398,7 +510,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                           alignment: WrapAlignment.center,
                           children: [
                             ElevatedButton.icon(
-                              onPressed: _showAddProductDialog,
+                              onPressed: () => _showProductDialog(),
                               icon: const Icon(Icons.add_rounded),
                               label: const Text('Add Product'),
                             ),
@@ -421,6 +533,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
+                        onTap: () => _showProductDialog(existing: p),
                         leading: CircleAvatar(
                           backgroundColor: AppConstants.softOrangeTint,
                           child: const Icon(Icons.inventory_2_rounded, color: AppConstants.primaryOrange, size: 20),
@@ -430,8 +543,14 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
                         subtitle: Text(
-                          'Unit: ${p['unit'] ?? 'box'} • Order: #${p['sort_order'] ?? i + 1}',
+                          '1 ${p['unit'] ?? 'box'} = ${p['pack_size'] ?? 1} ${p['secondary_unit'] ?? 'Nos'} • Order: #${p['sort_order'] ?? i + 1}',
                           style: TextStyle(fontSize: 12, color: context.textSecondary),
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          tooltip: 'Edit Product',
+                          color: context.textSecondary,
+                          onPressed: () => _showProductDialog(existing: p),
                         ),
                       ),
                     );

@@ -435,7 +435,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    final currentToken = state.token ?? await storage.getToken();
     state = AuthState(isSessionChecked: true);
+    if (currentToken != null && currentToken.isNotEmpty) {
+      authApi.logout(token: currentToken).catchError((_) {});
+    }
     await storage.clearAll();
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -443,9 +447,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       for (final k in keys) {
         await prefs.remove(k);
       }
-    } catch (_) {}
-    try {
-      authApi.logout().catchError((_) {});
     } catch (_) {}
   }
 }
