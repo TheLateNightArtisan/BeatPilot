@@ -45,9 +45,11 @@ class BookingController extends Controller
             $query->where('executive_id', BinaryUuid::uuidToBinary($request->query('executive_id')));
         }
 
-        // Filters
+        // Filters (hide cancelled bookings unless explicitly queried)
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
+        } else {
+            $query->where('status', '!=', 'cancelled');
         }
         if ($request->filled('beat_id')) {
             $query->where('beat_id', BinaryUuid::uuidToBinary($request->query('beat_id')));

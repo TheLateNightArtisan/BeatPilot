@@ -178,7 +178,11 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
 
     final todayOrdersRaw = widget.overview['today_orders'];
     final List<Map<String, dynamic>> todayOrders = todayOrdersRaw is List
-        ? todayOrdersRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        ? todayOrdersRaw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((e) => (e['status']?.toString() ?? '').toLowerCase() != 'cancelled')
+            .toList()
         : [];
 
     final topProductsRaw = widget.overview['top_products'];

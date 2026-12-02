@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../providers/auth_provider.dart';
+import '../router/app_router.dart';
 
 class AppMenuSheet extends ConsumerWidget {
   const AppMenuSheet({super.key});
@@ -177,8 +178,9 @@ class AppMenuSheet extends ConsumerWidget {
                     title: 'Privacy Policy & DPDP Notice',
                     subtitle: 'India DPDP Act 2023 compliance & rights',
                     onTap: () {
+                      final navContext = rootNavigatorKey.currentContext ?? context;
                       Navigator.pop(context);
-                      _showPrivacyNotice(context);
+                      _showPrivacyNotice(navContext);
                     },
                   ),
                   const Divider(height: 20),
@@ -205,8 +207,10 @@ class AppMenuSheet extends ConsumerWidget {
                       style: TextStyle(fontSize: 12, color: context.textSecondary),
                     ),
                     onTap: () {
+                      final authNotifier = ref.read(authNotifierProvider.notifier);
+                      final navContext = rootNavigatorKey.currentContext ?? context;
                       Navigator.pop(context);
-                      _confirmLogout(context, ref);
+                      _confirmLogout(navContext, authNotifier);
                     },
                   ),
                   const SizedBox(height: 12),
@@ -299,7 +303,7 @@ class AppMenuSheet extends ConsumerWidget {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              context.push('/profile');
+              appRouter.push('/profile');
             },
             child: const Text('Manage Data Rights'),
           ),
@@ -312,7 +316,7 @@ class AppMenuSheet extends ConsumerWidget {
     );
   }
 
-  void _confirmLogout(BuildContext context, WidgetRef ref) {
+  void _confirmLogout(BuildContext context, AuthNotifier authNotifier) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -330,10 +334,8 @@ class AppMenuSheet extends ConsumerWidget {
             style: ElevatedButton.styleFrom(backgroundColor: AppConstants.errorRed),
             onPressed: () async {
               Navigator.pop(ctx);
-              await ref.read(authNotifierProvider.notifier).logout();
-              if (context.mounted) {
-                context.go('/login');
-              }
+              await authNotifier.logout();
+              appRouter.go('/login');
             },
             child: const Text('Logout', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),

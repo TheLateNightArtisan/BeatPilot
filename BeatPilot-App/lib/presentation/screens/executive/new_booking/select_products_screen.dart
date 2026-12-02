@@ -72,6 +72,120 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
   int get _totalSinglePieces =>
       _selectedItems.values.fold(0, (sum, item) => sum + item.totalPieces);
 
+  void _adjustProductQty(
+    Map<String, dynamic> p, {
+    int deltaUnits = 0,
+    int deltaLoose = 0,
+  }) {
+    final pId = p['id'] as String;
+    final pName = p['name'] as String? ?? 'Product';
+    final unit = p['unit'] as String? ?? 'Bag';
+    final packSize = ((p['pack_size'] as num?)?.toInt() ?? 1).clamp(1, 999999);
+    final secondaryUnit = p['secondary_unit'] as String? ?? 'Nos';
+
+    setState(() {
+      final current = _selectedItems[pId];
+      int units = (current?.quantity ?? 0) + deltaUnits;
+      int loose = (current?.looseQuantity ?? 0) + deltaLoose;
+
+      if (units < 0) units = 0;
+      if (loose < 0) {
+        if (packSize > 1 && units > 0) {
+          units--;
+          loose = packSize - 1;
+        } else {
+          loose = 0;
+        }
+      } else if (packSize > 1 && loose >= packSize) {
+        units += loose ~/ packSize;
+        loose = loose % packSize;
+      }
+
+      if (units <= 0 && loose <= 0) {
+        _selectedItems.remove(pId);
+      } else {
+        _selectedItems[pId] = BookingItemDraft(
+          productId: pId,
+          productName: pName,
+          unit: unit,
+          packSize: packSize,
+          secondaryUnit: secondaryUnit,
+          quantity: units,
+          looseQuantity: loose,
+        );
+      }
+    });
+  }
+
+  Widget _buildInlineStepper({
+    required BuildContext context,
+    required String label,
+    required int value,
+    required Color accentColor,
+    required VoidCallback? onDecrement,
+    required VoidCallback onIncrement,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: context.surfaceBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: context.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: context.textSecondary,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: onDecrement,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Icon(
+                Icons.remove_circle_outline_rounded,
+                size: 20,
+                color: onDecrement != null ? accentColor : context.textSecondary.withOpacity(0.35),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: value > 0 ? accentColor : context.textPrimary,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: onIncrement,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Icon(
+                Icons.add_circle_rounded,
+                size: 20,
+                color: accentColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showQuantitySheet(Map<String, dynamic> p) {
     final pId = p['id'] as String;
     final pName = p['name'] as String? ?? 'Product';
@@ -356,94 +470,96 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Loose Pieces Selector (with Direct Typing if packSize > 1)
-                    if (packSize > 1) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Loose $secondaryUnit(s):',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: context.textPrimary,
-                                  ),
-                                ),
-                                Text(
-                                  'Type directly or use + / - (Max ${packSize - 1})',
-                                  style: TextStyle(fontSize: 11, color: context.textSecondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.remove_circle_outline_rounded, color: context.brandSecondary, size: 28),
-                            onPressed: currentLoose > 0
-                                ? () {
-                                    setSheetState(() {
-                                      currentLoose--;
-                                      looseTextController.text = '$currentLoose';
-                                      syncSmartText();
-                                    });
-                                  }
-                                : null,
-                          ),
-                          SizedBox(
-                            width: 76,
-                            height: 44,
-                            child: TextFormField(
-                              controller: looseTextController,
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.center,
-                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: context.brandSecondary,
-                              ),
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: context.inputBg,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: context.cardBorder),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: context.cardBorder),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: context.brandSecondary, width: 2),
+                    // Loose Pieces Selector (Always available)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Loose $secondaryUnit(s):',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
                                 ),
                               ),
-                              onChanged: onLooseChanged,
-                            ),
+                              Text(
+                                packSize > 1
+                                    ? 'Type directly or use + / - (Max ${packSize - 1})'
+                                    : 'Type directly or use + / -',
+                                style: TextStyle(fontSize: 11, color: context.textSecondary),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            icon: Icon(Icons.add_circle_rounded, color: context.brandSecondary, size: 28),
-                            onPressed: () {
-                              setSheetState(() {
-                                currentLoose++;
-                                if (currentLoose >= packSize) {
-                                  currentUnits++;
-                                  currentLoose = 0;
-                                  unitsTextController.text = '$currentUnits';
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.remove_circle_outline_rounded, color: context.brandSecondary, size: 28),
+                          onPressed: currentLoose > 0
+                              ? () {
+                                  setSheetState(() {
+                                    currentLoose--;
+                                    looseTextController.text = '$currentLoose';
+                                    syncSmartText();
+                                  });
                                 }
-                                looseTextController.text = '$currentLoose';
-                                syncSmartText();
-                              });
-                            },
+                              : null,
+                        ),
+                        SizedBox(
+                          width: 76,
+                          height: 44,
+                          child: TextFormField(
+                            controller: looseTextController,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: context.brandSecondary,
+                            ),
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: context.inputBg,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.cardBorder),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.cardBorder),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(color: context.brandSecondary, width: 2),
+                              ),
+                            ),
+                            onChanged: onLooseChanged,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.add_circle_rounded, color: context.brandSecondary, size: 28),
+                          onPressed: () {
+                            setSheetState(() {
+                              currentLoose++;
+                              if (packSize > 1 && currentLoose >= packSize) {
+                                currentUnits++;
+                                currentLoose = 0;
+                                unitsTextController.text = '$currentUnits';
+                              }
+                              looseTextController.text = '$currentLoose';
+                              syncSmartText();
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
 
-                      // Quick Loose Preset Chips
+                    // Quick Loose Preset Chips
+                    if (packSize > 1 || currentLoose > 0)
                       Wrap(
                         spacing: 8,
                         children: [
@@ -498,7 +614,6 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                             ),
                         ],
                       ),
-                    ],
 
                     const SizedBox(height: 16),
 
@@ -525,7 +640,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                               (currentUnits > 0 || currentLoose > 0)
                                   ? (packSize > 1
                                       ? 'Selected: $currentUnits $unit + $currentLoose $secondaryUnit = ${(currentUnits * packSize) + currentLoose} total $secondaryUnit'
-                                      : 'Selected: $currentUnits $unit')
+                                      : 'Selected: $currentUnits $unit + $currentLoose $secondaryUnit')
                                   : 'No quantity selected (Item will be removed)',
                               style: TextStyle(
                                 fontSize: 13,
@@ -802,115 +917,103 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                                               ),
                                             ),
                                             const SizedBox(height: 2),
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: context.softBlue,
-                                                    borderRadius: BorderRadius.circular(4),
-                                                    border: Border.all(color: context.softBlueBorder),
-                                                  ),
-                                                  child: Text(
-                                                    packSize > 1 ? '1 $unit = $packSize $secondaryUnit' : 'Unit: $unit',
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: context.softBlueText,
-                                                    ),
-                                                  ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: context.softBlue,
+                                                borderRadius: BorderRadius.circular(4),
+                                                border: Border.all(color: context.softBlueBorder),
+                                              ),
+                                              child: Text(
+                                                packSize > 1
+                                                    ? '1 $unit = $packSize $secondaryUnit'
+                                                    : 'Main: $unit • Loose: $secondaryUnit',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: context.softBlueText,
                                                 ),
-                                              ],
+                                              ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      // Stepper Buttons
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (isSelected) ...[
-                                            IconButton(
-                                              icon: Icon(Icons.remove_circle_outline_rounded, color: context.brandPrimary),
-                                              onPressed: () {
-                                                setState(() {
-                                                  if (itemDraft.quantity > 0) {
-                                                    itemDraft.quantity--;
-                                                    if (!itemDraft.hasSelection) {
-                                                      _selectedItems.remove(pId);
-                                                    }
-                                                  } else if (itemDraft.looseQuantity > 0) {
-                                                    itemDraft.looseQuantity = 0;
-                                                    if (!itemDraft.hasSelection) {
-                                                      _selectedItems.remove(pId);
-                                                    }
-                                                  }
-                                                });
-                                              },
-                                            ),
-                                          ],
-                                          IconButton(
-                                            icon: Icon(Icons.add_circle_rounded, color: context.brandPrimary),
-                                            onPressed: () {
-                                              setState(() {
-                                                if (itemDraft == null) {
-                                                  _selectedItems[pId] = BookingItemDraft(
-                                                    productId: pId,
-                                                    productName: p['name'] as String? ?? 'Product',
-                                                    unit: unit,
-                                                    packSize: packSize,
-                                                    secondaryUnit: secondaryUnit,
-                                                    quantity: 1,
-                                                  );
-                                                } else {
-                                                  itemDraft.quantity++;
-                                                }
-                                              });
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-
-                                  // Quantity Display / Custom Loose Button Row
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      if (isSelected)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: context.softOrange,
-                                            borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: context.softOrangeBorder),
-                                          ),
-                                          child: Text(
-                                            itemDraft.displayQuantity,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                              color: context.softOrangeText,
-                                            ),
-                                          ),
-                                        )
-                                      else
-                                        Text('0 selected', style: TextStyle(fontSize: 11, color: context.textSecondary)),
-
                                       TextButton.icon(
                                         onPressed: () => _showQuantitySheet(p),
                                         style: TextButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                           minimumSize: Size.zero,
                                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                         ),
                                         icon: Icon(Icons.edit_note_rounded, size: 16, color: context.brandPrimary),
                                         label: Text(
-                                          packSize > 1 ? 'Add Loose / .nos' : 'Custom Qty',
+                                          'Custom',
                                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.brandPrimary),
                                         ),
                                       ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+
+                                  // Per-item Main & Loose Steppers
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildInlineStepper(
+                                          context: context,
+                                          label: unit,
+                                          value: itemDraft?.quantity ?? 0,
+                                          accentColor: context.brandPrimary,
+                                          onDecrement: (itemDraft != null && itemDraft.quantity > 0)
+                                              ? () => _adjustProductQty(p, deltaUnits: -1)
+                                              : null,
+                                          onIncrement: () => _adjustProductQty(p, deltaUnits: 1),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _buildInlineStepper(
+                                          context: context,
+                                          label: secondaryUnit,
+                                          value: itemDraft?.looseQuantity ?? 0,
+                                          accentColor: context.brandSecondary,
+                                          onDecrement: (itemDraft != null && (itemDraft.looseQuantity > 0 || (packSize > 1 && itemDraft.quantity > 0)))
+                                              ? () => _adjustProductQty(p, deltaLoose: -1)
+                                              : null,
+                                          onIncrement: () => _adjustProductQty(p, deltaLoose: 1),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  // Per-item Summary Pill
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      if (isSelected)
+                                        Flexible(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: context.softOrange,
+                                              borderRadius: BorderRadius.circular(6),
+                                              border: Border.all(color: context.softOrangeBorder),
+                                            ),
+                                            child: Text(
+                                              'Main: ${itemDraft.quantity} $unit • Loose: ${itemDraft.looseQuantity} $secondaryUnit${packSize > 1 ? ' (${itemDraft.totalPieces} $secondaryUnit)' : ''}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: context.softOrangeText,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Text('0 selected', style: TextStyle(fontSize: 11, color: context.textSecondary)),
                                     ],
                                   ),
                                 ],

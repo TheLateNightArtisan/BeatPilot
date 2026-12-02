@@ -141,6 +141,9 @@ class BookingSyncService
         // Validate party hierarchy from master DB
         $partyId = $payload['party_id'] ?? null;
         $party = Party::withoutTenantScope()->with(['beat', 'area'])->find($partyId);
+        if (empty($tenantId) && $user->isSuperAdmin() && $party) {
+            $tenantId = $party->tenant_id;
+        }
         if (!$party || $party->tenant_id !== $tenantId) {
             return [
                 'op_id' => $opId,
@@ -286,7 +289,9 @@ class BookingSyncService
                 'area_name' => $party->area->name ?? 'Unknown Area',
                 'party_name' => $party->name,
                 'created_by_user_id' => BinaryUuid::uuidToBinary($user->id),
-                'created_by_role' => $user->role,
+                'created_by_role' => $user->isAdmin()
+                    ? 'admin'
+                    : (in_array($user->role, ['executive', 'manager'], true) ? $user->role : 'manager'),
                 'executive_id' => BinaryUuid::uuidToBinary($executiveId),
                 'status' => 'active',
                 'version' => 1,

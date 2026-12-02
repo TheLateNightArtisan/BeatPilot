@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/csv_parser.dart';
+import '../../../data/remote/master_api.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/bulk_csv_upload_sheet.dart';
 
@@ -60,99 +61,140 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
     );
   }
 
-  void _showAddExecutiveDialog() {
-    final nameCtrl = TextEditingController();
-    final usernameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
+  void _showExecutiveDialog({Map<String, dynamic>? existing}) {
+    final isEdit = existing != null;
+    final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final usernameCtrl = TextEditingController(text: existing?['username']?.toString() ?? '');
+    final phoneCtrl = TextEditingController(text: existing?['phone']?.toString() ?? '');
+    bool isActive = existing?['is_active'] != false;
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-        title: const Text('Add Booking Executive', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Executive Full Name *', hintText: 'Enter full name'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: usernameCtrl,
-                decoration: const InputDecoration(labelText: 'Username (for login) *', hintText: 'Enter login username'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Mobile Number', hintText: 'Enter mobile number'),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: context.softBlue,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: context.softBlueBorder),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
+          title: Text(
+            isEdit ? 'Edit Booking Executive' : 'Add Booking Executive',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Executive Full Name *', hintText: 'Enter full name'),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.pin_rounded, color: context.brandPrimary, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'No password needed. The executive will set their 6-digit MPIN directly on their mobile app upon first login.',
-                        style: TextStyle(fontSize: 11, color: context.softBlueText, height: 1.3),
-                      ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: usernameCtrl,
+                  decoration: const InputDecoration(labelText: 'Username (for login) *', hintText: 'Enter login username'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Mobile Number', hintText: 'Enter mobile number'),
+                ),
+                if (isEdit) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Account Active', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: const Text(
+                      'Inactive executives cannot log in',
+                      style: TextStyle(fontSize: 11),
                     ),
-                  ],
-                ),
-              ),
-            ],
+                    value: isActive,
+                    onChanged: (val) => setDialogState(() => isActive = val),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: context.softBlue,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: context.softBlueBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.pin_rounded, color: context.brandPrimary, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'No password needed. The executive will set their 6-digit MPIN directly on their mobile app upon first login.',
+                            style: TextStyle(fontSize: 11, color: context.softBlueText, height: 1.3),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final username = usernameCtrl.text.trim();
+
+                if (name.isEmpty || username.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Name and username are required.')),
+                  );
+                  return;
+                }
+
+                Navigator.pop(ctx);
+                setState(() => _isLoading = true);
+                try {
+                  final api = ref.read(masterApiProvider);
+                  if (isEdit) {
+                    await api.updateExecutive(
+                      id: existing['id'].toString(),
+                      name: name,
+                      username: username,
+                      phone: phoneCtrl.text.trim(),
+                      isActive: isActive,
+                    );
+                  } else {
+                    await api.createExecutive(
+                      name: name,
+                      username: username,
+                      phone: phoneCtrl.text.trim(),
+                    );
+                  }
+                  await _loadExecutives();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(isEdit ? 'Executive updated successfully!' : 'Executive added successfully!'),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    setState(() => _isLoading = false);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          MasterApi.extractErrorMessage(
+                            e,
+                            isEdit ? 'Could not update executive.' : 'Could not add executive.',
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: Text(isEdit ? 'Save Changes' : 'Add Executive'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              final username = usernameCtrl.text.trim();
-
-              if (name.isEmpty || username.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Name and username are required.')),
-                );
-                return;
-              }
-
-              Navigator.pop(ctx);
-              setState(() => _isLoading = true);
-              try {
-                await ref.read(masterApiProvider).createExecutive(
-                  name: name,
-                  username: username,
-                  phone: phoneCtrl.text.trim(),
-                );
-                await _loadExecutives();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Executive added successfully!')),
-                  );
-                }
-              } catch (_) {
-                if (mounted) {
-                  setState(() => _isLoading = false);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Could not add executive.')),
-                  );
-                }
-              }
-            },
-            child: const Text('Add Executive'),
-          ),
-        ],
       ),
     );
   }
@@ -172,7 +214,7 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddExecutiveDialog,
+        onPressed: () => _showExecutiveDialog(),
         icon: const Icon(Icons.person_add_rounded),
         label: const Text('Add Executive'),
       ),
@@ -204,7 +246,7 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                           alignment: WrapAlignment.center,
                           children: [
                             ElevatedButton.icon(
-                              onPressed: _showAddExecutiveDialog,
+                              onPressed: () => _showExecutiveDialog(),
                               icon: const Icon(Icons.person_add_rounded),
                               label: const Text('Add Executive'),
                             ),
@@ -224,31 +266,55 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                   itemCount: _executives.length,
                   itemBuilder: (ctx, i) {
                     final exec = _executives[i];
+                    final isActive = exec['is_active'] != false;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
+                        onTap: () => _showExecutiveDialog(existing: exec),
                         leading: CircleAvatar(
-                          backgroundColor: const Color(0xFFDBEAFE),
-                          child: const Icon(Icons.person_outline_rounded, color: Color(0xFF2563EB)),
+                          backgroundColor: isActive ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                          child: Icon(
+                            Icons.person_outline_rounded,
+                            color: isActive ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          ),
                         ),
                         title: Text(
                           exec['name'] ?? 'Executive',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
                         ),
                         subtitle: Text(
-                          '@${exec['username'] ?? ''} • ${exec['phone'] ?? 'No phone'}',
+                          '@${exec['username'] ?? ''} • ${(exec['phone'] != null && exec['phone'].toString().isNotEmpty) ? exec['phone'] : 'No phone'}',
                           style: TextStyle(fontSize: 12, color: context.textSecondary),
                         ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Text(
-                            'Active',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: isActive ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                isActive ? 'Active' : 'Inactive',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              tooltip: 'Edit Executive',
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.all(4),
+                              color: context.textSecondary,
+                              onPressed: () => _showExecutiveDialog(existing: exec),
+                            ),
+                          ],
                         ),
                       ),
                     );

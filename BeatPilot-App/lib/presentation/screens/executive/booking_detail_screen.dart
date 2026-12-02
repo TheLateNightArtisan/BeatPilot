@@ -283,14 +283,14 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                           final secondaryUnit = item['secondary_unit']?.toString() ?? 'Nos';
 
                           String displayQty;
-                          if (packSize <= 1) {
-                            displayQty = '$qty $unit';
-                          } else if (qty > 0 && looseQty > 0) {
+                          if (qty > 0 && looseQty > 0) {
                             displayQty = '$qty $unit + $looseQty $secondaryUnit';
                           } else if (qty > 0) {
                             displayQty = '$qty $unit';
-                          } else {
+                          } else if (looseQty > 0) {
                             displayQty = '$looseQty $secondaryUnit';
+                          } else {
+                            displayQty = '0 $unit';
                           }
 
                           return Row(

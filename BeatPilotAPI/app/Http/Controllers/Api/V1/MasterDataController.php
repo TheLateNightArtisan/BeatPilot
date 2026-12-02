@@ -167,6 +167,46 @@ class MasterDataController extends Controller
         return $this->successResponse($beat, 'Beat created successfully', 201);
     }
 
+    public function updateBeat(Request $request, string $id): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $beat = Beat::where('tenant_id', $tenantId)->find($id);
+        if (!$beat) {
+            return $this->errorResponse('Beat not found.', 404);
+        }
+
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:120',
+                Rule::unique('master.beats', 'name')
+                    ->where('tenant_id', $tenantId)
+                    ->ignore($beat->id),
+            ],
+            'code' => 'nullable|string|max:30',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $beat->update([
+            'name' => trim($validated['name']),
+            'code' => array_key_exists('code', $validated)
+                ? (($validated['code'] !== null && trim($validated['code']) !== '') ? trim($validated['code']) : null)
+                : $beat->code,
+            'is_active' => array_key_exists('is_active', $validated)
+                ? (bool) $validated['is_active']
+                : $beat->is_active,
+        ]);
+
+        return $this->successResponse($beat->fresh(), 'Beat updated successfully');
+    }
+
     // --- AREAS ---
     public function getAreas(Request $request): JsonResponse
     {
@@ -205,6 +245,52 @@ class MasterDataController extends Controller
         ]);
 
         return $this->successResponse($area, 'Area created successfully', 201);
+    }
+
+    public function updateArea(Request $request, string $id): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $area = Area::where('tenant_id', $tenantId)->find($id);
+        if (!$area) {
+            return $this->errorResponse('Area not found.', 404);
+        }
+
+        $validated = $request->validate([
+            'beat_id' => 'required|string',
+            'name' => 'required|string|max:120',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $beat = Beat::where('tenant_id', $tenantId)->find($validated['beat_id']);
+        if (!$beat) {
+            return $this->errorResponse('Invalid beat for your vendor account.', 403);
+        }
+
+        $cleanName = trim($validated['name']);
+        $duplicateExists = Area::where('tenant_id', $tenantId)
+            ->where('beat_id', $beat->id)
+            ->where('name', $cleanName)
+            ->where('id', '!=', $area->id)
+            ->exists();
+        if ($duplicateExists) {
+            return $this->errorResponse('An area with this name already exists in the selected beat.', 422);
+        }
+
+        $area->update([
+            'beat_id' => $beat->id,
+            'name' => $cleanName,
+            'is_active' => array_key_exists('is_active', $validated)
+                ? (bool) $validated['is_active']
+                : $area->is_active,
+        ]);
+
+        return $this->successResponse($area->fresh('beat:id,name'), 'Area updated successfully');
     }
 
     public function sampleBeatAreaCsv(): \Illuminate\Http\Response
@@ -338,8 +424,18 @@ class MasterDataController extends Controller
     {
         if ($res = $this->checkManagerOrAdmin($request)) return $res;
 
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
         $validated = $request->validate([
-            'name' => 'required|string|max:150',
+            'name' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('master.products', 'name')->where('tenant_id', $tenantId),
+            ],
             'unit' => 'nullable|string|max:30',
             'pack_size' => 'nullable|integer|min:1',
             'secondary_unit' => 'nullable|string|max:20',
@@ -347,8 +443,8 @@ class MasterDataController extends Controller
         ]);
 
         $product = Product::create([
-            'tenant_id' => $request->user()->tenant_id,
-            'name' => $validated['name'],
+            'tenant_id' => $tenantId,
+            'name' => trim($validated['name']),
             'unit' => $validated['unit'] ?? 'Bag',
             'pack_size' => $validated['pack_size'] ?? 1,
             'secondary_unit' => $validated['secondary_unit'] ?? 'Nos',
@@ -357,6 +453,66 @@ class MasterDataController extends Controller
         ]);
 
         return $this->successResponse($product, 'Product created successfully', 201);
+    }
+
+    public function updateProduct(Request $request, string $id): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $product = Product::where('tenant_id', $tenantId)->find($id);
+        if (!$product) {
+            return $this->errorResponse('Product not found.', 404);
+        }
+
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('master.products', 'name')
+                    ->where('tenant_id', $tenantId)
+                    ->ignore($product->id),
+            ],
+            'unit' => 'nullable|string|max:30',
+            'pack_size' => 'nullable|integer|min:1',
+            'secondary_unit' => 'nullable|string|max:20',
+            'sort_order' => 'nullable|integer',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $newName = trim($validated['name']);
+        if ($product->isLocked() && $newName !== $product->name) {
+            return $this->errorResponse(
+                'Product name is permanently locked because bookings already exist for this item.',
+                422
+            );
+        }
+
+        $product->update([
+            'name' => $newName,
+            'unit' => array_key_exists('unit', $validated) && $validated['unit'] !== null
+                ? trim($validated['unit'])
+                : $product->unit,
+            'pack_size' => array_key_exists('pack_size', $validated) && $validated['pack_size'] !== null
+                ? (int) $validated['pack_size']
+                : $product->pack_size,
+            'secondary_unit' => array_key_exists('secondary_unit', $validated) && $validated['secondary_unit'] !== null
+                ? trim($validated['secondary_unit'])
+                : $product->secondary_unit,
+            'sort_order' => array_key_exists('sort_order', $validated) && $validated['sort_order'] !== null
+                ? (int) $validated['sort_order']
+                : $product->sort_order,
+            'is_active' => array_key_exists('is_active', $validated)
+                ? (bool) $validated['is_active']
+                : $product->is_active,
+        ]);
+
+        return $this->successResponse($product->fresh(), 'Product updated successfully');
     }
 
     public function sampleProductCsv(): \Illuminate\Http\Response
@@ -548,6 +704,59 @@ class MasterDataController extends Controller
         ]);
 
         return $this->successResponse($party, 'Party created successfully', 201);
+    }
+
+    public function updateParty(Request $request, string $id): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $party = Party::where('tenant_id', $tenantId)->find($id);
+        if (!$party) {
+            return $this->errorResponse('Party not found.', 404);
+        }
+
+        $validated = $request->validate([
+            'beat_id' => 'required|string',
+            'area_id' => 'required|string',
+            'name' => 'required|string|max:150',
+            'owner_name' => 'nullable|string|max:120',
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $beat = Beat::where('tenant_id', $tenantId)->find($validated['beat_id']);
+        if (!$beat) {
+            return $this->errorResponse('Invalid route beat for your vendor account.', 403);
+        }
+
+        $area = Area::where('tenant_id', $tenantId)
+            ->where('beat_id', $beat->id)
+            ->find($validated['area_id']);
+        if (!$area) {
+            return $this->errorResponse('Invalid sub-area for this beat.', 403);
+        }
+
+        $nullableTrim = fn (?string $val): ?string => ($val !== null && trim($val) !== '') ? trim($val) : null;
+
+        $party->update([
+            'beat_id' => $beat->id,
+            'area_id' => $area->id,
+            'name' => trim($validated['name']),
+            'owner_name' => array_key_exists('owner_name', $validated) ? $nullableTrim($validated['owner_name']) : $party->owner_name,
+            'phone' => array_key_exists('phone', $validated) ? $nullableTrim($validated['phone']) : $party->phone,
+            'address' => array_key_exists('address', $validated) ? $nullableTrim($validated['address']) : $party->address,
+            'is_active' => array_key_exists('is_active', $validated)
+                ? (bool) $validated['is_active']
+                : $party->is_active,
+        ]);
+
+        return $this->successResponse($party->fresh(['beat:id,name', 'area:id,name']), 'Party updated successfully');
     }
 
     public function sampleCsv(): \Illuminate\Http\Response
@@ -751,6 +960,64 @@ class MasterDataController extends Controller
             'role' => $user->role,
             'phone' => $user->phone,
         ], 'Booking executive registered successfully', 201);
+    }
+
+    public function updateExecutive(Request $request, string $id): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $user = User::where('tenant_id', $tenantId)
+            ->where('role', 'executive')
+            ->find($id);
+        if (!$user) {
+            return $this->errorResponse('Booking executive not found.', 404);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'username' => [
+                'required',
+                'string',
+                'max:60',
+                Rule::unique('master.users', 'username')->ignore($user->id),
+            ],
+            'phone' => 'nullable|string|max:20',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $newIsActive = array_key_exists('is_active', $validated)
+            ? (bool) $validated['is_active']
+            : (bool) $user->is_active;
+
+        $user->update([
+            'name' => trim($validated['name']),
+            'username' => trim($validated['username']),
+            'phone' => array_key_exists('phone', $validated)
+                ? (($validated['phone'] !== null && trim($validated['phone']) !== '') ? trim($validated['phone']) : null)
+                : $user->phone,
+            'is_active' => $newIsActive,
+        ]);
+
+        if (!$newIsActive) {
+            $user->tokens()->delete();
+        }
+
+        return $this->successResponse([
+            'id' => $user->id,
+            'tenant_id' => $user->tenant_id,
+            'role' => $user->role,
+            'name' => $user->name,
+            'username' => $user->username,
+            'phone' => $user->phone,
+            'is_active' => (bool) $user->is_active,
+            'last_login_at' => $user->last_login_at,
+            'created_at' => $user->created_at,
+        ], 'Booking executive updated successfully');
     }
 
     public function sampleExecutiveCsv(): \Illuminate\Http\Response

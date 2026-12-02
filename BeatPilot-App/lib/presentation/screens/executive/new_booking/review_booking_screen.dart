@@ -103,13 +103,16 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
         context.go('/executive');
       } else {
         setState(() => _isSubmitting = false);
-        final shortErr = msg.length > 50 ? 'Failed to submit order. Please retry.' : msg;
+        final cleanMsg = msg.trim();
+        final shortErr = cleanMsg.isEmpty
+            ? 'Failed to submit order. Please retry.'
+            : (cleanMsg.length > 120 ? '${cleanMsg.substring(0, 117)}...' : cleanMsg);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppConstants.errorRed,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            content: Text(shortErr),
+            content: Text(shortErr, maxLines: 3, overflow: TextOverflow.ellipsis),
           ),
         );
       }
@@ -164,7 +167,7 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
           // Scrollable Summary
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -357,14 +360,18 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                                   'Total Summary:',
                                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.softBlueText),
                                 ),
-                                Text(
-                                  widget.draft.totalLooseQuantity > 0
-                                      ? '${widget.draft.totalQuantity} units + ${widget.draft.totalLooseQuantity} loose (${widget.draft.totalPieces} total pieces)'
-                                      : '${widget.draft.totalQuantity} units',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: context.brandPrimary,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    widget.draft.totalLooseQuantity > 0
+                                        ? '${widget.draft.totalQuantity} units + ${widget.draft.totalLooseQuantity} loose (${widget.draft.totalPieces} total pieces)'
+                                        : '${widget.draft.totalQuantity} units',
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: context.brandPrimary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -431,46 +438,56 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
               ),
             ),
           ),
-
-          // Bottom Confirmation Action Bar
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: context.cardBg,
-              border: Border(top: BorderSide(color: context.cardBorder)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, -3),
-                ),
-              ],
+        ],
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: context.cardBg,
+          border: Border(top: BorderSide(color: context.cardBorder)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 8,
+              offset: const Offset(0, -3),
             ),
-            child: SafeArea(
-              child: ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : _handleConfirmSubmit,
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Colors.white)),
-                      )
-                    : const Icon(Icons.check_circle_rounded, color: Colors.white),
-                label: Text(
-                  _isSubmitting ? 'Recording Booking...' : 'Confirm & Submit Booking',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppConstants.primaryOrange,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
-                  ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton.icon(
+              onPressed: _isSubmitting ? null : _handleConfirmSubmit,
+              icon: _isSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    )
+                  : const Icon(Icons.check_circle_rounded, color: Colors.white),
+              label: Text(
+                _isSubmitting ? 'Recording Booking...' : 'Confirm & Submit Booking',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppConstants.primaryOrange,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 50),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/csv_parser.dart';
+import '../../../data/remote/master_api.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/bulk_csv_upload_sheet.dart';
 
@@ -67,15 +68,19 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
     );
   }
 
-  void _showAddBeatDialog() {
-    final nameCtrl = TextEditingController();
-    final codeCtrl = TextEditingController();
+  void _showBeatDialog({Map<String, dynamic>? existing}) {
+    final isEdit = existing != null;
+    final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final codeCtrl = TextEditingController(text: existing?['code']?.toString() ?? '');
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-        title: const Text('Add New Route Beat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Text(
+          isEdit ? 'Edit Route Beat' : 'Add New Route Beat',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -99,25 +104,44 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
               Navigator.pop(ctx);
               setState(() => _isLoading = true);
               try {
-                await ref.read(masterApiProvider).createBeat(name: name, code: codeCtrl.text.trim());
+                final api = ref.read(masterApiProvider);
+                if (isEdit) {
+                  await api.updateBeat(
+                    id: existing['id'].toString(),
+                    name: name,
+                    code: codeCtrl.text.trim(),
+                  );
+                } else {
+                  await api.createBeat(name: name, code: codeCtrl.text.trim());
+                }
                 await _loadData();
-              } catch (_) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(isEdit ? 'Beat updated!' : 'Beat added!')),
+                  );
+                }
+              } catch (e) {
                 if (mounted) {
                   setState(() => _isLoading = false);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Could not add beat.')),
+                    SnackBar(
+                      content: Text(
+                        MasterApi.extractErrorMessage(e, isEdit ? 'Could not update beat.' : 'Could not add beat.'),
+                      ),
+                    ),
                   );
                 }
               }
             },
-            child: const Text('Add Beat'),
+            child: Text(isEdit ? 'Save Changes' : 'Add Beat'),
           ),
         ],
       ),
     );
   }
 
-  void _showAddAreaDialog() {
+  void _showAreaDialog({Map<String, dynamic>? existing, String? initialBeatId}) {
+    final isEdit = existing != null;
     if (_beats.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please add at least one Beat first before creating an Area.')),
@@ -125,15 +149,20 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
       return;
     }
 
-    final nameCtrl = TextEditingController();
-    String selectedBeatId = _beats.first['id'] as String;
+    final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final candidateBeatId = existing?['beat_id']?.toString() ?? initialBeatId;
+    final hasMatchingBeat = candidateBeatId != null && _beats.any((b) => b['id']?.toString() == candidateBeatId);
+    String selectedBeatId = hasMatchingBeat ? candidateBeatId : _beats.first['id'].toString();
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-          title: const Text('Add Sub-Area', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          title: Text(
+            isEdit ? 'Edit Sub-Area' : 'Add Sub-Area',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -141,8 +170,8 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                 value: selectedBeatId,
                 decoration: const InputDecoration(labelText: 'Assign to Beat *'),
                 items: _beats.map((b) => DropdownMenuItem(
-                  value: b['id'] as String,
-                  child: Text(b['name'] as String),
+                  value: b['id'].toString(),
+                  child: Text(b['name']?.toString() ?? 'Beat'),
                 )).toList(),
                 onChanged: (val) {
                   if (val != null) setDialogState(() => selectedBeatId = val);
@@ -164,18 +193,36 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                 Navigator.pop(ctx);
                 setState(() => _isLoading = true);
                 try {
-                  await ref.read(masterApiProvider).createArea(beatId: selectedBeatId, name: name);
+                  final api = ref.read(masterApiProvider);
+                  if (isEdit) {
+                    await api.updateArea(
+                      id: existing['id'].toString(),
+                      beatId: selectedBeatId,
+                      name: name,
+                    );
+                  } else {
+                    await api.createArea(beatId: selectedBeatId, name: name);
+                  }
                   await _loadData();
-                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(isEdit ? 'Area updated!' : 'Area added!')),
+                    );
+                  }
+                } catch (e) {
                   if (mounted) {
                     setState(() => _isLoading = false);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Could not add area.')),
+                      SnackBar(
+                        content: Text(
+                          MasterApi.extractErrorMessage(e, isEdit ? 'Could not update area.' : 'Could not add area.'),
+                        ),
+                      ),
                     );
                   }
                 }
               },
-              child: const Text('Add Area'),
+              child: Text(isEdit ? 'Save Changes' : 'Add Area'),
             ),
           ],
         ),
@@ -198,7 +245,7 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddBeatDialog,
+        onPressed: () => _showBeatDialog(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('New Beat'),
       ),
@@ -230,7 +277,7 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                           alignment: WrapAlignment.center,
                           children: [
                             ElevatedButton.icon(
-                              onPressed: _showAddBeatDialog,
+                              onPressed: () => _showBeatDialog(),
                               icon: const Icon(Icons.add_rounded),
                               label: const Text('Create Beat'),
                             ),
@@ -282,6 +329,16 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.softBlueText),
                                     ),
                                   ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, size: 18),
+                                  tooltip: 'Edit Beat',
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints(),
+                                  padding: const EdgeInsets.all(4),
+                                  color: context.textSecondary,
+                                  onPressed: () => _showBeatDialog(existing: beat),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 10),
@@ -293,7 +350,7 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                                   style: TextStyle(fontSize: 12, color: context.textSecondary),
                                 ),
                                 TextButton.icon(
-                                  onPressed: _showAddAreaDialog,
+                                  onPressed: () => _showAreaDialog(initialBeatId: beatId?.toString()),
                                   icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
                                   label: const Text('+ Area', style: TextStyle(fontSize: 12)),
                                 ),
@@ -304,9 +361,12 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
-                                children: beatAreas.map((a) => Chip(
+                                children: beatAreas.map((a) => ActionChip(
+                                  avatar: Icon(Icons.edit_outlined, size: 14, color: context.textSecondary),
                                   label: Text(a['name'] ?? '', style: const TextStyle(fontSize: 11)),
+                                  tooltip: 'Edit Area',
                                   backgroundColor: context.isDark ? AppConstants.surfaceDark : AppConstants.surfaceLight,
+                                  onPressed: () => _showAreaDialog(existing: a, initialBeatId: beatId?.toString()),
                                 )).toList(),
                               ),
                             ],
