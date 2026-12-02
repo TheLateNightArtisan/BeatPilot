@@ -57,14 +57,18 @@ class SecureStorageService {
     required String role,
     required String userId,
     required String tenantId,
+    String? tenantName,
     String? name,
     String? username,
+    String? phone,
   }) async {
     await _storage.write(key: AppConstants.keyAuthToken, value: token);
     await _storage.write(key: AppConstants.keyUserRole, value: role);
     await _storage.write(key: AppConstants.keyUserId, value: userId);
     await _storage.write(key: AppConstants.keyTenantId, value: tenantId);
+    if (tenantName != null) await _storage.write(key: 'beatpilot_tenant_name', value: tenantName);
     if (name != null) await _storage.write(key: 'beatpilot_user_name', value: name);
+    if (phone != null) await _storage.write(key: 'beatpilot_user_phone', value: phone);
     if (username != null) {
       await _storage.write(key: 'beatpilot_user_username', value: username);
       await saveLastUsername(username);
@@ -77,8 +81,10 @@ class SecureStorageService {
       'role': await _storage.read(key: AppConstants.keyUserRole),
       'userId': await _storage.read(key: AppConstants.keyUserId),
       'tenantId': await _storage.read(key: AppConstants.keyTenantId),
+      'tenantName': await _storage.read(key: 'beatpilot_tenant_name'),
       'name': await _storage.read(key: 'beatpilot_user_name'),
       'username': await _storage.read(key: 'beatpilot_user_username'),
+      'phone': await _storage.read(key: 'beatpilot_user_phone'),
     };
   }
 

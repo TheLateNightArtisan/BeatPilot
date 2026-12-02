@@ -1,11 +1,6 @@
 name: Build BeatPilot Production APK
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'BeatPilot-App/**'
-      - '.github/workflows/build-release-apk.yml'
   workflow_dispatch:
     inputs:
       google_services_json_b64:
@@ -16,6 +11,10 @@ on:
         description: 'API Base URL for the build'
         required: false
         default: 'https://api.beatpilot.app/api/v1/'
+      create_release:
+        description: 'Attach built APKs to a GitHub Release (true/false)'
+        required: false
+        default: 'false'
 
 jobs:
   build-apk:
@@ -90,7 +89,7 @@ jobs:
 
       - name: Create Public GitHub Release
         uses: softprops/action-gh-release@v2
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event.inputs.create_release == 'true'
         with:
           files: BeatPilot-App/build/app/outputs/flutter-apk/*.apk
           tag_name: v${{ steps.app_version.outputs.version }}-build-${{ github.run_number }}

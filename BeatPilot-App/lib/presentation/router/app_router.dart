@@ -15,9 +15,20 @@ import '../screens/master/master_beats_screen.dart';
 import '../screens/master/master_executives_screen.dart';
 import '../screens/master/master_parties_screen.dart';
 import '../screens/master/master_products_screen.dart';
+import '../screens/profile/profile_screen.dart';
 import '../screens/sync/sync_center_screen.dart';
+import '../widgets/app_bottom_nav_bar.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
+final shellNavigatorKey = GlobalKey<NavigatorState>();
+
+int _resolveBottomNavIndex(String path) {
+  if (path.startsWith('/executive/new')) return 1;
+  if (path.startsWith('/executive/history') || path.startsWith('/executive/booking')) return 2;
+  if (path.startsWith('/sync-center')) return 3;
+  if (path.startsWith('/profile')) return 4;
+  return 0;
+}
 
 final appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
@@ -27,144 +38,161 @@ final appRouter = GoRouter(
       path: '/login',
       builder: (context, state) => const LoginScreen(),
     ),
-    GoRoute(
-      path: '/executive',
-      builder: (context, state) => const ExecutiveHomeScreen(),
-    ),
-    GoRoute(
-      path: '/manager',
-      builder: (context, state) => const ManagerDashboardScreen(),
-    ),
-    GoRoute(
-      path: '/admin',
-      builder: (context, state) => const AdminDashboardScreen(),
-    ),
-    GoRoute(
-      path: '/master/beats',
-      builder: (context, state) => const MasterBeatsScreen(),
-    ),
-    GoRoute(
-      path: '/master/products',
-      builder: (context, state) => const MasterProductsScreen(),
-    ),
-    GoRoute(
-      path: '/master/parties',
-      builder: (context, state) => const MasterPartiesScreen(),
-    ),
-    GoRoute(
-      path: '/master/executives',
-      builder: (context, state) => const MasterExecutivesScreen(),
-    ),
-    GoRoute(
-      path: '/executive/new/party',
-      builder: (context, state) => const SelectBeatPartyScreen(),
-    ),
-    GoRoute(
-      path: '/executive/new/products',
-      builder: (context, state) {
-        final rawExtra = state.extra;
-        final extra = rawExtra is Map ? Map<String, dynamic>.from(rawExtra) : <String, dynamic>{};
-        final rawParty = extra['party'];
-        final party = rawParty is Map ? Map<String, dynamic>.from(rawParty) : <String, dynamic>{'name': 'Retailer'};
-        final rawBeat = extra['beat'];
-        final beat = rawBeat is Map ? Map<String, dynamic>.from(rawBeat) : <String, dynamic>{'name': 'Beat'};
-        final rawArea = extra['area'];
-        final area = rawArea is Map ? Map<String, dynamic>.from(rawArea) : <String, dynamic>{'name': 'Area'};
-
-        return SelectProductsScreen(
-          party: party,
-          beat: beat,
-          area: area,
+    ShellRoute(
+      navigatorKey: shellNavigatorKey,
+      builder: (context, state, child) {
+        final navIndex = _resolveBottomNavIndex(state.uri.path);
+        return Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: child,
+          bottomNavigationBar: AppBottomNavBar(currentIndex: navIndex),
         );
       },
-    ),
-    GoRoute(
-      path: '/executive/new/review',
-      builder: (context, state) {
-        final extra = state.extra;
-        final draft = extra is BookingDraft
-            ? extra
-            : BookingDraft(
-                partyName: 'Retailer',
-                beatName: 'Beat',
-                areaName: 'Area',
-                items: {},
-              );
+      routes: [
+        GoRoute(
+          path: '/executive',
+          builder: (context, state) => const ExecutiveHomeScreen(),
+        ),
+        GoRoute(
+          path: '/manager',
+          builder: (context, state) => const ManagerDashboardScreen(),
+        ),
+        GoRoute(
+          path: '/admin',
+          builder: (context, state) => const AdminDashboardScreen(),
+        ),
+        GoRoute(
+          path: '/master/beats',
+          builder: (context, state) => const MasterBeatsScreen(),
+        ),
+        GoRoute(
+          path: '/master/products',
+          builder: (context, state) => const MasterProductsScreen(),
+        ),
+        GoRoute(
+          path: '/master/parties',
+          builder: (context, state) => const MasterPartiesScreen(),
+        ),
+        GoRoute(
+          path: '/master/executives',
+          builder: (context, state) => const MasterExecutivesScreen(),
+        ),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => const ProfileScreen(),
+        ),
+        GoRoute(
+          path: '/executive/new/party',
+          builder: (context, state) => const SelectBeatPartyScreen(),
+        ),
+        GoRoute(
+          path: '/executive/new/products',
+          builder: (context, state) {
+            final rawExtra = state.extra;
+            final extra = rawExtra is Map ? Map<String, dynamic>.from(rawExtra) : <String, dynamic>{};
+            final rawParty = extra['party'];
+            final party = rawParty is Map ? Map<String, dynamic>.from(rawParty) : <String, dynamic>{'name': 'Retailer'};
+            final rawBeat = extra['beat'];
+            final beat = rawBeat is Map ? Map<String, dynamic>.from(rawBeat) : <String, dynamic>{'name': 'Beat'};
+            final rawArea = extra['area'];
+            final area = rawArea is Map ? Map<String, dynamic>.from(rawArea) : <String, dynamic>{'name': 'Area'};
 
-        return ReviewBookingScreen(
-          draft: draft,
-          isOnline: true,
-          onEditItems: () => context.pop(),
-        );
-      },
-    ),
-    GoRoute(
-      path: '/executive/history',
-      builder: (context, state) => BookingHistoryScreen(
-        onBookingTapped: (id) => context.push('/executive/booking/$id'),
-        onNewBookingPressed: () => context.push('/executive/new/party'),
-      ),
-    ),
-    GoRoute(
-      path: '/executive/booking/:id',
-      builder: (context, state) {
-        final id = state.pathParameters['id'] ?? 'b1';
-        final rawExtra = state.extra;
-        final Map<String, dynamic>? extraBooking = rawExtra is Map
-            ? Map<String, dynamic>.from(rawExtra)
-            : null;
+            return SelectProductsScreen(
+              party: party,
+              beat: beat,
+              area: area,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/executive/new/review',
+          builder: (context, state) {
+            final extra = state.extra;
+            final draft = extra is BookingDraft
+                ? extra
+                : BookingDraft(
+                    partyName: 'Retailer',
+                    beatName: 'Beat',
+                    areaName: 'Area',
+                    items: {},
+                  );
 
-        final booking = extraBooking ?? {
-          'id': id,
-          'booking_no': 'Order #$id',
-          'party_name': 'Customer Retailer',
-          'beat_name': '-',
-          'area_name': '-',
-          'booking_date': 'Today',
-          'status': 'synced',
-          'total_qty': 0,
-        };
+            return ReviewBookingScreen(
+              draft: draft,
+              isOnline: true,
+              onEditItems: () => context.pop(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/executive/history',
+          builder: (context, state) => BookingHistoryScreen(
+            onBookingTapped: (id) => context.push('/executive/booking/$id'),
+            onNewBookingPressed: () => context.go('/executive/new/party'),
+          ),
+        ),
+        GoRoute(
+          path: '/executive/booking/:id',
+          builder: (context, state) {
+            final id = state.pathParameters['id'] ?? 'b1';
+            final rawExtra = state.extra;
+            final Map<String, dynamic>? extraBooking = rawExtra is Map
+                ? Map<String, dynamic>.from(rawExtra)
+                : null;
 
-        List<Map<String, dynamic>> items = [];
-        final rawItems = booking['items'];
-        if (rawItems is List) {
-          items = rawItems
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        } else if (rawItems is String && rawItems.isNotEmpty) {
-          try {
-            final decoded = jsonDecode(rawItems);
-            if (decoded is List) {
-              items = decoded
+            final booking = extraBooking ?? {
+              'id': id,
+              'booking_no': 'Order #$id',
+              'party_name': 'Customer Retailer',
+              'beat_name': '-',
+              'area_name': '-',
+              'booking_date': 'Today',
+              'status': 'synced',
+              'total_qty': 0,
+            };
+
+            List<Map<String, dynamic>> items = [];
+            final rawItems = booking['items'];
+            if (rawItems is List) {
+              items = rawItems
                   .whereType<Map>()
                   .map((e) => Map<String, dynamic>.from(e))
                   .toList();
+            } else if (rawItems is String && rawItems.isNotEmpty) {
+              try {
+                final decoded = jsonDecode(rawItems);
+                if (decoded is List) {
+                  items = decoded
+                      .whereType<Map>()
+                      .map((e) => Map<String, dynamic>.from(e))
+                      .toList();
+                }
+              } catch (_) {}
             }
-          } catch (_) {}
-        }
 
-        return BookingDetailScreen(
-          booking: booking,
-          items: items,
-          onCancelBooking: (reason) => context.pop(),
-          onEditBooking: () => context.push('/executive/new/products'),
-        );
-      },
-    ),
-    GoRoute(
-      path: '/sync-center',
-      builder: (context, state) => SyncCenterScreen(
-        pendingCount: 0,
-        syncedCount: 0,
-        conflictCount: 0,
-        failedCount: 0,
-        isSyncing: false,
-        isOnline: true,
-        lastSyncTime: 'Never',
-        onSyncNow: () {},
-        operations: const [],
-      ),
+            return BookingDetailScreen(
+              booking: booking,
+              items: items,
+              onCancelBooking: (reason) => context.pop(),
+              onEditBooking: () => context.push('/executive/new/products'),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/sync-center',
+          builder: (context, state) => SyncCenterScreen(
+            pendingCount: 0,
+            syncedCount: 0,
+            conflictCount: 0,
+            failedCount: 0,
+            isSyncing: false,
+            isOnline: true,
+            lastSyncTime: 'Never',
+            onSyncNow: () {},
+            operations: const [],
+          ),
+        ),
+      ],
     ),
   ],
 );

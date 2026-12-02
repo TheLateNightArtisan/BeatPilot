@@ -124,7 +124,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                         child: OutlinedButton.icon(
                           onPressed: () async {
                             try {
-                              final result = await FilePicker.pickFiles(
+                              final result = await FilePicker.platform.pickFiles(
                                 type: FileType.custom,
                                 allowedExtensions: ['csv', 'txt'],
                                 withData: true,
@@ -174,7 +174,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                     maxLines: 4,
                     decoration: const InputDecoration(
                       labelText: 'Or Paste CSV Content Here',
-                      hintText: 'Shop Name,Beat Name,Area Name,Owner Name,Phone,Address\nStore 1,North Beat,Main Market,Ramesh,9825000000,Shop 1',
+                      hintText: 'Shop Name,Beat Name,Area Name,Owner Name,Phone,Address\nStore 1,North Beat,Main Market,Owner,0000000000,Shop 1',
                     ),
                     onChanged: (val) => updatePreview(val),
                   ),
@@ -340,23 +340,23 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Shop / Business Name *', hintText: 'e.g. Krishna Kirana'),
+                  decoration: const InputDecoration(labelText: 'Shop / Business Name *', hintText: 'Enter shop name'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: ownerCtrl,
-                  decoration: const InputDecoration(labelText: 'Owner / Contact Person', hintText: 'e.g. Ramesh Patel'),
+                  decoration: const InputDecoration(labelText: 'Owner / Contact Person', hintText: 'Enter owner name'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone Number', hintText: 'e.g. 9876543210'),
+                  decoration: const InputDecoration(labelText: 'Phone Number', hintText: 'Enter phone number'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: addrCtrl,
-                  decoration: const InputDecoration(labelText: 'Shop Address', hintText: 'Shop 12, Clock Tower'),
+                  decoration: const InputDecoration(labelText: 'Shop Address', hintText: 'Enter shop address'),
                 ),
               ],
             ),

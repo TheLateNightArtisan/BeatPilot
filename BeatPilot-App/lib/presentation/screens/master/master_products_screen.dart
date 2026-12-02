@@ -118,7 +118,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                         child: OutlinedButton.icon(
                           onPressed: () async {
                             try {
-                              final result = await FilePicker.pickFiles(
+                              final result = await FilePicker.platform.pickFiles(
                                 type: FileType.custom,
                                 allowedExtensions: ['csv', 'txt'],
                                 withData: true,

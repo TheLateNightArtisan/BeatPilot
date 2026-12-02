@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
-import '../../core/demo/demo_data.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../domain/models/booking_draft.dart';
 import '../remote/sync_api.dart';
@@ -22,7 +21,8 @@ final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
 class BookingRepository {
   final SyncApi syncApi;
   final SecureStorageService storage;
-  static const String _kLocalBookingsKey = 'beatpilot_cached_bookings_v2';
+  static const String _kLegacyBookingsKey = 'beatpilot_cached_bookings_v2';
+  static const String _kLocalBookingsPrefix = 'beatpilot_cached_bookings_v3_';
 
   BookingRepository({
     required this.syncApi,
@@ -131,23 +131,17 @@ class BookingRepository {
         }
       }
     } catch (e) {
-      // Offline / Demo fallback: keep in local store as confirmed/pending
-      final isDemo = executiveId.startsWith('demo-');
-      final assignedNo = isDemo
-          ? 'BP-DEMO-${(DateTime.now().millisecondsSinceEpoch % 1000).toString().padLeft(3, '0')}'
-          : 'Offline Pending';
-      localBooking['booking_no'] = assignedNo;
-      localBooking['status'] = isDemo ? 'synced' : 'pending';
+      // Offline fallback: keep in local store as pending sync
+      localBooking['booking_no'] = 'Offline Pending';
+      localBooking['status'] = 'pending';
       await _updateLocalBooking(bookingId, localBooking);
 
       return {
         'success': true,
         'is_online': false,
         'booking_id': bookingId,
-        'booking_no': assignedNo,
-        'message': isDemo
-            ? 'Order $assignedNo confirmed locally in Demo Mode.'
-            : 'Booking saved locally on device. Will auto-sync when online.',
+        'booking_no': 'Offline Pending',
+        'message': 'Booking saved locally on device. Will auto-sync when online.',
       };
     }
 
@@ -181,7 +175,7 @@ class BookingRepository {
 
       for (final l in localBookings) {
         final id = l['id']?.toString() ?? '';
-        if (id.isNotEmpty && !merged.containsKey(id)) {
+        if (id.isNotEmpty && !id.startsWith('demo-') && !merged.containsKey(id)) {
           merged[id] = l;
         }
       }
@@ -241,21 +235,45 @@ class BookingRepository {
     };
   }
 
+  Future<String> _getScopedCacheKey() async {
+    final session = await storage.getUserSession();
+    final userId = session['userId'] ?? 'anon';
+    final tenantId = session['tenantId'] ?? 'default';
+    return '$_kLocalBookingsPrefix${tenantId}_$userId';
+  }
+
+  /// Clear all locally cached bookings (called on logout or account switch)
+  static Future<void> clearAllLocalCaches() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kLegacyBookingsKey);
+    final keysToRemove = prefs.getKeys().where((k) => k.startsWith(_kLocalBookingsPrefix)).toList();
+    for (final k in keysToRemove) {
+      await prefs.remove(k);
+    }
+  }
+
   // Local storage persistence helpers
   Future<List<Map<String, dynamic>>> _getLocalBookings() async {
     final prefs = await SharedPreferences.getInstance();
-    final jsonStr = prefs.getString(_kLocalBookingsKey);
+    // Purge legacy unscoped key if present so previously leaked demo records are removed
+    if (prefs.containsKey(_kLegacyBookingsKey)) {
+      await prefs.remove(_kLegacyBookingsKey);
+    }
+
+    final key = await _getScopedCacheKey();
+    final jsonStr = prefs.getString(key);
     if (jsonStr == null || jsonStr.isEmpty) {
-      // Pre-seed sample bookings so showcase history is never blank
-      final sample = MockDemoData.sampleBookings;
-      await _persistBookings(sample);
-      return List<Map<String, dynamic>>.from(sample);
+      return [];
     }
 
     try {
       final decoded = jsonDecode(jsonStr);
       if (decoded is List) {
-        return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        return decoded
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((b) => !(b['id']?.toString().startsWith('demo-') ?? false))
+            .toList();
       }
       return [];
     } catch (_) {
@@ -282,6 +300,7 @@ class BookingRepository {
 
   Future<void> _persistBookings(List<Map<String, dynamic>> list) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kLocalBookingsKey, jsonEncode(list));
+    final key = await _getScopedCacheKey();
+    await prefs.setString(key, jsonEncode(list));
   }
 }

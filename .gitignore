@@ -30,5 +30,10 @@ BeatPilot-App/build/
 BeatPilot-App/android/.gradle/
 BeatPilot-App/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 BeatPilot-App/android/local.properties
+BeatPilot-App/android/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
 BeatPilot-App/android/app/google-services.json
 mobile/android/app/google-services.json

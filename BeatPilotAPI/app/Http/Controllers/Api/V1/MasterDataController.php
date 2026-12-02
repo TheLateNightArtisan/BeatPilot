@@ -46,6 +46,66 @@ class MasterDataController extends Controller
         return null;
     }
 
+    protected function resolveTenantId(Request $request): ?string
+    {
+        $tenantId = $request->user()->tenant_id;
+        if (empty($tenantId) && $request->user()->isSuperAdmin()) {
+            $firstTenant = Tenant::where('status', 'active')->first();
+            $tenantId = $firstTenant ? $firstTenant->id : null;
+        }
+        return $tenantId;
+    }
+
+    /**
+     * Strip spreadsheet formula-injection prefixes while preserving valid +country phone formats.
+     */
+    protected function sanitizeCsvValue(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+        if (preg_match('/^\+[0-9\s\-]{5,20}$/', $trimmed)) {
+            return $trimmed;
+        }
+        while ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            $trimmed = ltrim(substr($trimmed, 1));
+        }
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * Parse uploaded CSV file (max 2 MB) or pasted CSV text into bounded row arrays.
+     */
+    protected function extractCsvRows(Request $request, int $maxRows = 1000): array
+    {
+        $rawRows = [];
+        if ($request->hasFile('csv_file')) {
+            $request->validate([
+                'csv_file' => 'file|max:2048|mimes:csv,txt',
+            ]);
+            $file = $request->file('csv_file');
+            $handle = fopen($file->getRealPath(), 'r');
+            if ($handle !== false) {
+                while (($line = fgetcsv($handle, 2048, ',')) !== false && count($rawRows) < $maxRows) {
+                    $rawRows[] = $line;
+                }
+                fclose($handle);
+            }
+        } elseif ($request->filled('csv_text')) {
+            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", (string) $request->input('csv_text')));
+            foreach ($lines as $line) {
+                if (trim($line) === '') continue;
+                $rawRows[] = str_getcsv($line);
+                if (count($rawRows) >= $maxRows) break;
+            }
+        }
+        return $rawRows;
+    }
+
     /**
      * Summary counts of master data for dashboard
      */
@@ -87,13 +147,18 @@ class MasterDataController extends Controller
     {
         if ($res = $this->checkManagerOrAdmin($request)) return $res;
 
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:120',
             'code' => 'nullable|string|max:30',
         ]);
 
         $beat = Beat::create([
-            'tenant_id' => $request->user()->tenant_id,
+            'tenant_id' => $tenantId,
             'name' => $validated['name'],
             'code' => $validated['code'] ?? null,
             'is_active' => true,
@@ -117,19 +182,149 @@ class MasterDataController extends Controller
     {
         if ($res = $this->checkManagerOrAdmin($request)) return $res;
 
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
         $validated = $request->validate([
-            'beat_id' => 'required|string|exists:master.beats,id',
+            'beat_id' => 'required|string',
             'name' => 'required|string|max:120',
         ]);
 
+        $beat = Beat::where('tenant_id', $tenantId)->find($validated['beat_id']);
+        if (!$beat) {
+            return $this->errorResponse('Invalid beat for your vendor account.', 403);
+        }
+
         $area = Area::create([
-            'tenant_id' => $request->user()->tenant_id,
-            'beat_id' => $validated['beat_id'],
+            'tenant_id' => $tenantId,
+            'beat_id' => $beat->id,
             'name' => $validated['name'],
             'is_active' => true,
         ]);
 
         return $this->successResponse($area, 'Area created successfully', 201);
+    }
+
+    public function sampleBeatAreaCsv(): \Illuminate\Http\Response
+    {
+        $content = "Beat Name,Beat Code,Area Name\n"
+                 . "North Market Beat,BT-N01,Sector 1 Commercial Hub\n"
+                 . "North Market Beat,BT-N01,Station Road Market\n"
+                 . "Central Bazaar Beat,BT-C02,Old City Wholesale Lane\n";
+
+        return response($content, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="beatpilot_beats_areas_template.csv"',
+        ]);
+    }
+
+    public function bulkUploadBeats(Request $request): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $items = [];
+        if ($request->filled('beats') && is_array($request->input('beats'))) {
+            $items = $request->input('beats');
+        } else {
+            $rawRows = $this->extractCsvRows($request);
+            if (empty($rawRows)) {
+                return $this->errorResponse('No CSV data detected. Please upload a CSV file or provide CSV text.', 422);
+            }
+
+            $headers = array_map(fn ($h) => strtolower(trim(preg_replace('/[^a-zA-Z0-9_]/', '', str_replace(' ', '_', $h)))), $rawRows[0]);
+            $beatCol = -1;
+            $codeCol = -1;
+            $areaCol = -1;
+
+            foreach ($headers as $colIdx => $header) {
+                if (in_array($header, ['beat_name', 'beat', 'route_beat', 'route', 'name'], true)) {
+                    $beatCol = $colIdx;
+                } elseif (in_array($header, ['beat_code', 'code'], true)) {
+                    $codeCol = $colIdx;
+                } elseif (in_array($header, ['area_name', 'area', 'sub_area', 'subarea'], true)) {
+                    $areaCol = $colIdx;
+                }
+            }
+
+            if ($beatCol === -1) $beatCol = 0;
+            if ($codeCol === -1 && count($headers) > 1) $codeCol = 1;
+            if ($areaCol === -1 && count($headers) > 2) $areaCol = 2;
+
+            for ($i = 1; $i < count($rawRows); $i++) {
+                $row = $rawRows[$i];
+                if (empty($row) || count($row) <= $beatCol) continue;
+                $items[] = [
+                    'beat_name' => $row[$beatCol] ?? '',
+                    'code' => $codeCol >= 0 ? ($row[$codeCol] ?? '') : '',
+                    'area_name' => $areaCol >= 0 ? ($row[$areaCol] ?? '') : '',
+                ];
+            }
+        }
+
+        $beatsCreated = 0;
+        $areasCreated = 0;
+        $skipped = 0;
+        $errors = [];
+
+        foreach ($items as $idx => $item) {
+            $beatName = $this->sanitizeCsvValue($item['beat_name'] ?? $item['name'] ?? '');
+            if (empty($beatName) || in_array(strtolower($beatName), ['beat name', 'name'], true)) {
+                $skipped++;
+                continue;
+            }
+            $code = $this->sanitizeCsvValue($item['code'] ?? $item['beat_code'] ?? '');
+            $areaName = $this->sanitizeCsvValue($item['area_name'] ?? $item['area'] ?? '');
+
+            try {
+                $beat = Beat::where('tenant_id', $tenantId)->where('name', $beatName)->first();
+                if (!$beat) {
+                    $beat = Beat::create([
+                        'tenant_id' => $tenantId,
+                        'name' => $beatName,
+                        'code' => $code,
+                        'is_active' => true,
+                    ]);
+                    $beatsCreated++;
+                } elseif ($code && empty($beat->code)) {
+                    $beat->code = $code;
+                    $beat->save();
+                }
+
+                if (!empty($areaName)) {
+                    $area = Area::where('tenant_id', $tenantId)
+                        ->where('beat_id', $beat->id)
+                        ->where('name', $areaName)
+                        ->first();
+                    if (!$area) {
+                        Area::create([
+                            'tenant_id' => $tenantId,
+                            'beat_id' => $beat->id,
+                            'name' => $areaName,
+                            'is_active' => true,
+                        ]);
+                        $areasCreated++;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $errors[] = "Row " . ($idx + 1) . " ({$beatName}): " . $e->getMessage();
+                $skipped++;
+            }
+        }
+
+        return $this->successResponse([
+            'imported' => $beatsCreated + $areasCreated,
+            'beats_created' => $beatsCreated,
+            'areas_created' => $areasCreated,
+            'skipped' => $skipped,
+            'errors' => $errors,
+        ], "Import completed: {$beatsCreated} beats and {$areasCreated} areas added.");
     }
 
     // --- PRODUCTS ---
@@ -183,49 +378,27 @@ class MasterDataController extends Controller
     {
         if ($res = $this->checkManagerOrAdmin($request)) return $res;
 
-        $tenantId = $request->user()->tenant_id;
-        if (empty($tenantId) && $request->user()->isSuperAdmin()) {
-            $firstTenant = Tenant::where('status', 'active')->first();
-            $tenantId = $firstTenant ? $firstTenant->id : null;
-        }
-
+        $tenantId = $this->resolveTenantId($request);
         if (empty($tenantId)) {
             return $this->errorResponse('No active vendor tenant associated with this account.', 422);
         }
 
-        $rawRows = [];
-
-        if ($request->hasFile('csv_file')) {
-            $file = $request->file('csv_file');
-            $handle = fopen($file->getRealPath(), 'r');
-            if ($handle !== false) {
-                while (($line = fgetcsv($handle, 2048, ',')) !== false) {
-                    $rawRows[] = $line;
-                }
-                fclose($handle);
-            }
-        } elseif ($request->filled('csv_text')) {
-            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $request->input('csv_text')));
-            foreach ($lines as $line) {
-                if (trim($line) === '') continue;
-                $rawRows[] = str_getcsv($line);
-            }
-        } elseif ($request->filled('products') && is_array($request->input('products'))) {
+        if ($request->filled('products') && is_array($request->input('products'))) {
             $productsList = $request->input('products');
             $importedCount = 0;
             $maxSort = (int) Product::where('tenant_id', $tenantId)->max('sort_order');
 
             foreach ($productsList as $p) {
-                $name = trim($p['name'] ?? $p['product_name'] ?? '');
+                $name = $this->sanitizeCsvValue($p['name'] ?? $p['product_name'] ?? '');
                 if (empty($name)) continue;
 
                 $maxSort++;
                 Product::create([
                     'tenant_id' => $tenantId,
                     'name' => $name,
-                    'unit' => $p['unit'] ?? 'box',
-                    'pack_size' => isset($p['pack_size']) ? (int) $p['pack_size'] : 1,
-                    'secondary_unit' => $p['secondary_unit'] ?? 'Nos',
+                    'unit' => $this->sanitizeCsvValue($p['unit'] ?? 'box') ?? 'box',
+                    'pack_size' => max(1, isset($p['pack_size']) ? (int) $p['pack_size'] : 1),
+                    'secondary_unit' => $this->sanitizeCsvValue($p['secondary_unit'] ?? 'Nos') ?? 'Nos',
                     'sort_order' => isset($p['sort_order']) ? (int) $p['sort_order'] : $maxSort,
                     'is_active' => true,
                 ]);
@@ -238,6 +411,7 @@ class MasterDataController extends Controller
             ], "Successfully imported {$importedCount} products.");
         }
 
+        $rawRows = $this->extractCsvRows($request);
         if (empty($rawRows)) {
             return $this->errorResponse('No CSV data detected. Please upload a CSV file or provide CSV text.', 422);
         }
@@ -282,16 +456,16 @@ class MasterDataController extends Controller
             $row = $rawRows[$i];
             if (empty($row) || count($row) <= $nameCol) continue;
 
-            $name = trim($row[$nameCol] ?? '');
+            $name = $this->sanitizeCsvValue($row[$nameCol] ?? '');
             if (empty($name) || strtolower($name) === 'product name' || strtolower($name) === 'name' || strtolower($name) === 'item name') {
                 $skipped++;
                 continue;
             }
 
-            $unit = ($unitCol >= 0 && !empty($row[$unitCol])) ? trim($row[$unitCol]) : 'box';
+            $unit = ($unitCol >= 0 && !empty($row[$unitCol])) ? ($this->sanitizeCsvValue($row[$unitCol]) ?? 'box') : 'box';
             $packSize = ($packCol >= 0 && !empty($row[$packCol])) ? (int) trim($row[$packCol]) : 1;
             if ($packSize < 1) $packSize = 1;
-            $secondaryUnit = ($secUnitCol >= 0 && !empty($row[$secUnitCol])) ? trim($row[$secUnitCol]) : 'Nos';
+            $secondaryUnit = ($secUnitCol >= 0 && !empty($row[$secUnitCol])) ? ($this->sanitizeCsvValue($row[$secUnitCol]) ?? 'Nos') : 'Nos';
 
             $currentSort++;
             $sortOrder = ($sortCol >= 0 && !empty($row[$sortCol])) ? (int) trim($row[$sortCol]) : $currentSort;
@@ -336,25 +510,36 @@ class MasterDataController extends Controller
 
     public function createParty(Request $request): JsonResponse
     {
-        $tenantId = $request->user()->tenant_id;
-        if (empty($tenantId) && $request->user()->isSuperAdmin()) {
-            $firstTenant = Tenant::where('status', 'active')->first();
-            $tenantId = $firstTenant ? $firstTenant->id : null;
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
         }
 
         $validated = $request->validate([
-            'beat_id' => 'required|string|exists:master.beats,id',
-            'area_id' => 'required|string|exists:master.areas,id',
+            'beat_id' => 'required|string',
+            'area_id' => 'required|string',
             'name' => 'required|string|max:150',
             'owner_name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
         ]);
 
+        $beat = Beat::where('tenant_id', $tenantId)->find($validated['beat_id']);
+        if (!$beat) {
+            return $this->errorResponse('Invalid route beat for your vendor account.', 403);
+        }
+
+        $area = Area::where('tenant_id', $tenantId)
+            ->where('beat_id', $beat->id)
+            ->find($validated['area_id']);
+        if (!$area) {
+            return $this->errorResponse('Invalid sub-area for this beat.', 403);
+        }
+
         $party = Party::create([
             'tenant_id' => $tenantId,
-            'beat_id' => $validated['beat_id'],
-            'area_id' => $validated['area_id'],
+            'beat_id' => $beat->id,
+            'area_id' => $area->id,
             'name' => $validated['name'],
             'owner_name' => $validated['owner_name'] ?? null,
             'phone' => $validated['phone'] ?? null,
@@ -368,9 +553,9 @@ class MasterDataController extends Controller
     public function sampleCsv(): \Illuminate\Http\Response
     {
         $content = "Shop Name,Beat Name,Area Name,Owner Name,Phone,Address\n"
-                 . "Ganesh Provision Store,North Market Beat,Sector 1 Commercial Hub,Ramesh Patel,9825011223,Shop 4 Commercial Complex\n"
-                 . "Krishna Kirana,North Market Beat,Station Road,Kishore Kumar,9879033445,12 Cross Road Near Bank\n"
-                 . "Mahadev Supermart,Central Bazaar Beat,Old City Wholesale Lane,Hareshbhai,9426055667,Station Road Opp Gate\n";
+                 . "Sample Store 1,North Market Beat,Sector 1 Commercial Hub,Owner Name,0000000001,Shop 4 Commercial Complex\n"
+                 . "Sample Store 2,North Market Beat,Station Road,Owner Name,0000000002,12 Cross Road Market\n"
+                 . "Sample Store 3,Central Bazaar Beat,Old City Wholesale Lane,Owner Name,0000000003,Station Road Main Gate\n";
 
         return response($content, 200, [
             'Content-Type' => 'text/csv',
@@ -382,43 +567,21 @@ class MasterDataController extends Controller
     {
         if ($res = $this->checkManagerOrAdmin($request)) return $res;
 
-        $tenantId = $request->user()->tenant_id;
-        if (empty($tenantId) && $request->user()->isSuperAdmin()) {
-            $firstTenant = Tenant::where('status', 'active')->first();
-            $tenantId = $firstTenant ? $firstTenant->id : null;
-        }
-
+        $tenantId = $this->resolveTenantId($request);
         if (empty($tenantId)) {
             return $this->errorResponse('No active vendor tenant associated with this account.', 422);
         }
 
-        $rawRows = [];
-
-        if ($request->hasFile('csv_file')) {
-            $file = $request->file('csv_file');
-            $handle = fopen($file->getRealPath(), 'r');
-            if ($handle !== false) {
-                while (($line = fgetcsv($handle, 2048, ',')) !== false) {
-                    $rawRows[] = $line;
-                }
-                fclose($handle);
-            }
-        } elseif ($request->filled('csv_text')) {
-            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $request->input('csv_text')));
-            foreach ($lines as $line) {
-                if (trim($line) === '') continue;
-                $rawRows[] = str_getcsv($line);
-            }
-        } elseif ($request->filled('parties') && is_array($request->input('parties'))) {
+        if ($request->filled('parties') && is_array($request->input('parties'))) {
             $partiesList = $request->input('parties');
             $importedCount = 0;
 
             foreach ($partiesList as $p) {
-                $name = trim($p['name'] ?? $p['party_name'] ?? '');
+                $name = $this->sanitizeCsvValue($p['name'] ?? $p['party_name'] ?? '');
                 if (empty($name)) continue;
 
-                $beatName = trim($p['beat_name'] ?? $p['beat'] ?? 'General Beat');
-                $areaName = trim($p['area_name'] ?? $p['area'] ?? 'Main Area');
+                $beatName = $this->sanitizeCsvValue($p['beat_name'] ?? $p['beat'] ?? 'General Beat') ?? 'General Beat';
+                $areaName = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? 'Main Area') ?? 'Main Area';
 
                 $beat = Beat::firstOrCreate(
                     ['tenant_id' => $tenantId, 'name' => $beatName],
@@ -435,9 +598,9 @@ class MasterDataController extends Controller
                     'beat_id' => $beat->id,
                     'area_id' => $area->id,
                     'name' => $name,
-                    'owner_name' => $p['owner_name'] ?? null,
-                    'phone' => $p['phone'] ?? null,
-                    'address' => $p['address'] ?? null,
+                    'owner_name' => $this->sanitizeCsvValue($p['owner_name'] ?? null),
+                    'phone' => $this->sanitizeCsvValue($p['phone'] ?? null),
+                    'address' => $this->sanitizeCsvValue($p['address'] ?? null),
                     'is_active' => true,
                 ]);
 
@@ -449,6 +612,7 @@ class MasterDataController extends Controller
             ], "Successfully imported {$importedCount} parties.");
         }
 
+        $rawRows = $this->extractCsvRows($request);
         if (empty($rawRows)) {
             return $this->errorResponse('No CSV data detected. Please upload a CSV file or provide CSV text.', 422);
         }
@@ -496,17 +660,17 @@ class MasterDataController extends Controller
             $row = $rawRows[$i];
             if (empty($row) || count($row) <= $nameCol) continue;
 
-            $name = trim($row[$nameCol] ?? '');
+            $name = $this->sanitizeCsvValue($row[$nameCol] ?? '');
             if (empty($name) || strtolower($name) === 'shop name' || strtolower($name) === 'name') {
                 $skipped++;
                 continue;
             }
 
-            $beatName = ($beatCol >= 0 && !empty($row[$beatCol])) ? trim($row[$beatCol]) : 'General Beat';
-            $areaName = ($areaCol >= 0 && !empty($row[$areaCol])) ? trim($row[$areaCol]) : 'Main Area';
-            $ownerName = ($ownerCol >= 0 && !empty($row[$ownerCol])) ? trim($row[$ownerCol]) : null;
-            $phone = ($phoneCol >= 0 && !empty($row[$phoneCol])) ? trim($row[$phoneCol]) : null;
-            $address = ($addrCol >= 0 && !empty($row[$addrCol])) ? trim($row[$addrCol]) : null;
+            $beatName = ($beatCol >= 0 && !empty($row[$beatCol])) ? ($this->sanitizeCsvValue($row[$beatCol]) ?? 'General Beat') : 'General Beat';
+            $areaName = ($areaCol >= 0 && !empty($row[$areaCol])) ? ($this->sanitizeCsvValue($row[$areaCol]) ?? 'Main Area') : 'Main Area';
+            $ownerName = ($ownerCol >= 0 && !empty($row[$ownerCol])) ? $this->sanitizeCsvValue($row[$ownerCol]) : null;
+            $phone = ($phoneCol >= 0 && !empty($row[$phoneCol])) ? $this->sanitizeCsvValue($row[$phoneCol]) : null;
+            $address = ($addrCol >= 0 && !empty($row[$addrCol])) ? $this->sanitizeCsvValue($row[$addrCol]) : null;
 
             try {
                 $beat = Beat::firstOrCreate(
@@ -587,5 +751,117 @@ class MasterDataController extends Controller
             'role' => $user->role,
             'phone' => $user->phone,
         ], 'Booking executive registered successfully', 201);
+    }
+
+    public function sampleExecutiveCsv(): \Illuminate\Http\Response
+    {
+        $content = "Full Name,Username,Phone\n"
+                 . "Executive One,exec_user_1,0000000001\n"
+                 . "Executive Two,exec_user_2,0000000002\n";
+
+        return response($content, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="beatpilot_executives_template.csv"',
+        ]);
+    }
+
+    public function bulkUploadExecutives(Request $request): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $items = [];
+        if ($request->filled('executives') && is_array($request->input('executives'))) {
+            $items = $request->input('executives');
+        } else {
+            $rawRows = $this->extractCsvRows($request);
+            if (empty($rawRows)) {
+                return $this->errorResponse('No CSV data detected. Please upload a CSV file or provide CSV text.', 422);
+            }
+
+            $headers = array_map(fn ($h) => strtolower(trim(preg_replace('/[^a-zA-Z0-9_]/', '', str_replace(' ', '_', $h)))), $rawRows[0]);
+            $nameCol = -1;
+            $userCol = -1;
+            $phoneCol = -1;
+
+            foreach ($headers as $colIdx => $header) {
+                if (in_array($header, ['full_name', 'name', 'executive_name'], true)) {
+                    $nameCol = $colIdx;
+                } elseif (in_array($header, ['username', 'user_name', 'login', 'user_id'], true)) {
+                    $userCol = $colIdx;
+                } elseif (in_array($header, ['phone', 'mobile', 'phone_number', 'contact'], true)) {
+                    $phoneCol = $colIdx;
+                }
+            }
+
+            if ($nameCol === -1) $nameCol = 0;
+            if ($userCol === -1 && count($headers) > 1) $userCol = 1;
+            if ($phoneCol === -1 && count($headers) > 2) $phoneCol = 2;
+
+            for ($i = 1; $i < count($rawRows); $i++) {
+                $row = $rawRows[$i];
+                if (empty($row) || count($row) <= max($nameCol, $userCol)) continue;
+                $items[] = [
+                    'name' => $row[$nameCol] ?? '',
+                    'username' => $userCol >= 0 ? ($row[$userCol] ?? '') : '',
+                    'phone' => $phoneCol >= 0 ? ($row[$phoneCol] ?? '') : '',
+                ];
+            }
+        }
+
+        $imported = 0;
+        $skipped = 0;
+        $errors = [];
+
+        foreach ($items as $idx => $item) {
+            $name = $this->sanitizeCsvValue($item['name'] ?? '');
+            $username = $this->sanitizeCsvValue($item['username'] ?? '');
+            $phone = $this->sanitizeCsvValue($item['phone'] ?? '');
+
+            if (empty($name) || empty($username) || in_array(strtolower($name), ['full name', 'name'], true)) {
+                $skipped++;
+                continue;
+            }
+
+            if (!preg_match('/^[a-zA-Z0-9_.-]{3,60}$/', $username)) {
+                $errors[] = "Row " . ($idx + 1) . " ({$username}): Invalid username format.";
+                $skipped++;
+                continue;
+            }
+
+            if (User::withoutTenantScope()->where('username', $username)->exists()) {
+                $errors[] = "Row " . ($idx + 1) . " ({$username}): Username already exists.";
+                $skipped++;
+                continue;
+            }
+
+            try {
+                User::create([
+                    'tenant_id' => $tenantId,
+                    'role' => 'executive',
+                    'name' => $name,
+                    'username' => $username,
+                    'phone' => $phone,
+                    'password' => null,
+                    'is_active' => true,
+                    'must_change_password' => false,
+                    'created_by' => $request->user()->id,
+                ]);
+                $imported++;
+            } catch (\Throwable $e) {
+                $errors[] = "Row " . ($idx + 1) . " ({$username}): " . $e->getMessage();
+                $skipped++;
+            }
+        }
+
+        return $this->successResponse([
+            'imported' => $imported,
+            'skipped' => $skipped,
+            'errors' => $errors,
+        ], "Bulk import completed. {$imported} executives successfully registered.");
     }
 }

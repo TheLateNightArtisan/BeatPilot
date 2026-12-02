@@ -25,15 +25,18 @@ class DashboardAndReportsApiTest extends TestCase
         return $response->json('data.token');
     }
 
-    protected function getExecutiveToken(): string
+    protected function getExecutiveUser(): User
     {
-        $response = $this->postJson('/api/v1/auth/login', [
-            'username' => 'exec1',
-            'password' => 'Admin@123',
-            'device_uid' => 'exec-dev-001',
+        $tenantId = User::where('username', 'manager1')->value('tenant_id');
+        return User::create([
+            'id' => (string) Str::uuid(),
+            'tenant_id' => $tenantId,
+            'role' => 'executive',
+            'name' => 'Dash Test Exec',
+            'username' => 'dash_exec_' . Str::random(5),
+            'password' => \Illuminate\Support\Facades\Hash::make('Secret@123'),
+            'is_active' => true,
         ]);
-
-        return $response->json('data.token');
     }
 
     public function test_dashboard_summary_and_top_products(): void
@@ -68,12 +71,54 @@ class DashboardAndReportsApiTest extends TestCase
 
     public function test_executive_forbidden_from_dashboard(): void
     {
-        $execToken = $this->getExecutiveToken();
+        $exec = $this->getExecutiveUser();
 
-        $resp = $this->withHeader('Authorization', "Bearer {$execToken}")
+        $resp = $this->actingAs($exec)
             ->getJson('/api/v1/dashboard/summary');
 
         $resp->assertStatus(403);
+    }
+
+    public function test_dashboard_overview_returns_analytics_for_manager_and_executive(): void
+    {
+        $token = $this->getManagerToken();
+
+        foreach (['day', 'week', 'month'] as $period) {
+            $resp = $this->withHeader('Authorization', "Bearer {$token}")
+                ->getJson("/api/v1/dashboard/overview?period={$period}");
+
+            $resp->assertStatus(200)
+                ->assertJsonPath('status', 'success')
+                ->assertJsonPath('data.period', $period)
+                ->assertJsonStructure([
+                    'data' => [
+                        'period',
+                        'summary_date',
+                        'summary' => [
+                            'today_orders',
+                            'today_units',
+                            'today_cancelled',
+                            'week_orders',
+                            'week_units',
+                            'month_orders',
+                            'month_units',
+                            'active_executives',
+                            'pending_syncs',
+                        ],
+                        'chart',
+                        'today_orders',
+                        'top_products',
+                        'top_retailers',
+                    ],
+                ]);
+        }
+
+        // Executive can access their own scoped overview
+        $exec = $this->getExecutiveUser();
+        $execResp = $this->actingAs($exec)->getJson('/api/v1/dashboard/overview?period=week');
+        $execResp->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.summary.active_executives', 0);
     }
 
     public function test_reports_bookings_and_export_lifecycle(): void

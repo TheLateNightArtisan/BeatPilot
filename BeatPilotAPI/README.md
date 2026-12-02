@@ -49,20 +49,28 @@ All mobile endpoints are versioned under `/api/v1/`:
 
 | Endpoint | Method | Role | Description |
 |---|---|---|---|
-| `/api/v1/auth/login` | `POST` | Public | Authenticates username + MPIN/password; records `device_uid` & `fcm_token`. Throttled at 10 req/min. |
+| `/api/v1/auth/login` | `POST` | Public | Authenticates username + MPIN/password. Throttled at **2 attempts/min** (`auth-verify`) + **3-strike lockout** (15 min + 5 min escalation). |
+| `/api/v1/auth/set-mpin` | `POST` | Public | First-time MPIN setup only (blocks overwrite if MPIN exists; verifies password if configured; 2/min throttle). |
 | `/api/v1/auth/logout` | `POST` | Authenticated | Revokes the current Sanctum token. |
 | `/api/v1/me` | `GET` | Authenticated | Retrieves current profile, vendor details, and role permissions. |
+| `/api/v1/me/password` | `POST` | Authenticated | Updates password (verifies current password; 2/min throttle + lockout). |
+| `/api/v1/me/mpin` | `POST` | Authenticated | Sets or updates 6-digit MPIN (verifies current MPIN/password; 2/min throttle + lockout). |
 | `/api/v1/devices` | `POST` | Authenticated | Registers or refreshes the mobile device's FCM push token. |
 | `/api/v1/devices/heartbeat`| `POST` | Authenticated | Telemetry heartbeat reporting pending outbox ops and battery/app version. |
 | `/api/v1/sync/master` | `GET` | Authenticated | Pulls active beats, areas, parties, and products for offline SQLite cache. |
 | `/api/v1/sync/push` | `POST` | Executive / Mgr | Idempotent batch ingestion for offline created, edited, or cancelled orders. |
 | `/api/v1/sync/bookings` | `GET` | Executive / Mgr | Pulls recent bookings and events filtered by tenant and active FY. |
 | `/api/v1/dashboard/summary`| `GET` | Manager / Admin | Real-time sales metrics, order count, and top beats. |
+| `/api/v1/dashboard/overview`| `GET` | Authenticated | Unified Today/Week/Month trend charts, Today's Orders, Top Items & Top Retailers (scoped by role & tenant). |
+| `/api/v1/master/beats/bulk-upload` | `POST` | Manager / Admin | Bulk CSV/JSON import for Route Beats & Sub-Areas (formula-injection hardened). |
+| `/api/v1/master/products/bulk-upload` | `POST` | Manager / Admin | Bulk CSV/JSON import for Product Catalog items. |
+| `/api/v1/master/parties/bulk-upload` | `POST` | Manager / Admin | Bulk CSV/JSON import for Retailers/Parties (auto-creates missing beats & areas). |
+| `/api/v1/master/executives/bulk-upload` | `POST` | Manager / Admin | Bulk CSV/JSON registration for field booking executives. |
 | `/api/v1/reports/export` | `POST` | Manager / Admin | Generates signed Excel/PDF exports with BOLA/IDOR protection. |
 | `/privacy-policy` | `GET` | Public Web | Branded DPDP Act (2023) and Google Play compliant privacy policy. |
 | `/api/v1/privacy-policy`| `GET` | Public API | Machine-readable JSON privacy disclosures. |
 | `/api/v1/me/export-data` | `GET` | Authenticated | DPDP Section 11 personal data portability archive. |
-| `/api/v1/me/account` | `DELETE`| Authenticated | DPDP Section 12 & Play Store account deletion with password verification. |
+| `/api/v1/me/account` | `DELETE`| Authenticated | DPDP Section 12 & Play Store account deletion (2/min throttle + password & lockout verification). |
 
 ---
 
