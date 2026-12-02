@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../constants/app_constants.dart';
 import '../storage/secure_storage_service.dart';
 
@@ -8,6 +9,9 @@ class ApiClient {
 
   static String normalizeBaseUrl(String url) {
     var clean = url.trim();
+    if (kReleaseMode && clean.startsWith('http://')) {
+      clean = 'https://${clean.substring(7)}';
+    }
     while (clean.endsWith('/')) {
       clean = clean.substring(0, clean.length - 1);
     }

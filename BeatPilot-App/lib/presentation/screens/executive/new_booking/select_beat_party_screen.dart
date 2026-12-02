@@ -226,7 +226,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                   controller: nameCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Shop / Retailer Name *',
-                    hintText: 'e.g. Mahadev Provision Store',
+                    hintText: 'Enter shop name',
                     prefixIcon: Icon(Icons.storefront_outlined),
                   ),
                   textCapitalization: TextCapitalization.words,
@@ -238,7 +238,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                   controller: ownerCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Proprietor / Contact Name',
-                    hintText: 'e.g. Ramesh Patel',
+                    hintText: 'Enter contact name',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   textCapitalization: TextCapitalization.words,
@@ -251,7 +251,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
                     labelText: 'Mobile Number',
-                    hintText: 'e.g. 9825012345',
+                    hintText: 'Enter mobile number',
                     prefixIcon: Icon(Icons.phone_outlined),
                   ),
                 ),
@@ -262,7 +262,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                   controller: addrCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Shop Address / Landmark',
-                    hintText: 'e.g. Shop 4, Opp Tower Clock',
+                    hintText: 'Enter shop address',
                     prefixIcon: Icon(Icons.pin_drop_outlined),
                   ),
                 ),

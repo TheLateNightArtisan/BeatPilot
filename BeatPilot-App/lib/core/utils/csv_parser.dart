@@ -186,13 +186,122 @@ class CsvParser {
     return result;
   }
 
+  /// Parses CSV text into a structured list of Beat + Area maps
+  static List<Map<String, dynamic>> parseBeatsAndAreasCsv(String csvText) {
+    final table = parseCsv(csvText);
+    if (table.isEmpty) return [];
+
+    final headers = table.first.map(_cleanHeader).toList();
+
+    int beatCol = -1;
+    int codeCol = -1;
+    int areaCol = -1;
+
+    for (int i = 0; i < headers.length; i++) {
+      final h = headers[i];
+      if (['beat_name', 'beat', 'route_beat', 'route', 'name'].contains(h)) {
+        beatCol = i;
+      } else if (['beat_code', 'code'].contains(h)) {
+        codeCol = i;
+      } else if (['area_name', 'area', 'sub_area', 'subarea'].contains(h)) {
+        areaCol = i;
+      }
+    }
+
+    if (beatCol == -1) beatCol = 0;
+    if (codeCol == -1 && headers.length > 1) codeCol = 1;
+    if (areaCol == -1 && headers.length > 2) areaCol = 2;
+
+    final List<Map<String, dynamic>> result = [];
+    for (int i = 1; i < table.length; i++) {
+      final row = table[i];
+      if (row.length <= beatCol) continue;
+
+      final beatName = row[beatCol].trim();
+      if (beatName.isEmpty || beatName.toLowerCase() == 'beat name' || beatName.toLowerCase() == 'name') {
+        continue;
+      }
+
+      result.add({
+        'beat_name': beatName,
+        'code': (codeCol >= 0 && row.length > codeCol) ? row[codeCol].trim() : '',
+        'area_name': (areaCol >= 0 && row.length > areaCol) ? row[areaCol].trim() : '',
+      });
+    }
+
+    return result;
+  }
+
+  /// Parses CSV text into a structured list of Executive user maps
+  static List<Map<String, dynamic>> parseExecutivesCsv(String csvText) {
+    final table = parseCsv(csvText);
+    if (table.isEmpty) return [];
+
+    final headers = table.first.map(_cleanHeader).toList();
+
+    int nameCol = -1;
+    int userCol = -1;
+    int phoneCol = -1;
+
+    for (int i = 0; i < headers.length; i++) {
+      final h = headers[i];
+      if (['full_name', 'name', 'executive_name'].contains(h)) {
+        nameCol = i;
+      } else if (['username', 'user_name', 'login', 'user_id'].contains(h)) {
+        userCol = i;
+      } else if (['phone', 'mobile', 'phone_number', 'contact'].contains(h)) {
+        phoneCol = i;
+      }
+    }
+
+    if (nameCol == -1) nameCol = 0;
+    if (userCol == -1 && headers.length > 1) userCol = 1;
+    if (phoneCol == -1 && headers.length > 2) phoneCol = 2;
+
+    final List<Map<String, dynamic>> result = [];
+    for (int i = 1; i < table.length; i++) {
+      final row = table[i];
+      if (row.length <= nameCol) continue;
+
+      final name = row[nameCol].trim();
+      final username = (userCol >= 0 && row.length > userCol) ? row[userCol].trim() : '';
+      if (name.isEmpty ||
+          username.isEmpty ||
+          name.toLowerCase() == 'full name' ||
+          name.toLowerCase() == 'name') {
+        continue;
+      }
+
+      result.add({
+        'name': name,
+        'username': username,
+        'phone': (phoneCol >= 0 && row.length > phoneCol) ? row[phoneCol].trim() : '',
+      });
+    }
+
+    return result;
+  }
+
+  /// Sample template for beats & areas CSV upload
+  static const String sampleBeatsCsv =
+      'Beat Name,Beat Code,Area Name\n'
+      'North Market Beat,BT-N01,Sector 1 Commercial Hub\n'
+      'North Market Beat,BT-N01,Station Road Market\n'
+      'Central Bazaar Beat,BT-C02,Old City Wholesale Lane\n';
+
+  /// Sample template for executives CSV upload
+  static const String sampleExecutivesCsv =
+      'Full Name,Username,Phone\n'
+      'Executive One,exec_user_1,0000000001\n'
+      'Executive Two,exec_user_2,0000000002\n';
+
   /// Sample template for parties CSV upload
   static const String samplePartiesCsv =
       'Shop Name,Beat Name,Area Name,Owner Name,Phone,Address\n'
-      'Ganesh Provision Store,North Market Beat,Sector 1 Commercial Hub,Ramesh Patel,9825011223,Shop 4 Commercial Complex\n'
-      'Krishna Kirana,North Market Beat,Station Road,Kishore Kumar,9879033445,12 Cross Road Near Bank\n'
-      'Mahadev Supermart,Central Bazaar Beat,Old City Wholesale Lane,Hareshbhai,9426055667,Station Road Opp Gate\n'
-      'Ambica Dairy & Sweets,Highway Commercial Beat,Industrial Zone Sector B,Vipul Shah,9824099881,Plot 45 Highway Arcade\n';
+      'Sample Store 1,North Market Beat,Sector 1 Commercial Hub,Owner Name,0000000001,Shop 4 Commercial Complex\n'
+      'Sample Store 2,North Market Beat,Station Road,Owner Name,0000000002,12 Cross Road Market\n'
+      'Sample Store 3,Central Bazaar Beat,Old City Wholesale Lane,Owner Name,0000000003,Station Road Main Gate\n'
+      'Sample Store 4,Highway Commercial Beat,Industrial Zone Sector B,Owner Name,0000000004,Plot 45 Highway Arcade\n';
 
   /// Sample template for products CSV upload
   static const String sampleProductsCsv =

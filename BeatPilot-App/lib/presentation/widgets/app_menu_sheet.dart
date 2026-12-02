@@ -24,7 +24,7 @@ class AppMenuSheet extends ConsumerWidget {
     final role = authState.role ?? 'executive';
     final name = authState.name ?? 'BeatPilot User';
     final username = authState.username ?? '';
-    final isManagerOrAdmin = ['super_admin', 'admin', 'manager'].contains(role);
+    final businessName = authState.tenantName;
 
     String roleDisplay;
     Color roleBadgeBg;
@@ -54,7 +54,7 @@ class AppMenuSheet extends ConsumerWidget {
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
+        maxHeight: MediaQuery.of(context).size.height * 0.80,
       ),
       decoration: BoxDecoration(
         color: context.cardBg,
@@ -84,14 +84,12 @@ class AppMenuSheet extends ConsumerWidget {
               ),
             ),
 
-            // Profile Header
+            // Profile Identity Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(
-                    color: context.cardBorder,
-                  ),
+                  bottom: BorderSide(color: context.cardBorder),
                 ),
               ),
               child: Row(
@@ -121,8 +119,12 @@ class AppMenuSheet extends ConsumerWidget {
                         ),
                         if (username.isNotEmpty)
                           Text(
-                            '@$username',
+                            businessName != null && businessName.isNotEmpty
+                                ? '@$username • $businessName'
+                                : '@$username',
                             style: TextStyle(fontSize: 12, color: context.textSecondary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         const SizedBox(height: 4),
                         Container(
@@ -151,154 +153,35 @@ class AppMenuSheet extends ConsumerWidget {
               ),
             ),
 
-            // Scrollable Menu Content
+            // Focused Menu Options: Profile, Policy, Logout
             Flexible(
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 children: [
-                  // Core Navigation Options
                   _buildMenuTile(
                     context: context,
-                    icon: Icons.dashboard_rounded,
-                    iconColor: AppConstants.royalBlue,
-                    title: 'Dashboard',
-                    subtitle: 'Home overview & stats',
+                    icon: Icons.person_outline_rounded,
+                    iconColor: AppConstants.deepBlue,
+                    title: 'Profile & Security',
+                    subtitle: 'Account info, Change Password & MPIN',
                     onTap: () {
                       Navigator.pop(context);
-                      if (role == 'super_admin' || role == 'admin') {
-                        context.go('/admin');
-                      } else if (role == 'manager') {
-                        context.go('/manager');
-                      } else {
-                        context.go('/executive');
-                      }
-                    },
-                  ),
-                  _buildMenuTile(
-                    context: context,
-                    icon: Icons.add_shopping_cart_rounded,
-                    iconColor: AppConstants.primaryOrange,
-                    title: 'New Booking',
-                    subtitle: 'Select retailer & book order',
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.push('/executive/new/party');
-                    },
-                  ),
-                  _buildMenuTile(
-                    context: context,
-                    icon: Icons.receipt_long_rounded,
-                    iconColor: const Color(0xFF0D9488),
-                    title: 'Order History',
-                    subtitle: 'View today & past orders',
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.push('/executive/history');
-                    },
-                  ),
-                  _buildMenuTile(
-                    context: context,
-                    icon: Icons.sync_rounded,
-                    iconColor: AppConstants.royalBlue,
-                    title: 'Sync Center',
-                    subtitle: 'Offline queue & cloud sync',
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.push('/sync-center');
-                    },
-                  ),
-
-                  // Master Data Management (for Admins / Managers)
-                  if (isManagerOrAdmin) ...[
-                    const Divider(height: 24),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                      child: Text(
-                        'MASTER DATA MANAGEMENT',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                          color: context.textSecondary,
-                        ),
-                      ),
-                    ),
-                    _buildMenuTile(
-                      context: context,
-                      icon: Icons.tune_rounded,
-                      iconColor: AppConstants.royalBlue,
-                      title: 'Setup Beats & Areas',
-                      subtitle: 'Add route beats and sub-areas',
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.push('/master/beats');
-                      },
-                    ),
-                    _buildMenuTile(
-                      context: context,
-                      icon: Icons.inventory_2_outlined,
-                      iconColor: AppConstants.primaryOrange,
-                      title: 'Manage Products',
-                      subtitle: 'Add catalog items, prices & units',
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.push('/master/products');
-                      },
-                    ),
-                    _buildMenuTile(
-                      context: context,
-                      icon: Icons.storefront_rounded,
-                      iconColor: const Color(0xFF16A34A),
-                      title: 'Manage Retailers / Parties',
-                      subtitle: 'Add shops, GST & phone details',
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.push('/master/parties');
-                      },
-                    ),
-                    _buildMenuTile(
-                      context: context,
-                      icon: Icons.badge_outlined,
-                      iconColor: const Color(0xFF2563EB),
-                      title: 'Manage Executives',
-                      subtitle: 'Field booking staff logins',
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.push('/master/executives');
-                      },
-                    ),
-                  ],
-
-                  const Divider(height: 24),
-
-                  // Security & Preferences
-                  _buildMenuTile(
-                    context: context,
-                    icon: Icons.pin_rounded,
-                    iconColor: AppConstants.primaryOrange,
-                    title: 'Change 6-Digit MPIN',
-                    subtitle: 'Update your quick login PIN',
-                    onTap: () {
-                      Navigator.pop(context);
-                      _showChangeMpinDialog(context, ref);
+                      context.push('/profile');
                     },
                   ),
                   _buildMenuTile(
                     context: context,
                     icon: Icons.shield_outlined,
                     iconColor: AppConstants.royalBlue,
-                    title: 'Privacy & DPDP Notice',
-                    subtitle: 'India DPDP Act 2023 compliance',
+                    title: 'Privacy Policy & DPDP Notice',
+                    subtitle: 'India DPDP Act 2023 compliance & rights',
                     onTap: () {
                       Navigator.pop(context);
                       _showPrivacyNotice(context);
                     },
                   ),
-
-                  const Divider(height: 24),
-
-                  // Logout
+                  const Divider(height: 20),
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
                     leading: Container(
@@ -326,7 +209,6 @@ class AppMenuSheet extends ConsumerWidget {
                       _confirmLogout(context, ref);
                     },
                   ),
-
                   const SizedBox(height: 12),
                   Center(
                     child: Text(
@@ -379,91 +261,6 @@ class AppMenuSheet extends ConsumerWidget {
     );
   }
 
-  void _showChangeMpinDialog(BuildContext context, WidgetRef ref) {
-    final formKey = GlobalKey<FormState>();
-    final newMpinCtrl = TextEditingController();
-    final confirmMpinCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: context.cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
-        title: const Row(
-          children: [
-            Icon(Icons.pin_rounded, color: AppConstants.primaryOrange, size: 22),
-            SizedBox(width: 8),
-            Text('Change 6-Digit MPIN', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: newMpinCtrl,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                obscureText: true,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'New 6-Digit MPIN *',
-                  hintText: '••••••',
-                  counterText: '',
-                ),
-                validator: (val) {
-                  if (val == null || val.trim().length != 6) {
-                    return 'MPIN must be exactly 6 digits';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: confirmMpinCtrl,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                obscureText: true,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Confirm 6-Digit MPIN *',
-                  hintText: '••••••',
-                  counterText: '',
-                ),
-                validator: (val) {
-                  if (val != newMpinCtrl.text.trim()) {
-                    return '6-digit MPIN does not match';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-              Navigator.pop(ctx);
-              final ok = await ref.read(authNotifierProvider.notifier).changeMpin(newMpinCtrl.text.trim());
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(ok ? '6-Digit MPIN updated successfully!' : 'Failed to update MPIN.'),
-                    backgroundColor: ok ? AppConstants.successGreen : AppConstants.errorRed,
-                  ),
-                );
-              }
-            },
-            child: const Text('Update MPIN'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showPrivacyNotice(BuildContext context) {
     showDialog(
       context: context,
@@ -500,6 +297,13 @@ class AppMenuSheet extends ConsumerWidget {
         ),
         actions: [
           TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.push('/profile');
+            },
+            child: const Text('Manage Data Rights'),
+          ),
+          TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Close'),
           ),
@@ -515,7 +319,8 @@ class AppMenuSheet extends ConsumerWidget {
         backgroundColor: context.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.cardRadius)),
         title: const Text('Confirm Logout'),
-        content: const Text('Are you sure you want to log out of BeatPilot? Any unsynced orders will remain safely stored on this device.'),
+        content: const Text(
+            'Are you sure you want to log out of BeatPilot? Any unsynced orders will remain safely stored on this device.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),

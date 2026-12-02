@@ -137,16 +137,22 @@ class PrivacyController extends Controller
      */
     public function deleteAccount(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user->isLockedOut()) {
+            return $this->error('ACCOUNT_LOCKED', 'Account verification temporarily locked due to repeated failed attempts.', [], 423);
+        }
+
         $validated = $request->validate([
             'password' => 'required|string',
             'confirmation' => 'required|in:DELETE,CONFIRM',
         ]);
 
-        $user = $request->user();
-
-        if (!Hash::check($validated['password'], $user->password)) {
+        if (empty($user->password) || !Hash::check($validated['password'], $user->password)) {
+            $user->recordFailedAuthAttempt();
             return $this->error('AUTH_FAILED', 'Password verification failed. Account deletion aborted.', [], 403);
         }
+
+        $user->clearFailedAuthAttempts();
 
         DB::beginTransaction();
         try {
@@ -160,6 +166,7 @@ class PrivacyController extends Controller
             $user->is_active = false;
             $user->name = 'Deleted User ' . substr($user->id, 0, 8);
             $user->phone = null;
+            $user->mpin = null;
             $user->username = 'deleted_' . bin2hex(random_bytes(6));
             $user->password = Hash::make(bin2hex(random_bytes(16)));
             $user->save();

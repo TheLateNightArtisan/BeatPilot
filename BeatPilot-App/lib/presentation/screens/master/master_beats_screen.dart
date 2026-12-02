@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/csv_parser.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/bulk_csv_upload_sheet.dart';
 
 class MasterBeatsScreen extends ConsumerStatefulWidget {
   const MasterBeatsScreen({super.key});
@@ -40,6 +42,29 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
         );
       }
     }
+  }
+
+  void _showBulkUploadDialog() {
+    BulkCsvUploadSheet.show(
+      context: context,
+      title: 'Bulk Upload Beats & Areas (CSV)',
+      subtitle: 'Upload a CSV file or paste CSV text with: Beat Name, Beat Code, Area Name',
+      sampleCsv: CsvParser.sampleBeatsCsv,
+      hintCsv: 'Beat Name,Beat Code,Area Name\nNorth Market Beat,BT-N01,Sector 1 Commercial Hub',
+      accentColor: AppConstants.royalBlue,
+      entityPluralLabel: 'Beat / Area rows',
+      parser: CsvParser.parseBeatsAndAreasCsv,
+      previewFormatter: (r) {
+        final code = (r['code']?.toString().isNotEmpty == true) ? ' [${r['code']}]' : '';
+        final area = (r['area_name']?.toString().isNotEmpty == true) ? ' → ${r['area_name']}' : '';
+        return '${r['beat_name']}$code$area';
+      },
+      onSubmit: (rows, rawCsv) => ref.read(masterApiProvider).bulkUploadBeats(
+            beats: rows,
+            csvText: rawCsv,
+          ),
+      onCompleted: _loadData,
+    );
   }
 
   void _showAddBeatDialog() {
@@ -164,6 +189,11 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
       appBar: AppBar(
         title: const Text('Route Beats & Areas'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file_rounded),
+            tooltip: 'Bulk Upload CSV',
+            onPressed: _showBulkUploadDialog,
+          ),
           IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadData),
         ],
       ),
@@ -194,10 +224,22 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                           style: TextStyle(fontSize: 13, color: context.textSecondary),
                         ),
                         const SizedBox(height: 24),
-                        ElevatedButton.icon(
-                          onPressed: _showAddBeatDialog,
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Create First Beat'),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: _showAddBeatDialog,
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Create Beat'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _showBulkUploadDialog,
+                              icon: const Icon(Icons.upload_file_rounded),
+                              label: const Text('Bulk CSV Upload'),
+                            ),
+                          ],
                         ),
                       ],
                     ),

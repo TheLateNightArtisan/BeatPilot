@@ -15,30 +15,30 @@
 - **Offline Storage & Encryption:** `drift` (^2.18.0) + `sqlcipher_flutter_libs` (^0.5.24) with **AES-256 database encryption**
 - **Networking:** `dio` (^5.4.3+1) + `connectivity_plus`
 - **Push Notifications:** `firebase_core` (^3.6.0) + `firebase_messaging` (^15.1.3)
+- **File Import (SAF):** `file_picker` (^8.1.7) using Android Storage Access Framework (no storage permissions required)
 - **Secure Storage:** `flutter_secure_storage` (^9.2.1) for hardware keystore token protection
 
 ---
 
 ## 📱 Key Features
 
-1. **True Offline-First Order Booking:**
-   - Field executives can select Beat -> Area -> Retailer Party -> Products and submit orders while offline.
-   - Bookings are assigned temporary local UUIDs and saved immediately to the local encrypted SQLite database.
-2. **Idempotent Sync Engine:**
-   - Pending operations are tracked in an outbox queue.
-   - When network connectivity is detected, operations are pushed in batches with unique `op_id` idempotency tokens to prevent duplicates on packet loss or retry.
-3. **Role-Adaptive Interface:**
-   - **Executive:** New order punch workflow, today's order history, offline sync center.
-   - **Manager:** Vendor-wide booking list, process/reopen orders, route approvals.
-   - **Admin:** Multi-vendor overview metrics.
-4. **Push Notifications (Firebase Cloud Messaging):**
-   - Automatically registers FCM push tokens on user login.
-   - Receives supervisor broadcast alerts, order confirmations, and background sync signals.
-5. **DPDP Act (2023) & Google Play Ready:**
-   - In-app Privacy & DPDP Notice dialog on login.
-   - In-app Account Erasure (`DELETE /api/v1/me/account`) with password verification.
-   - `android:usesCleartextTraffic="false"` and `android:allowBackup="false"` enabled.
-   - R8/ProGuard bytecode obfuscation configured for production releases.
+1. **True Offline-First Order Booking & On-the-Fly Party Creation:**
+   - Field executives select Beat → Area → Retailer Party → Products and submit orders even offline.
+   - Executives can also register new retailer shops directly inside the booking workflow when needed.
+2. **Role-Adaptive Dashboards & Analytics Charts:**
+   - Welcome header displaying the signed-in user and Distributor Business Name.
+   - Interactive **Today / This Week / This Month** bar charts (Total Units & Orders), Today's Orders, Top Ordered Items, and Top Retailers.
+   - Clickable Overview KPI cards navigating directly to Master Data and Order History.
+3. **CSV Bulk Upload Across Master Data:**
+   - Admins and Managers can bulk import **Beats & Sub-Areas**, **Products**, **Retailers/Parties**, and **Executives** via `.csv` file selection, clipboard sample templates, or pasted CSV text with live preview.
+4. **Sticky Navigation, Streamlined Menu & Profile Security:**
+   - Persistent `ShellRoute` bottom navigation bar across all authenticated screens.
+   - Dedicated **Profile & Security** screen (`/profile`) housing **Change Password**, **Change 6-Digit MPIN**, **DPDP Data Export**, and **Account Erasure**.
+   - Live `MM:SS` countdown lockout banner when rate-limited (2 attempts/min) or locked out (15 min + 5 min escalation after 3 failed attempts).
+5. **DPDP Act (2023) & Release Compliance:**
+   - Strictly HTTPS-only `network_security_config.xml` for release builds (`src/debug/` holds local emulator exceptions only).
+   - Release logs suppress FCM tokens; `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, and R8/ProGuard obfuscation enabled.
+   - Supports optional `android/key.properties` production keystore signing (excluded from Git).
 
 ---
 
@@ -104,11 +104,20 @@ flutter run
 
 ### Generate Release APK:
 ```bash
-flutter build apk --release
+flutter build apk --release --dart-define=API_BASE_URL="https://api.your-domain.com/api/v1/"
 ```
 Output artifact:
 ```
 build/app/outputs/flutter-apk/app-release.apk
+```
+
+### Production Keystore Setup (Optional Local Signing):
+Create an untracked `android/key.properties` file pointing to your `.jks`/`.keystore` file (both are gitignored):
+```properties
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=/path/to/your-release.jks
 ```
 
 ### Generate Google Play App Bundle (.aab):

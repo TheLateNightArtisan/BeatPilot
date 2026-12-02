@@ -335,12 +335,12 @@ class AppDrawer extends ConsumerWidget {
             onPressed: () async {
               if (!(formKey.currentState?.validate() ?? false)) return;
               Navigator.pop(ctx);
-              final ok = await ref.read(authNotifierProvider.notifier).changeMpin(newMpinCtrl.text.trim());
+              final res = await ref.read(authNotifierProvider.notifier).changeMpin(newMpinCtrl.text.trim());
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(ok ? '6-Digit MPIN updated successfully!' : 'Failed to update MPIN.'),
-                    backgroundColor: ok ? AppConstants.successGreen : AppConstants.errorRed,
+                    content: Text(res.message),
+                    backgroundColor: res.success ? AppConstants.successGreen : AppConstants.errorRed,
                   ),
                 );
               }

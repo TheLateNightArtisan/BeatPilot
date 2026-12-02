@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/csv_parser.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/bulk_csv_upload_sheet.dart';
 
 class MasterExecutivesScreen extends ConsumerStatefulWidget {
   const MasterExecutivesScreen({super.key});
@@ -39,6 +41,25 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
     }
   }
 
+  void _showBulkUploadDialog() {
+    BulkCsvUploadSheet.show(
+      context: context,
+      title: 'Bulk Upload Executives (CSV)',
+      subtitle: 'Upload a CSV file or paste CSV text with: Full Name, Username, Phone',
+      sampleCsv: CsvParser.sampleExecutivesCsv,
+      hintCsv: 'Full Name,Username,Phone\nExecutive One,exec_user_1,0000000001',
+      accentColor: const Color(0xFF2563EB),
+      entityPluralLabel: 'Executives',
+      parser: CsvParser.parseExecutivesCsv,
+      previewFormatter: (r) => '${r['name']} (@${r['username']})',
+      onSubmit: (rows, rawCsv) => ref.read(masterApiProvider).bulkUploadExecutives(
+            executives: rows,
+            csvText: rawCsv,
+          ),
+      onCompleted: _loadExecutives,
+    );
+  }
+
   void _showAddExecutiveDialog() {
     final nameCtrl = TextEditingController();
     final usernameCtrl = TextEditingController();
@@ -55,18 +76,18 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
             children: [
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Executive Full Name *', hintText: 'e.g. Suresh Kumar'),
+                decoration: const InputDecoration(labelText: 'Executive Full Name *', hintText: 'Enter full name'),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: usernameCtrl,
-                decoration: const InputDecoration(labelText: 'Username (for login) *', hintText: 'e.g. suresh_sales'),
+                decoration: const InputDecoration(labelText: 'Username (for login) *', hintText: 'Enter login username'),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: phoneCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Mobile Number', hintText: 'e.g. 9876543210'),
+                decoration: const InputDecoration(labelText: 'Mobile Number', hintText: 'Enter mobile number'),
               ),
               const SizedBox(height: 12),
               Container(
@@ -142,6 +163,11 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
       appBar: AppBar(
         title: const Text('Booking Executives'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file_rounded),
+            tooltip: 'Bulk Upload CSV',
+            onPressed: _showBulkUploadDialog,
+          ),
           IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadExecutives),
         ],
       ),
@@ -172,10 +198,22 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                           style: TextStyle(fontSize: 13, color: context.textSecondary),
                         ),
                         const SizedBox(height: 24),
-                        ElevatedButton.icon(
-                          onPressed: _showAddExecutiveDialog,
-                          icon: const Icon(Icons.person_add_rounded),
-                          label: const Text('Create First Executive'),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: _showAddExecutiveDialog,
+                              icon: const Icon(Icons.person_add_rounded),
+                              label: const Text('Add Executive'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _showBulkUploadDialog,
+                              icon: const Icon(Icons.upload_file_rounded),
+                              label: const Text('Bulk CSV Upload'),
+                            ),
+                          ],
                         ),
                       ],
                     ),

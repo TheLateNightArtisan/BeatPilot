@@ -1,11 +1,14 @@
 import 'dart:developer' as developer;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-  developer.log('Handling background push notification: ${message.messageId}', name: 'NotificationService');
+  if (kDebugMode) {
+    developer.log('Handling background push notification: ${message.messageId}', name: 'NotificationService');
+  }
 }
 
 class NotificationService {
@@ -37,7 +40,9 @@ class NotificationService {
         sound: true,
       );
 
-      developer.log('FCM Authorization status: ${settings.authorizationStatus}', name: 'NotificationService');
+      if (kDebugMode) {
+        developer.log('FCM Authorization status: ${settings.authorizationStatus}', name: 'NotificationService');
+      }
 
       // Set foreground presentation options
       await messaging.setForegroundNotificationPresentationOptions(
@@ -48,12 +53,16 @@ class NotificationService {
 
       // Fetch initial device FCM token
       _cachedFcmToken = await messaging.getToken();
-      developer.log('Initial FCM Token: $_cachedFcmToken', name: 'NotificationService');
+      if (kDebugMode) {
+        developer.log('Initial FCM Token fetched', name: 'NotificationService');
+      }
 
       // Listen for token updates
       messaging.onTokenRefresh.listen((newToken) {
         _cachedFcmToken = newToken;
-        developer.log('FCM Token refreshed: $newToken', name: 'NotificationService');
+        if (kDebugMode) {
+          developer.log('FCM Token refreshed', name: 'NotificationService');
+        }
         if (onTokenRefreshed != null) {
           onTokenRefreshed!(newToken);
         }
@@ -61,22 +70,27 @@ class NotificationService {
 
       // Handle foreground notifications
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        developer.log('Foreground push notification received: ${message.notification?.title}', name: 'NotificationService');
-        // Foreground messages can trigger in-app snackbars or banner alerts
+        if (kDebugMode) {
+          developer.log('Foreground push notification received', name: 'NotificationService');
+        }
       });
 
       // Handle notification opened when app is in background
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        developer.log('Notification clicked while in background: ${message.data}', name: 'NotificationService');
+        if (kDebugMode) {
+          developer.log('Notification clicked while in background', name: 'NotificationService');
+        }
       });
 
       // Check if app was opened directly from a terminated state notification
       final initialMessage = await messaging.getInitialMessage();
-      if (initialMessage != null) {
-        developer.log('App opened from terminated state via notification: ${initialMessage.data}', name: 'NotificationService');
+      if (initialMessage != null && kDebugMode) {
+        developer.log('App opened from terminated state via notification', name: 'NotificationService');
       }
     } catch (e, stack) {
-      developer.log('Error initializing Firebase / FCM: $e', error: e, stackTrace: stack, name: 'NotificationService');
+      if (kDebugMode) {
+        developer.log('Error initializing Firebase / FCM: $e', error: e, stackTrace: stack, name: 'NotificationService');
+      }
     }
   }
 

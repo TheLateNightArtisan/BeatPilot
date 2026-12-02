@@ -15,11 +15,11 @@ void main() {
     test('parses parties CSV correctly with header synonyms', () {
       final parties = CsvParser.parsePartiesCsv(CsvParser.samplePartiesCsv);
       expect(parties.isNotEmpty, true);
-      expect(parties.first['name'], 'Ganesh Provision Store');
+      expect(parties.first['name'], 'Sample Store 1');
       expect(parties.first['beat_name'], 'North Market Beat');
       expect(parties.first['area_name'], 'Sector 1 Commercial Hub');
-      expect(parties.first['owner_name'], 'Ramesh Patel');
-      expect(parties.first['phone'], '9825011223');
+      expect(parties.first['owner_name'], 'Owner Name');
+      expect(parties.first['phone'], '0000000001');
     });
 
     test('parses products CSV correctly with units and pack size', () {
@@ -30,6 +30,22 @@ void main() {
       expect(products.first['pack_size'], 1);
       expect(products.first['secondary_unit'], 'Nos');
       expect(products.first['sort_order'], 1);
+    });
+
+    test('parses beats and areas CSV correctly', () {
+      final rows = CsvParser.parseBeatsAndAreasCsv(CsvParser.sampleBeatsCsv);
+      expect(rows.length, 3);
+      expect(rows.first['beat_name'], 'North Market Beat');
+      expect(rows.first['code'], 'BT-N01');
+      expect(rows.first['area_name'], 'Sector 1 Commercial Hub');
+    });
+
+    test('parses executives CSV correctly', () {
+      final rows = CsvParser.parseExecutivesCsv(CsvParser.sampleExecutivesCsv);
+      expect(rows.length, 2);
+      expect(rows.first['name'], 'Executive One');
+      expect(rows.first['username'], 'exec_user_1');
+      expect(rows.first['phone'], '0000000001');
     });
   });
 }

@@ -5,7 +5,6 @@ import '../../../core/constants/app_constants.dart';
 import '../../../data/repositories/booking_repository.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
-import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
@@ -131,7 +130,6 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
 
     return Scaffold(
       backgroundColor: context.surfaceBg,
-      bottomNavigationBar: const AppBottomNavBar(currentIndex: 2),
       appBar: AppBar(
         title: const Text('My Bookings'),
         actions: [

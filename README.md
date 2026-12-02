@@ -25,12 +25,15 @@
 
 ### Core Capabilities:
 - **Offline-First Synchronization:** Sales executives punch orders without connectivity. Operations are queued locally in encrypted storage (SQLCipher AES-256 via Drift) and automatically synchronized with the cloud via an idempotent (`op_id`) outbox engine.
+- **Role-Adaptive Analytics & Charts:** Interactive **Today / This Week / This Month** sales volume charts (total units & order counts), Today's Orders, Top Ordered Items, and Top Retailers dashboards tailored for Admins, Managers, and Field Executives.
+- **Bulk CSV Onboarding & Field Agility:** In-app and API CSV bulk import for Route Beats & Sub-Areas, Product Catalogs, Retailers/Parties, and Booking Executives (with formula-injection protection), plus on-the-fly retailer registration for field executives.
 - **Multi-Tenant with Financial Year Partitioning:** Complete multi-vendor isolation with automatic annual financial year database rotation (`2026-27`, `2027-28`) and GST statutory 72-month audit preservation.
+- **Hardened Authentication & Account Protection:** 2 attempts/minute verification throttling (`auth-verify`), 3-strike progressive account lockout (15 min + 5 min escalation per wrong password/MPIN), and verified credential updates inside the Profile & Security hub.
+- **Day-Zero Security & DPDP Act (2023) Compliance:** Hardened against BOLA/IDOR, equipped with security headers, HTTPS-only release network config, Android SAF zero-storage-permission file picking, data portability exports, and account erasure workflows.
 - **Push Notifications via Firebase (FCM):** Real-time order dispatch notifications, beat route assignments, and manager announcements via Firebase Cloud Messaging.
-- **Day-Zero Security & DPDP Act (2023) Compliance:** Hardened against BOLA/IDOR, equipped with security headers, brute-force rate limiters, data portability exports, and account erasure workflows.
 - **Dual Component Architecture:**
   - **[`BeatPilotAPI/`](BeatPilotAPI/):** Laravel 13 REST API Gateway and Filament Super Admin / Vendor Management Web Portal (Apache & Nginx compatible, PHP 8.3 - 8.5+).
-  - **[`BeatPilot-App/`](BeatPilot-App/):** Flutter Android client for field sales executives and route managers.
+  - **[`BeatPilot-App/`](BeatPilot-App/):** Flutter Android client with persistent sticky navigation for Admins, Managers, and Field Executives.
 
 ---
 
@@ -95,9 +98,11 @@ dart run build_runner build --delete-conflicting-outputs
 # Run on connected device or emulator
 flutter run
 
-# Build release APK
-flutter build apk --release
+# Build release APK pointing to your backend API URL
+flutter build apk --release --dart-define=API_BASE_URL="https://api.your-domain.com/api/v1/"
 ```
+
+*(Note: Source repository pushes exclude pre-built APKs and keystores. GitHub APK builds are triggered manually only via `workflow_dispatch`.)*
 
 ---
 

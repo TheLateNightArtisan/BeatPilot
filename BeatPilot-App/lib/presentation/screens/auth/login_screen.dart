@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,11 +22,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _useMpin = true;
   bool _obscureMpin = true;
   bool _obscurePassword = true;
+  Timer? _countdownTimer;
+  int _lockRemainingSeconds = 0;
 
   @override
   void initState() {
     super.initState();
     _loadInitialState();
+  }
+
+  void _syncLockoutTimer(DateTime? lockoutUntil) {
+    _countdownTimer?.cancel();
+    if (lockoutUntil == null) {
+      if (_lockRemainingSeconds != 0 && mounted) {
+        setState(() => _lockRemainingSeconds = 0);
+      }
+      return;
+    }
+
+    int calcRemaining() => lockoutUntil.difference(DateTime.now()).inSeconds;
+    final initial = calcRemaining();
+    if (initial <= 0) {
+      if (_lockRemainingSeconds != 0 && mounted) {
+        setState(() => _lockRemainingSeconds = 0);
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _lockRemainingSeconds = initial);
+    }
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final left = calcRemaining();
+      if (left <= 0) {
+        timer.cancel();
+        setState(() => _lockRemainingSeconds = 0);
+      } else {
+        setState(() => _lockRemainingSeconds = left);
+      }
+    });
+  }
+
+  String _formatCountdown(int seconds) {
+    final mins = seconds ~/ 60;
+    final secs = seconds % 60;
+    if (mins > 0) {
+      return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+    }
+    return '${secs}s';
   }
 
   Future<void> _loadInitialState() async {
@@ -56,6 +104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _usernameController.dispose();
     _mpinController.dispose();
     _passwordController.dispose();
@@ -63,6 +112,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _handleSubmit() async {
+    if (_lockRemainingSeconds > 0) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final username = _usernameController.text.trim();
@@ -83,6 +133,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     if (success && mounted) {
+      _countdownTimer?.cancel();
       final auth = ref.read(authNotifierProvider);
       if (auth.mustChangePassword && auth.role != null) {
         _showForcePasswordChangeDialog(auth.role!);
@@ -90,9 +141,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _navigateByRole(auth.role!);
       }
     } else if (mounted) {
-      final error = ref.read(authNotifierProvider).error ?? '';
-      if (error.contains('MPIN') || error.contains('No 6-digit MPIN')) {
-        // Automatically suggest setting MPIN if not yet configured
+      final auth = ref.read(authNotifierProvider);
+      if (auth.errorCode == 'MPIN_NOT_SET') {
         _showSetMpinBottomSheet(prefilledUsername: username);
       }
     }
@@ -101,9 +151,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _showSetMpinBottomSheet({String? prefilledUsername}) {
     final setFormKey = GlobalKey<FormState>();
     final userCtrl = TextEditingController(text: prefilledUsername ?? _usernameController.text.trim());
+    final passCtrl = TextEditingController();
     final newMpinCtrl = TextEditingController();
     final confirmMpinCtrl = TextEditingController();
     bool isSubmitting = false;
+    bool requiresPassword = false;
 
     showModalBottomSheet(
       context: context,
@@ -144,7 +196,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Set 6-Digit MPIN',
+                              'Set First-Time 6-Digit MPIN',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -153,7 +205,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Create your secure 6-digit login PIN',
+                              'For new accounts without an existing MPIN',
                               style: TextStyle(fontSize: 12, color: context.textSecondary),
                             ),
                           ],
@@ -171,7 +223,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     controller: userCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Username or Phone *',
+                      labelText: 'Username *',
+                      hintText: 'Enter username',
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                     validator: (val) {
@@ -181,6 +234,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       return null;
                     },
                   ),
+                  if (requiresPassword) ...[
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: passCtrl,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Current Account Password *',
+                        hintText: 'Enter account password to verify',
+                        prefixIcon: Icon(Icons.lock_outline_rounded),
+                      ),
+                      validator: (val) {
+                        if (requiresPassword && (val == null || val.isEmpty)) {
+                          return 'Please enter your account password';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 14),
 
                   // 6-Digit MPIN
@@ -192,7 +263,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: const InputDecoration(
                       labelText: 'New 6-Digit MPIN *',
-                      hintText: '••••••',
+                      hintText: 'Enter 6-digit PIN',
                       prefixIcon: Icon(Icons.lock_clock_outlined),
                       counterText: '',
                     ),
@@ -214,7 +285,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: const InputDecoration(
                       labelText: 'Confirm 6-Digit MPIN *',
-                      hintText: '••••••',
+                      hintText: 'Re-enter 6-digit PIN',
                       prefixIcon: Icon(Icons.check_circle_outline_rounded),
                       counterText: '',
                     ),
@@ -236,10 +307,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                             final username = userCtrl.text.trim();
                             final mpin = newMpinCtrl.text.trim();
+                            final password = passCtrl.text;
 
                             final ok = await ref.read(authNotifierProvider.notifier).setMpinAndLogin(
                               username: username,
                               mpin: mpin,
+                              password: password.isNotEmpty ? password : null,
                             );
 
                             if (mounted) {
@@ -253,7 +326,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   _navigateByRole(role);
                                 }
                               } else {
-                                final err = ref.read(authNotifierProvider).error ?? 'Failed to set MPIN';
+                                final auth = ref.read(authNotifierProvider);
+                                if (auth.errorCode == 'PASSWORD_REQUIRED') {
+                                  setModalState(() => requiresPassword = true);
+                                }
+                                final err = auth.error ?? 'Failed to set MPIN';
                                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
                               }
                             }
@@ -438,151 +515,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  void _showDemoRolePickerSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.cardBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppConstants.softOrangeTint,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.rocket_launch_rounded, color: AppConstants.primaryOrange, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Explore Interactive Demo',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
-                        ),
-                        Text(
-                          'Select a profile to explore app features (No server needed)',
-                          style: TextStyle(fontSize: 12, color: context.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Executive Profile
-              _buildDemoRoleTile(
-                title: 'Field Sales Executive (Suresh Kumar)',
-                subtitle: 'Daily beat route, retailer parties, shorthand product booking (.24), review & submit',
-                icon: Icons.directions_walk_rounded,
-                color: AppConstants.royalBlue,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ref.read(authNotifierProvider.notifier).loginDemo('executive');
-                },
-              ),
-              const SizedBox(height: 10),
-
-              // Manager Profile
-              _buildDemoRoleTile(
-                title: 'Area Manager (Amit Patel)',
-                subtitle: 'Team order approvals, daily summaries, product booking metrics',
-                icon: Icons.supervised_user_circle_rounded,
-                color: AppConstants.primaryOrange,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ref.read(authNotifierProvider.notifier).loginDemo('manager');
-                },
-              ),
-              const SizedBox(height: 10),
-
-              // Admin Profile
-              _buildDemoRoleTile(
-                title: 'Head Office Admin (Rajesh Sharma)',
-                subtitle: 'Master catalog, beat planning, distributor analytics, full control',
-                icon: Icons.admin_panel_settings_rounded,
-                color: const Color(0xFF16A34A),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ref.read(authNotifierProvider.notifier).loginDemo('admin');
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDemoRoleTile({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.35)),
-          color: color.withOpacity(0.06),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: color.withOpacity(0.15),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.textPrimary),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: TextStyle(fontSize: 11, color: context.textSecondary, height: 1.3),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
 
     ref.listen<AuthState>(authNotifierProvider, (previous, next) {
+      if (previous?.lockoutUntil != next.lockoutUntil) {
+        _syncLockoutTimer(next.lockoutUntil);
+      }
       if (next.isAuthenticated && next.role != null && !next.mustChangePassword) {
         _navigateByRole(next.role!);
       }
@@ -680,27 +620,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 28),
 
-                  // Error Banner
-                  if (authState.error != null) ...[
+                  // Error / Lockout Banner
+                  if (authState.error != null || _lockRemainingSeconds > 0) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEE2E2),
+                        color: AppConstants.softRedTint,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFFECACA)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded, color: AppConstants.errorRed, size: 20),
+                          Icon(
+                            _lockRemainingSeconds > 0 ? Icons.lock_clock_rounded : Icons.error_outline_rounded,
+                            color: AppConstants.errorRed,
+                            size: 20,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              authState.error!,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: AppConstants.errorRed,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  authState.error ?? 'Temporarily locked due to repeated attempts.',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppConstants.errorRed,
+                                  ),
+                                ),
+                                if (_lockRemainingSeconds > 0) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Try again in ${_formatCountdown(_lockRemainingSeconds)}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppConstants.errorRed,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ],
@@ -769,8 +729,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             keyboardType: TextInputType.text,
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
-                              labelText: 'Username or Phone',
-                              hintText: 'e.g. MRPEXE01 or MRPATEL',
+                              labelText: 'Username',
+                              hintText: 'Enter username',
                               prefixIcon: Icon(Icons.person_outline_rounded),
                             ),
                             validator: (val) {
@@ -794,7 +754,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               onFieldSubmitted: (_) => _handleSubmit(),
                               decoration: InputDecoration(
                                 labelText: '6-Digit MPIN',
-                                hintText: '••••••',
+                                hintText: 'Enter 6-digit MPIN',
                                 prefixIcon: const Icon(Icons.pin_rounded),
                                 counterText: '',
                                 suffixIcon: IconButton(
@@ -822,6 +782,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               onFieldSubmitted: (_) => _handleSubmit(),
                               decoration: InputDecoration(
                                 labelText: 'Password',
+                                hintText: 'Enter password',
                                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -845,7 +806,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                           // Sign In Button
                           ElevatedButton(
-                            onPressed: authState.isLoading ? null : _handleSubmit,
+                            onPressed: (authState.isLoading || _lockRemainingSeconds > 0) ? null : _handleSubmit,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppConstants.deepBlue,
                               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -863,7 +824,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ),
                                   )
                                 : Text(
-                                    _useMpin ? 'Sign In with 6-Digit MPIN' : 'Sign In with Password',
+                                    _lockRemainingSeconds > 0
+                                        ? 'Locked (${_formatCountdown(_lockRemainingSeconds)})'
+                                        : (_useMpin ? 'Sign In with 6-Digit MPIN' : 'Sign In with Password'),
                                     style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
@@ -905,68 +868,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Quick Offline Interactive Demo Access
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: context.softBlue,
-                      borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-                      border: Border.all(color: context.softBlueBorder),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: context.brandPrimary.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(Icons.rocket_launch_rounded, size: 18, color: context.brandPrimary),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Public Showcase / Demo Mode',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: context.textPrimary,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Explore full offline booking & dashboards without server',
-                                    style: TextStyle(fontSize: 11, color: context.textSecondary),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: _showDemoRolePickerSheet,
-                            icon: const Icon(Icons.explore_outlined, size: 18),
-                            label: const Text('Explore Interactive Demo'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppConstants.royalBlue,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
