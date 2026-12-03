@@ -119,5 +119,34 @@ class BookingSubmitAndVisibilityTest extends TestCase
         $overviewAfter->assertStatus(200);
         $todayIdsAfter = collect($overviewAfter->json('data.today_orders'))->pluck('id')->all();
         $this->assertNotContains($bookingId, $todayIdsAfter);
+
+        // Manager/Admin views & reports also exclude the cancelled booking
+        $mgr = User::create([
+            'id' => (string) Str::uuid(),
+            'tenant_id' => $tenantId,
+            'role' => 'admin',
+            'name' => 'Visibility Admin',
+            'username' => 'vis_adm_' . Str::random(5),
+            'password' => Hash::make('Secret@123'),
+            'is_active' => true,
+        ]);
+
+        $adminBookings = $this->actingAs($mgr)->getJson('/api/v1/bookings');
+        $adminBookings->assertStatus(200);
+        $this->assertNotContains($bookingId, collect($adminBookings->json('data.items'))->pluck('id')->all());
+
+        $today = now('Asia/Kolkata')->toDateString();
+        $reports = $this->actingAs($mgr)->getJson("/api/v1/reports/bookings?from_date={$today}&to_date={$today}");
+        $reports->assertStatus(200);
+        $this->assertNotContains($bookingId, collect($reports->json('data'))->pluck('id')->all());
+
+        // Tenant admin receives both booking.created and booking.cancelled notifications
+        $notifRes = $this->actingAs($mgr)->getJson('/api/v1/notifications');
+        $notifRes->assertStatus(200);
+        $notifs = collect($notifRes->json('data'))->where('booking_id', $bookingId);
+        $types = $notifs->pluck('type')->all();
+        $this->assertContains('booking.created', $types);
+        $this->assertContains('booking.cancelled', $types);
+        $this->assertGreaterThanOrEqual(2, (int) $notifRes->json('meta.unread_count'));
     }
 }

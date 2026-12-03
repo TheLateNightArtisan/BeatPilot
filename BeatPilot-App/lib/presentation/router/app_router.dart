@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/models/booking_draft.dart';
+import '../providers/sync_provider.dart';
 import '../screens/admin/admin_dashboard_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/executive/booking_detail_screen.dart';
@@ -15,6 +17,7 @@ import '../screens/master/master_beats_screen.dart';
 import '../screens/master/master_executives_screen.dart';
 import '../screens/master/master_parties_screen.dart';
 import '../screens/master/master_products_screen.dart';
+import '../screens/notifications/notifications_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/sync/sync_center_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
@@ -42,10 +45,16 @@ final appRouter = GoRouter(
       navigatorKey: shellNavigatorKey,
       builder: (context, state, child) {
         final navIndex = _resolveBottomNavIndex(state.uri.path);
-        return Scaffold(
-          resizeToAvoidBottomInset: false,
-          body: child,
-          bottomNavigationBar: AppBottomNavBar(currentIndex: navIndex),
+        return Consumer(
+          builder: (context, ref, _) {
+            // Keep connectivity & offline outbox auto-sync active across all routes
+            ref.watch(syncProvider);
+            return Scaffold(
+              resizeToAvoidBottomInset: false,
+              body: child,
+              bottomNavigationBar: AppBottomNavBar(currentIndex: navIndex),
+            );
+          },
         );
       },
       routes: [
@@ -80,6 +89,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/profile',
           builder: (context, state) => const ProfileScreen(),
+        ),
+        GoRoute(
+          path: '/notifications',
+          builder: (context, state) => const NotificationsScreen(),
         ),
         GoRoute(
           path: '/executive/new/party',
@@ -173,23 +186,29 @@ final appRouter = GoRouter(
             return BookingDetailScreen(
               booking: booking,
               items: items,
-              onCancelBooking: (reason) => context.pop(),
               onEditBooking: () => context.push('/executive/new/products'),
             );
           },
         ),
         GoRoute(
           path: '/sync-center',
-          builder: (context, state) => SyncCenterScreen(
-            pendingCount: 0,
-            syncedCount: 0,
-            conflictCount: 0,
-            failedCount: 0,
-            isSyncing: false,
-            isOnline: true,
-            lastSyncTime: 'Never',
-            onSyncNow: () {},
-            operations: const [],
+          builder: (context, state) => Consumer(
+            builder: (context, ref, _) {
+              final syncState = ref.watch(syncProvider);
+              final notifier = ref.read(syncProvider.notifier);
+              return SyncCenterScreen(
+                pendingCount: syncState.pendingCount,
+                syncedCount: syncState.syncedCount,
+                conflictCount: syncState.conflictCount,
+                failedCount: syncState.failedCount,
+                isSyncing: syncState.isSyncing,
+                isOnline: syncState.isOnline,
+                lastSyncTime: syncState.lastSyncTime ?? 'Not synced yet',
+                onSyncNow: () => notifier.syncNow(),
+                onRetryOp: (opId) => notifier.retryOperation(opId),
+                operations: syncState.operations,
+              );
+            },
           ),
         ),
       ],

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -20,6 +21,20 @@ class NotificationService {
   String? get fcmToken => _cachedFcmToken;
 
   Function(String token)? onTokenRefreshed;
+
+  final StreamController<Map<String, dynamic>> _foregroundController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _openedController =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  Stream<Map<String, dynamic>> get foregroundMessageStream => _foregroundController.stream;
+  Stream<Map<String, dynamic>> get notificationOpenedStream => _openedController.stream;
+
+  Map<String, dynamic> _toEventMap(RemoteMessage message) => {
+        'title': message.notification?.title ?? message.data['title']?.toString() ?? 'BeatPilot Alert',
+        'body': message.notification?.body ?? message.data['body']?.toString() ?? '',
+        'data': Map<String, dynamic>.from(message.data),
+      };
 
   Future<void> initialize() async {
     try {
@@ -73,6 +88,7 @@ class NotificationService {
         if (kDebugMode) {
           developer.log('Foreground push notification received', name: 'NotificationService');
         }
+        _foregroundController.add(_toEventMap(message));
       });
 
       // Handle notification opened when app is in background
@@ -80,12 +96,16 @@ class NotificationService {
         if (kDebugMode) {
           developer.log('Notification clicked while in background', name: 'NotificationService');
         }
+        _openedController.add(_toEventMap(message));
       });
 
       // Check if app was opened directly from a terminated state notification
       final initialMessage = await messaging.getInitialMessage();
-      if (initialMessage != null && kDebugMode) {
-        developer.log('App opened from terminated state via notification', name: 'NotificationService');
+      if (initialMessage != null) {
+        if (kDebugMode) {
+          developer.log('App opened from terminated state via notification', name: 'NotificationService');
+        }
+        _openedController.add(_toEventMap(initialMessage));
       }
     } catch (e, stack) {
       if (kDebugMode) {

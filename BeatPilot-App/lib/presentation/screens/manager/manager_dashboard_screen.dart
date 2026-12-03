@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/booking_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../widgets/home_analytics_section.dart';
+import '../../widgets/notification_bell_button.dart';
 
 class ManagerDashboardScreen extends ConsumerStatefulWidget {
   const ManagerDashboardScreen({super.key});
@@ -25,7 +28,6 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
 
   int _todayBookings = 0;
   int _todayQty = 0;
-  int _todayCancelled = 0;
   Map<String, dynamic> _overview = {};
 
   @override
@@ -38,6 +40,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     setState(() => _isLoading = true);
     try {
       final masterApi = ref.read(masterApiProvider);
+      ref.read(notificationsProvider.notifier).loadNotifications(silent: true);
       final results = await Future.wait([
         masterApi.getCounts(),
         masterApi.getDashboardOverview(period: _selectedPeriod).catchError((_) => <String, dynamic>{}),
@@ -57,7 +60,6 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
         _execCount = (counts['executives'] as num?)?.toInt() ?? int.tryParse(counts['executives']?.toString() ?? '') ?? 0;
         _todayBookings = (summary['today_orders'] as num?)?.toInt() ?? int.tryParse(summary['today_orders']?.toString() ?? '') ?? 0;
         _todayQty = (summary['today_units'] as num?)?.toInt() ?? int.tryParse(summary['today_units']?.toString() ?? '') ?? 0;
-        _todayCancelled = (summary['today_cancelled'] as num?)?.toInt() ?? int.tryParse(summary['today_cancelled']?.toString() ?? '') ?? 0;
         _overview = overview;
         _isLoading = false;
       });
@@ -86,6 +88,10 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(bookingRevisionProvider, (_, __) {
+      _loadDashboardData();
+    });
+
     final authState = ref.watch(authNotifierProvider);
     final userName = authState.name ?? 'Distributor Admin';
     final businessName = (authState.tenantName != null && authState.tenantName!.isNotEmpty)
@@ -98,6 +104,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
         automaticallyImplyLeading: false,
         title: Text(businessName),
         actions: [
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _loadDashboardData,
@@ -194,12 +201,15 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildKpiCard(
-                            label: 'Cancelled',
-                            value: '$_todayCancelled',
-                            icon: Icons.cancel_outlined,
-                            color: AppConstants.errorRed,
-                            bgLight: const Color(0xFFFEE2E2),
-                            onTap: () => context.go('/executive/history'),
+                            label: 'Retailers',
+                            value: '$_partyCount',
+                            icon: Icons.storefront_outlined,
+                            color: const Color(0xFF16A34A),
+                            bgLight: const Color(0xFFDCFCE7),
+                            onTap: () async {
+                              await context.push('/master/parties');
+                              _loadDashboardData();
+                            },
                           ),
                         ),
                       ],

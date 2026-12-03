@@ -24,17 +24,15 @@ class NotificationController extends Controller
             ], 403);
         }
 
-        $query = Notification::withoutTenantScope();
+        $query = $this->scopedNotificationsQuery($user);
 
-        if ($user->isSuperAdmin() || $user->isAdmin()) {
-            $query->where(function ($q) {
-                $q->where('audience', 'admin')
-                  ->orWhere('audience', 'manager');
-            });
-        } else {
-            $query->where('tenant_id', $user->tenant_id)
-                  ->where('audience', 'manager');
-        }
+        $unreadCount = (clone $query)
+            ->whereNotIn('id', function ($sub) use ($user) {
+                $sub->select('notification_id')
+                    ->from('notification_reads')
+                    ->where('user_id', $user->id);
+            })
+            ->count();
 
         $notifications = $query->orderByDesc('created_at')->paginate(20);
 
@@ -63,6 +61,7 @@ class NotificationController extends Controller
                 'current_page' => $notifications->currentPage(),
                 'last_page' => $notifications->lastPage(),
                 'total' => $notifications->total(),
+                'unread_count' => $unreadCount,
             ],
         ]);
     }
@@ -73,6 +72,20 @@ class NotificationController extends Controller
     public function markRead(string $id, Request $request): JsonResponse
     {
         $user = $request->user();
+        if ($user->isExecutive()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Executives do not receive manager notifications.',
+            ], 403);
+        }
+
+        $notification = (clone $this->scopedNotificationsQuery($user))->find($id);
+        if (!$notification) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Notification not found.',
+            ], 404);
+        }
 
         NotificationRead::updateOrCreate(
             ['user_id' => $user->id, 'notification_id' => $id],
@@ -91,13 +104,14 @@ class NotificationController extends Controller
     public function markAllRead(Request $request): JsonResponse
     {
         $user = $request->user();
-
-        $query = Notification::withoutTenantScope();
-        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
-            $query->where('tenant_id', $user->tenant_id);
+        if ($user->isExecutive()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Executives do not receive manager notifications.',
+            ], 403);
         }
 
-        $unreadIds = $query->pluck('id');
+        $unreadIds = (clone $this->scopedNotificationsQuery($user))->pluck('id');
         $now = Carbon::now('UTC');
 
         foreach ($unreadIds as $nId) {
@@ -111,5 +125,32 @@ class NotificationController extends Controller
             'status' => 'success',
             'message' => 'All notifications marked as read.',
         ]);
+    }
+
+    protected function scopedNotificationsQuery($user)
+    {
+        $query = Notification::withoutTenantScope();
+
+        if ($user->isSuperAdmin()) {
+            return $query->where(function ($q) {
+                $q->where('audience', 'admin')
+                  ->orWhere('audience', 'manager');
+            });
+        }
+
+        if (!empty($user->tenant_id)) {
+            $query->where('tenant_id', $user->tenant_id);
+        }
+
+        if ($user->isAdmin()) {
+            $query->where(function ($q) {
+                $q->where('audience', 'admin')
+                  ->orWhere('audience', 'manager');
+            });
+        } else {
+            $query->where('audience', 'manager');
+        }
+
+        return $query;
     }
 }

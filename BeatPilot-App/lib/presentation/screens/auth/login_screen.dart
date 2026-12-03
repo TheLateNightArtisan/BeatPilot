@@ -573,40 +573,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Official BeatPilot App Brand Icon
+                  // Official BeatPilot Brand Lockup (Brand Kit)
                   Center(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppConstants.deepBlue.withOpacity(0.25),
-                            blurRadius: 18,
-                            offset: const Offset(0, 6),
+                    child: context.isDark
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/icon/beatpilot_emblem.png',
+                                width: 136,
+                                height: 64,
+                                fit: BoxFit.contain,
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'BeatPilot',
+                                style: TextStyle(
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Image.asset(
+                            'assets/icon/beatpilot_logo.png',
+                            height: 112,
+                            fit: BoxFit.contain,
                           ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: Image.asset(
-                          'assets/icon/beatpilot_icon.png',
-                          width: 80,
-                          height: 80,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'BeatPilot',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: context.textPrimary,
-                      letterSpacing: -0.5,
-                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../../data/local/master_cache_service.dart';
 import '../../../../data/repositories/booking_repository.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
+import '../../providers/sync_provider.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/home_analytics_section.dart';
 
@@ -55,10 +57,21 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> with 
       final execId = authState.userId;
       final repo = ref.read(bookingRepositoryProvider);
       final masterApi = ref.read(masterApiProvider);
+      final masterCache = ref.read(masterCacheServiceProvider);
+
+      // Flush pending offline bookings & refresh master catalog when online
+      await ref.read(syncProvider.notifier).syncNow(silent: true);
 
       final summary = await repo.getTodaySummary(executiveId: execId);
       final allBookings = await repo.getExecutiveBookings(executiveId: execId);
-      final parties = await masterApi.getParties().catchError((_) => <Map<String, dynamic>>[]);
+      List<Map<String, dynamic>> parties = [];
+      try {
+        parties = await masterApi.getParties();
+        await masterCache.saveAll(parties: parties);
+      } catch (_) {
+        final cached = await masterCache.loadAll();
+        parties = (cached['parties'] as List<Map<String, dynamic>>?) ?? [];
+      }
 
       Map<String, dynamic> overview = {};
       bool onlineOk = true;

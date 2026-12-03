@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../data/local/master_cache_service.dart';
 import '../../../../domain/models/booking_draft.dart';
 import '../../../providers/auth_provider.dart';
 
@@ -26,6 +27,7 @@ class SelectProductsScreen extends ConsumerStatefulWidget {
 
 class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
   bool _isLoading = false;
+  bool _isOfflineMode = false;
   List<Map<String, dynamic>> _products = [];
   final Map<String, BookingItemDraft> _selectedItems = {};
   String _searchQuery = '';
@@ -42,15 +44,35 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
   }
 
   Future<void> _loadProducts() async {
-    setState(() => _isLoading = true);
+    final cacheService = ref.read(masterCacheServiceProvider);
+    final cached = await cacheService.loadAll();
+    final cachedProducts = (cached['products'] as List<Map<String, dynamic>>?) ?? [];
+
+    if (cachedProducts.isNotEmpty && mounted) {
+      setState(() {
+        _products = cachedProducts;
+        _isLoading = false;
+      });
+    } else if (mounted) {
+      setState(() => _isLoading = true);
+    }
+
     try {
       final list = await ref.read(masterApiProvider).getProducts();
+      await cacheService.saveAll(products: list);
+      if (!mounted) return;
       setState(() {
         _products = list;
+        _isOfflineMode = false;
         _isLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isOfflineMode = true;
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -840,6 +862,24 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                 )
               : Column(
                   children: [
+                    if (_isOfflineMode)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        color: AppConstants.softOrangeTint,
+                        child: const Row(
+                          children: [
+                            Icon(Icons.cloud_off_rounded, size: 16, color: AppConstants.primaryOrange),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Offline mode • Showing saved product catalog',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppConstants.primaryOrange),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     Container(
                       color: context.cardBg,
                       padding: const EdgeInsets.all(14),

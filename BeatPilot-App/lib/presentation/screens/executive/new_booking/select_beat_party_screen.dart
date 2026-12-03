@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../data/local/master_cache_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../widgets/party_card.dart';
 
@@ -25,6 +27,7 @@ class SelectBeatPartyScreen extends ConsumerStatefulWidget {
 
 class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
   bool _isLoading = false;
+  bool _isOfflineMode = false;
   List<Map<String, dynamic>> _beats = [];
   List<Map<String, dynamic>> _areas = [];
   List<Map<String, dynamic>> _parties = [];
@@ -49,23 +52,55 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
   }
 
   Future<void> _fetchDynamicData() async {
-    setState(() => _isLoading = true);
+    final cacheService = ref.read(masterCacheServiceProvider);
+    final cached = await cacheService.loadAll();
+    final cachedBeats = (cached['beats'] as List<Map<String, dynamic>>?) ?? [];
+    final cachedAreas = (cached['areas'] as List<Map<String, dynamic>>?) ?? [];
+    final cachedParties = (cached['parties'] as List<Map<String, dynamic>>?) ?? [];
+
+    if (cachedBeats.isNotEmpty && mounted) {
+      setState(() {
+        _beats = cachedBeats;
+        _areas = cachedAreas;
+        _parties = cachedParties;
+        _selectedBeatId ??= _beats.first['id']?.toString();
+        _isLoading = false;
+      });
+    } else if (mounted) {
+      setState(() => _isLoading = true);
+    }
+
     try {
       final masterApi = ref.read(masterApiProvider);
-      final beats = await masterApi.getBeats();
-      final areas = await masterApi.getAreas();
-      final parties = await masterApi.getParties();
+      final results = await Future.wait([
+        masterApi.getBeats(),
+        masterApi.getAreas(),
+        masterApi.getParties(),
+      ]);
+      final beats = results[0];
+      final areas = results[1];
+      final parties = results[2];
+
+      await cacheService.saveAll(beats: beats, areas: areas, parties: parties);
+
+      if (!mounted) return;
       setState(() {
         _beats = beats;
         _areas = areas;
         _parties = parties;
-        if (_beats.isNotEmpty) {
+        _isOfflineMode = false;
+        if (_beats.isNotEmpty && (_selectedBeatId == null || !_beats.any((b) => b['id']?.toString() == _selectedBeatId))) {
           _selectedBeatId = _beats.first['id']?.toString();
         }
         _isLoading = false;
       });
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isOfflineMode = true;
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -363,8 +398,15 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                           } catch (e) {
                             if (mounted) {
                               setState(() => _isLoading = false);
+                              final isOffline = e is DioException && e.response == null;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Failed to add party. Please try again.')),
+                                SnackBar(
+                                  content: Text(
+                                    isOffline
+                                        ? 'Internet connection is required to add a new retailer.'
+                                        : 'Failed to add party. Please try again.',
+                                  ),
+                                ),
                               );
                             }
                           }
@@ -504,6 +546,24 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                 )
               : Column(
                   children: [
+                    if (_isOfflineMode)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        color: AppConstants.softOrangeTint,
+                        child: const Row(
+                          children: [
+                            Icon(Icons.cloud_off_rounded, size: 16, color: AppConstants.primaryOrange),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Offline mode • Showing saved beats & retailers',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppConstants.primaryOrange),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     // Beat & Area Selector Header
                     Container(
                       color: context.cardBg,
