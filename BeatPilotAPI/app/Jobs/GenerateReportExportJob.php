@@ -56,6 +56,8 @@ class GenerateReportExportJob implements ShouldQueue
             }
             if (!empty($this->filters['status'])) {
                 $query->where('status', $this->filters['status']);
+            } else {
+                $query->where('status', '!=', 'cancelled');
             }
 
             $bookings = $query->get();

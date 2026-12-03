@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/booking_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../widgets/home_analytics_section.dart';
+import '../../widgets/notification_bell_button.dart';
 
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -34,6 +37,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     setState(() => _isLoading = true);
     try {
       final masterApi = ref.read(masterApiProvider);
+      ref.read(notificationsProvider.notifier).loadNotifications(silent: true);
       final results = await Future.wait([
         masterApi.getCounts(),
         masterApi.getDashboardOverview(period: _selectedPeriod).catchError((_) => <String, dynamic>{}),
@@ -76,6 +80,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(bookingRevisionProvider, (_, __) {
+      _loadData();
+    });
+
     final authState = ref.watch(authNotifierProvider);
     final userName = authState.name ?? 'Admin';
     final businessName = (authState.tenantName != null && authState.tenantName!.isNotEmpty)
@@ -89,6 +97,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         automaticallyImplyLeading: false,
         title: const Text('BeatPilot Enterprise'),
         actions: [
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _loadData,

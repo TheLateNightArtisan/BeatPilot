@@ -28,9 +28,11 @@ class StatsOverviewWidget extends BaseWidget
                 $dateStr = $now->copy()->subDays($i)->toDateString();
                 $dayBookings = (int) DB::connection('fy')->table('bookings')
                     ->where('booking_date', $dateStr)
+                    ->where('status', '!=', 'cancelled')
                     ->count();
                 $dayQty = (int) DB::connection('fy')->table('bookings')
                     ->where('booking_date', $dateStr)
+                    ->where('status', '!=', 'cancelled')
                     ->sum('total_qty');
 
                 $bookingsSparkline[] = $dayBookings;

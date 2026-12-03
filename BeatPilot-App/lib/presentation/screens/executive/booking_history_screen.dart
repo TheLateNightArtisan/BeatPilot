@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../data/repositories/booking_repository.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
+import '../../providers/sync_provider.dart';
 import '../../widgets/connectivity_banner.dart';
 import '../../widgets/status_badge.dart';
 
@@ -65,6 +66,7 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
   Future<void> _loadHistory() async {
     setState(() => _isLoading = true);
     try {
+      await ref.read(syncProvider.notifier).syncNow(silent: true);
       final authState = ref.read(authNotifierProvider);
       final isExecutive = authState.role == 'executive';
       final execId = isExecutive ? authState.userId : null;

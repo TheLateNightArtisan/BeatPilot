@@ -67,6 +67,8 @@ class ReportController extends Controller
         }
         if ($status = $request->input('status')) {
             $query->where('status', $status);
+        } else {
+            $query->where('status', '!=', 'cancelled');
         }
 
         $perPage = min((int) $request->input('per_page', 25), 100);

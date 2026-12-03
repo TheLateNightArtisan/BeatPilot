@@ -18,7 +18,10 @@ class RecentBookingsWidget extends BaseWidget
             ->heading('Recent Field Bookings')
             ->description('Live audit feed of the latest recorded field orders in the active financial year')
             ->query(
-                Booking::query()->latest('created_at')->limit(6)
+                Booking::query()
+                    ->where('status', '!=', 'cancelled')
+                    ->latest('created_at')
+                    ->limit(6)
             )
             ->columns([
                 TextColumn::make('booking_no')

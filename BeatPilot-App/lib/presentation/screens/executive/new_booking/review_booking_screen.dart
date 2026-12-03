@@ -6,6 +6,7 @@ import '../../../../data/repositories/booking_repository.dart';
 import '../../../../domain/models/booking_draft.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/booking_provider.dart';
+import '../../../providers/sync_provider.dart';
 
 class ReviewBookingScreen extends ConsumerStatefulWidget {
   final BookingDraft draft;
@@ -97,9 +98,10 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
             duration: const Duration(seconds: 3),
           ),
         );
-        // Clear draft and notify dashboard / history to reload immediately
+        // Clear draft and notify dashboard / history / sync center to reload immediately
         widget.draft.clear();
         ref.read(bookingRevisionProvider.notifier).state++;
+        ref.read(syncProvider.notifier).refreshMetrics();
         context.go('/executive');
       } else {
         setState(() => _isSubmitting = false);

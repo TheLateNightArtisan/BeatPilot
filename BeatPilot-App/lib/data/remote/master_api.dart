@@ -302,4 +302,28 @@ class MasterApi {
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
+
+  Future<Map<String, dynamic>> getNotifications({int page = 1}) async {
+    final res = await client.dio.get('notifications', queryParameters: {'page': page});
+    final raw = res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
+    final list = raw['data'] is List
+        ? (raw['data'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : <Map<String, dynamic>>[];
+    final meta = raw['meta'] is Map ? Map<String, dynamic>.from(raw['meta']) : <String, dynamic>{};
+    final unreadCount = (meta['unread_count'] as num?)?.toInt() ??
+        list.where((n) => n['read'] != true).length;
+    return {
+      'items': list,
+      'unread_count': unreadCount,
+      'total': (meta['total'] as num?)?.toInt() ?? list.length,
+    };
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await client.dio.post('notifications/$id/read');
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await client.dio.post('notifications/read-all');
+  }
 }

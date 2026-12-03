@@ -1,15 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/repositories/booking_repository.dart';
+import '../../providers/booking_provider.dart';
+import '../../providers/sync_provider.dart';
 import '../../widgets/cancel_booking_sheet.dart';
 import '../../widgets/status_badge.dart';
 
 class BookingDetailScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> booking;
   final List<Map<String, dynamic>> items;
-  final Function(String reason) onCancelBooking;
+  final FutureOr<void> Function(String reason)? onCancelBooking;
   final VoidCallback? onEditBooking;
   final bool isManager;
 
@@ -17,7 +20,7 @@ class BookingDetailScreen extends ConsumerStatefulWidget {
     super.key,
     required this.booking,
     required this.items,
-    required this.onCancelBooking,
+    this.onCancelBooking,
     this.onEditBooking,
     this.isManager = false,
   });
@@ -30,6 +33,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
   late Map<String, dynamic> _booking;
   late List<Map<String, dynamic>> _items;
   bool _isLoadingExtra = false;
+  bool _isCancelling = false;
 
   @override
   void initState() {
@@ -82,6 +86,59 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _isLoadingExtra = false);
+    }
+  }
+
+  Future<void> _handleCancelBooking(String reason) async {
+    if (_isCancelling) return;
+    if (widget.onCancelBooking != null) {
+      await widget.onCancelBooking!(reason);
+      return;
+    }
+
+    setState(() => _isCancelling = true);
+    try {
+      final result = await ref.read(bookingRepositoryProvider).cancelBooking(
+            booking: _booking,
+            reason: reason,
+          );
+      if (!mounted) return;
+
+      final success = result['success'] == true;
+      final message = result['message']?.toString() ?? 'Booking updated.';
+
+      if (success) {
+        ref.read(bookingRevisionProvider.notifier).state++;
+        ref.read(syncProvider.notifier).refreshMetrics();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppConstants.successGreen,
+            behavior: SnackBarBehavior.floating,
+            content: Text(message),
+          ),
+        );
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _isCancelling = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppConstants.errorRed,
+            behavior: SnackBarBehavior.floating,
+            content: Text(message),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isCancelling = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppConstants.errorRed,
+            behavior: SnackBarBehavior.floating,
+            content: Text('Could not cancel booking. Please retry.'),
+          ),
+        );
+      }
     }
   }
 
@@ -397,14 +454,25 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             // Cancel Booking CTA (if not already cancelled)
             if (!isCancelled)
               OutlinedButton.icon(
-                onPressed: () async {
-                  final reason = await CancelBookingSheet.show(context, bookingNo: bookingNo);
-                  if (reason != null && reason.isNotEmpty) {
-                    widget.onCancelBooking(reason);
-                  }
-                },
-                icon: const Icon(Icons.cancel_outlined, color: AppConstants.errorRed),
-                label: const Text('Cancel Booking', style: TextStyle(color: AppConstants.errorRed, fontWeight: FontWeight.bold)),
+                onPressed: _isCancelling
+                    ? null
+                    : () async {
+                        final reason = await CancelBookingSheet.show(context, bookingNo: bookingNo);
+                        if (reason != null && reason.isNotEmpty) {
+                          await _handleCancelBooking(reason);
+                        }
+                      },
+                icon: _isCancelling
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppConstants.errorRed),
+                      )
+                    : const Icon(Icons.cancel_outlined, color: AppConstants.errorRed),
+                label: Text(
+                  _isCancelling ? 'Cancelling Booking...' : 'Cancel Booking',
+                  style: const TextStyle(color: AppConstants.errorRed, fontWeight: FontWeight.bold),
+                ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppConstants.errorRed),
                   padding: const EdgeInsets.symmetric(vertical: 14),
