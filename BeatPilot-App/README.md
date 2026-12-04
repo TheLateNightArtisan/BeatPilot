@@ -22,10 +22,14 @@
 
 ## 📱 Key Features
 
-1. **True Offline-First Order Booking & On-the-Fly Party Creation:**
-   - Field executives select Beat → Area → Retailer Party → Products and submit orders even offline.
-   - Executives can also register new retailer shops directly inside the booking workflow when needed.
-2. **Role-Adaptive Dashboards & Analytics Charts:**
+1. **True Offline-First Order Booking, Master Cache & On-the-Fly Party Creation:**
+   - Pre-synced `MasterCacheService` caches Beats, Areas, Parties, and Products locally with server `data_epoch` versioning so bookings work seamlessly with zero connectivity.
+   - Field executives select Beat → Area → Retailer Party → Products and submit orders offline; `BookingRepository` queues durable `booking.create` / `booking.cancel` outbox ops and flushes automatically when online.
+2. **Real-Time & Background Push Notifications + Quarantine Governance:**
+   - Firebase Cloud Messaging (HTTP v1 via `FIREBASE_CREDENTIALS`) delivers popup notifications to Admins & Managers for new orders, cancellations, and quarantined rescues—even when the app is minimized or closed.
+   - **Force Logout & Data Epoch Reset:** Admins can force-logout individual executives or all staff from the app or Filament (`EnsureActiveSession` returns `SESSION_REVOKED`, `USER_INACTIVE`, or `TENANT_INACTIVE`), while DB resets bump `data_epoch` to purge stale offline caches safely.
+   - **Option B Quarantine Rescue:** Offline orders created *before* an executive is deactivated are rescued into `quarantined` status for Admin Approve/Discard review (and hard-blocked if the entire vendor tenant is removed).
+3. **Role-Adaptive Dashboards & Analytics Charts:**
    - Welcome header displaying the signed-in user and Distributor Business Name.
    - Interactive **Today / This Week / This Month** bar charts (Total Units & Orders), Today's Orders, Top Ordered Items, and Top Retailers.
    - Clickable Overview KPI cards navigating directly to Master Data and Order History.
@@ -64,6 +68,7 @@ lib/
     ├── screens/         # Auth, Executive, Manager, Admin, and Sync Center screens
     └── widgets/         # Reusable buttons, cards, status chips, bottom sheets
 ```
+*(Note: Branded launcher icons, splash artwork, and notification bell indicators follow the BeatPilot Navy/Royal Blue & Orange design system.)*
 
 ---
 

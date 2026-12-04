@@ -106,6 +106,15 @@ flutter build apk --release --dart-define=API_BASE_URL="https://api.your-domain.
 
 ---
 
+## 📚 Documentation & Release Notes
+
+- [**USER_GUIDE.md**](USER_GUIDE.md) — Step-by-step handbook for Head Office Admins, Managers, and Booking Executives (including offline booking, edit master data, notifications, force logout, and quarantine review).
+- [**RELEASE_NOTES.md**](RELEASE_NOTES.md) — Changelog across releases, including `v1.1.0` (Session Enforcement, Data Epoch Reset, & Option B Quarantine Rescue).
+- [**BeatPilotAPI/README.md**](BeatPilotAPI/README.md) — Backend architecture, multi-DB migrations, API reference, and Artisan operational commands.
+- [**BeatPilot-App/README.md**](BeatPilot-App/README.md) — Mobile offline architecture, Firebase Cloud Messaging setup, and release build guide.
+
+---
+
 ## 🌿 Git Branching Model & Contributing
 
 We follow a dual-branch Git workflow designed for safe open collaboration while keeping production releases protected:

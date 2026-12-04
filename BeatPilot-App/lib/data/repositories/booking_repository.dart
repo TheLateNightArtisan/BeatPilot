@@ -425,6 +425,31 @@ class BookingRepository {
     };
   }
 
+  /// Returns unsynced offline booking.create ops eligible for Option B quarantine rescue.
+  Future<List<Map<String, dynamic>>> getPendingCreateOps() async {
+    final ops = await _getPendingOps();
+    return ops
+        .where((o) =>
+            (o['type']?.toString() ?? '') == 'booking.create' &&
+            (o['status']?.toString() ?? 'pending').toLowerCase() == 'pending')
+        .map((o) {
+          final clean = Map<String, dynamic>.from(o);
+          clean.remove('id');
+          clean.remove('status');
+          clean.remove('error_message');
+          clean.remove('party_name');
+          return clean;
+        })
+        .toList();
+  }
+
+  /// Drops already-synced local bookings after a server data_epoch wipe while preserving offline pending items.
+  Future<void> clearSyncedBookingsKeepPending() async {
+    final local = await _getLocalBookings();
+    final pendingOnly = local.where((b) => (b['status']?.toString() ?? '') == 'pending').toList();
+    await _persistBookings(pendingOnly);
+  }
+
   /// Get list of active/pending bookings (merging local + remote), excluding cancelled orders
   Future<List<Map<String, dynamic>>> getExecutiveBookings({String? executiveId}) async {
     final localBookings = await _getLocalBookings();

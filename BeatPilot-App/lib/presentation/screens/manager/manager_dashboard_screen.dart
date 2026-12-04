@@ -7,6 +7,7 @@ import '../../providers/booking_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../widgets/home_analytics_section.dart';
 import '../../widgets/notification_bell_button.dart';
+import '../bookings/quarantined_bookings_screen.dart';
 
 class ManagerDashboardScreen extends ConsumerStatefulWidget {
   const ManagerDashboardScreen({super.key});
@@ -28,6 +29,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
 
   int _todayBookings = 0;
   int _todayQty = 0;
+  int _quarantinedCount = 0;
   Map<String, dynamic> _overview = {};
 
   @override
@@ -41,12 +43,14 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     try {
       final masterApi = ref.read(masterApiProvider);
       ref.read(notificationsProvider.notifier).loadNotifications(silent: true);
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         masterApi.getCounts(),
         masterApi.getDashboardOverview(period: _selectedPeriod).catchError((_) => <String, dynamic>{}),
+        masterApi.getQuarantinedBookings().catchError((_) => <Map<String, dynamic>>[]),
       ]);
-      final counts = results[0];
-      final overview = results[1];
+      final counts = Map<String, dynamic>.from(results[0] as Map);
+      final overview = Map<String, dynamic>.from(results[1] as Map);
+      final quarantined = results[2] as List;
       final summary = overview['summary'] is Map
           ? Map<String, dynamic>.from(overview['summary'] as Map)
           : <String, dynamic>{};
@@ -60,6 +64,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
         _execCount = (counts['executives'] as num?)?.toInt() ?? int.tryParse(counts['executives']?.toString() ?? '') ?? 0;
         _todayBookings = (summary['today_orders'] as num?)?.toInt() ?? int.tryParse(summary['today_orders']?.toString() ?? '') ?? 0;
         _todayQty = (summary['today_units'] as num?)?.toInt() ?? int.tryParse(summary['today_units']?.toString() ?? '') ?? 0;
+        _quarantinedCount = quarantined.length;
         _overview = overview;
         _isLoading = false;
       });
@@ -139,6 +144,15 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                       roleLabel: 'Distributor Admin',
                     ),
                     const SizedBox(height: 18),
+
+                    if (_quarantinedCount > 0)
+                      QuarantineAlertCard(
+                        count: _quarantinedCount,
+                        onTap: () async {
+                          await context.push('/bookings/quarantined');
+                          _loadDashboardData();
+                        },
+                      ),
 
                     // Distributor Operations Header
                     Row(

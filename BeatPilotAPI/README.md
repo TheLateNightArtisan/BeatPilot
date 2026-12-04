@@ -57,9 +57,15 @@ All mobile endpoints are versioned under `/api/v1/`:
 | `/api/v1/me/mpin` | `POST` | Authenticated | Sets or updates 6-digit MPIN (verifies current MPIN/password; 2/min throttle + lockout). |
 | `/api/v1/devices` | `POST` | Authenticated | Registers or refreshes the mobile device's FCM push token. |
 | `/api/v1/devices/heartbeat`| `POST` | Authenticated | Telemetry heartbeat reporting pending outbox ops and battery/app version. |
-| `/api/v1/sync/master` | `GET` | Authenticated | Pulls active beats, areas, parties, and products for offline SQLite cache. |
-| `/api/v1/sync/push` | `POST` | Executive / Mgr | Idempotent batch ingestion for offline created, edited, or cancelled orders. |
-| `/api/v1/sync/bookings` | `GET` | Executive / Mgr | Pulls recent bookings and events filtered by tenant and active FY. |
+| `/api/v1/sync/master` | `GET` | Authenticated | Pulls active beats, areas, parties, products, and tenant `data_epoch` for offline cache sync. |
+| `/api/v1/sync/push` | `POST` | Executive / Mgr | Idempotent batch ingestion for offline created, edited, or cancelled orders (`active` bookings only). |
+| `/api/v1/sync/quarantine-rescue` | `POST` | Device-Verified | Rescues offline `booking.create` ops captured before executive deactivation into `quarantined` status (`403 TENANT_INACTIVE` if vendor removed, `409 USER_STILL_ACTIVE` if active). |
+| `/api/v1/sync/bookings` | `GET` | Executive / Mgr | Pulls active bookings and events filtered by tenant and active FY. |
+| `/api/v1/bookings/quarantined` | `GET` | Admin / Manager | Lists offline orders rescued into Admin quarantine review. |
+| `/api/v1/bookings/{id}/approve-quarantine` | `POST` | Admin / Manager | Approves a quarantined order into `active` status and updates daily summaries. |
+| `/api/v1/bookings/{id}/discard-quarantine` | `POST` | Admin / Manager | Permanently discards a quarantined order as `cancelled`. |
+| `/api/v1/master/executives/{id}/force-logout` | `POST` | Admin / Manager | Revokes all active Sanctum tokens and sets `force_logout_at` for an executive. |
+| `/api/v1/master/force-logout-all` | `POST` | Admin | Revokes active sessions for all staff/admins in the tenant (excluding caller). |
 | `/api/v1/dashboard/summary`| `GET` | Manager / Admin | Real-time sales metrics, order count, and top beats. |
 | `/api/v1/dashboard/overview`| `GET` | Authenticated | Unified Today/Week/Month trend charts, Today's Orders, Top Items & Top Retailers (scoped by role & tenant). |
 | `/api/v1/master/beats/bulk-upload` | `POST` | Manager / Admin | Bulk CSV/JSON import for Route Beats & Sub-Areas (formula-injection hardened). |
@@ -99,6 +105,14 @@ php artisan beatpilot:summary:reconcile
 
 # 7. Prune sync logs older than retention period (default: 14 days)
 php artisan beatpilot:purge-sync-logs --days=14
+
+# 8. Truncate operational & master tables while keeping user accounts + bumping data_epoch
+php artisan beatpilot:truncate-data --keep-users --force-logout --force
+
+# 9. Force logout a single user, a specific tenant, or all non-super-admin users
+php artisan beatpilot:force-logout --user=<id>
+php artisan beatpilot:force-logout --tenant=<id>
+php artisan beatpilot:force-logout --all
 ```
 
 ---

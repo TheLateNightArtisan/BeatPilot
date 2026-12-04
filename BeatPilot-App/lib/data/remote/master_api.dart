@@ -326,4 +326,32 @@ class MasterApi {
   Future<void> markAllNotificationsRead() async {
     await client.dio.post('notifications/read-all');
   }
+
+  Future<Map<String, dynamic>> forceLogoutExecutive(String id) async {
+    final res = await client.dio.post('master/executives/$id/force-logout');
+    return res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> forceLogoutAllUsers() async {
+    final res = await client.dio.post('master/force-logout-all');
+    return res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
+  }
+
+  Future<List<Map<String, dynamic>>> getQuarantinedBookings() async {
+    final res = await client.dio.get('bookings/quarantined');
+    final data = res.data is Map ? res.data['data'] : null;
+    final items = data is Map ? data['items'] : null;
+    if (items is List) {
+      return items.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  Future<void> approveQuarantinedBooking(String id) async {
+    await client.dio.post('bookings/$id/approve-quarantine');
+  }
+
+  Future<void> discardQuarantinedBooking(String id) async {
+    await client.dio.post('bookings/$id/discard-quarantine');
+  }
 }

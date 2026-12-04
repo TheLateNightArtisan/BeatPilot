@@ -156,9 +156,15 @@ class SecurityAndPrivacyComplianceTest extends TestCase
 
         $otherTenantUser = User::where('tenant_id', '!=', $tenant1User->tenant_id)->first();
         if (!$otherTenantUser) {
+            $foreignTenant = \App\Models\Tenant::create([
+                'id' => (string) Str::uuid(),
+                'code' => 'FRG' . strtoupper(Str::random(4)),
+                'name' => 'Foreign Vendor Corp',
+                'status' => 'active',
+            ]);
             $otherTenantUser = User::create([
                 'id' => (string) Str::uuid(),
-                'tenant_id' => (string) Str::uuid(),
+                'tenant_id' => $foreignTenant->id,
                 'name' => 'Foreign Vendor Manager',
                 'username' => 'foreign_manager_' . Str::random(4),
                 'password' => Hash::make('Admin@123'),

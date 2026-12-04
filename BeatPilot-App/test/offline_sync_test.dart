@@ -78,6 +78,22 @@ class _FakeSyncApi extends SyncApi {
     }
     return {'items': remoteBookings};
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> quarantineRescue({
+    required String userId,
+    required String deviceUid,
+    required List<Map<String, dynamic>> ops,
+  }) async {
+    return ops
+        .map((op) => {
+              'op_id': op['op_id'],
+              'status': 'quarantined',
+              'booking_id': op['booking_id'],
+              'booking_no': 'BB-2627-Q0001',
+            })
+        .toList();
+  }
 }
 
 void main() {
@@ -209,6 +225,75 @@ void main() {
       final metrics = await repo.getSyncMetrics();
       expect(metrics['pendingCount'], 0);
       expect(syncApi.pushedOps, isEmpty);
+    });
+
+    test('MasterCacheService checkAndApplyServerEpoch purges stale cache on epoch bump', () async {
+      final storage = _FakeSecureStorageService();
+      final cache = MasterCacheService(storage: storage);
+
+      await cache.saveAll(beats: [
+        {'id': 'b1', 'name': 'Old Beat'},
+      ]);
+      expect(await cache.checkAndApplyServerEpoch(1), false);
+      expect((await cache.loadAll())['beats'], hasLength(1));
+
+      // Same epoch keeps cache
+      expect(await cache.checkAndApplyServerEpoch(1), false);
+      expect((await cache.loadAll())['beats'], hasLength(1));
+
+      // Bumped epoch after DB truncate purges master cache
+      expect(await cache.checkAndApplyServerEpoch(2), true);
+      expect((await cache.loadAll())['beats'], isEmpty);
+    });
+
+    test('getPendingCreateOps & clearSyncedBookingsKeepPending isolate pending offline orders cleanly', () async {
+      final storage = _FakeSecureStorageService();
+      final syncApi = _FakeSyncApi();
+      final repo = BookingRepository(syncApi: syncApi, storage: storage);
+
+      // Submit 1st order online (becomes synced)
+      final onlineDraft = BookingDraft()
+        ..setParty(
+          bId: 'b1',
+          bName: 'North Beat',
+          aId: 'a1',
+          aName: 'Station Area',
+          pId: 'p1',
+          pName: 'Synced Store',
+        )
+        ..updateQuantity('prod-1', 'Tea', 'box', 2);
+      await repo.saveAndSubmitBooking(
+        draft: onlineDraft,
+        executiveId: 'exec-1',
+        tenantId: 'tenant-1',
+      );
+
+      // Submit 2nd order offline (stays pending)
+      syncApi.isOffline = true;
+      final offlineDraft = BookingDraft()
+        ..setParty(
+          bId: 'b1',
+          bName: 'North Beat',
+          aId: 'a1',
+          aName: 'Station Area',
+          pId: 'p2',
+          pName: 'Pending Store',
+        )
+        ..updateQuantity('prod-1', 'Tea', 'box', 5);
+      await repo.saveAndSubmitBooking(
+        draft: offlineDraft,
+        executiveId: 'exec-1',
+        tenantId: 'tenant-1',
+      );
+
+      final pendingOps = await repo.getPendingCreateOps();
+      expect(pendingOps, hasLength(1));
+      expect(pendingOps.first['type'], 'booking.create');
+
+      await repo.clearSyncedBookingsKeepPending();
+      final remainingLocal = await repo.getExecutiveBookings(executiveId: 'exec-1');
+      expect(remainingLocal, hasLength(1));
+      expect(remainingLocal.first['party_name'], 'Pending Store');
     });
   });
 }

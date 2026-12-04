@@ -199,12 +199,107 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
     );
   }
 
+  Future<void> _confirmForceLogoutExecutive(Map<String, dynamic> exec) async {
+    final name = exec['name']?.toString() ?? 'this executive';
+    final id = exec['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Force Logout User?'),
+        content: Text(
+          'This will immediately revoke active sessions for $name. Their next sync will require signing in again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppConstants.errorRed,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Force Logout'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await ref.read(masterApiProvider).forceLogoutExecutive(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Force logged out $name.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to force logout user.'),
+          backgroundColor: AppConstants.errorRed,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmForceLogoutAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Force Logout All Staff?'),
+        content: const Text(
+          'This will immediately revoke active sessions for all staff and other admins in your business (your current session remains active).',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppConstants.errorRed,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Force Logout All'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await ref.read(masterApiProvider).forceLogoutAllUsers();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('All other staff sessions have been logged out.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to force logout all users.'),
+          backgroundColor: AppConstants.errorRed,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Booking Executives'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            tooltip: 'Force Logout All Staff',
+            onPressed: _confirmForceLogoutAll,
+          ),
           IconButton(
             icon: const Icon(Icons.upload_file_rounded),
             tooltip: 'Bulk Upload CSV',
@@ -305,6 +400,15 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                               ),
                             ),
                             const SizedBox(width: 4),
+                            IconButton(
+                              icon: const Icon(Icons.logout_rounded, size: 19),
+                              tooltip: 'Force Logout',
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.all(4),
+                              color: AppConstants.errorRed,
+                              onPressed: () => _confirmForceLogoutExecutive(exec),
+                            ),
                             IconButton(
                               icon: const Icon(Icons.edit_outlined, size: 20),
                               tooltip: 'Edit Executive',

@@ -1,12 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/api_client.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/storage/secure_storage_service.dart';
+import '../../data/local/master_cache_service.dart';
 import '../../data/remote/auth_api.dart';
 import '../../data/remote/master_api.dart';
 import '../../data/remote/sync_api.dart';
+import '../../data/repositories/booking_repository.dart' hide syncApiProvider;
+import '../router/app_router.dart';
 
 final secureStorageProvider = Provider<SecureStorageService>((ref) => SecureStorageService());
 
@@ -112,9 +114,15 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthApi authApi;
   final SecureStorageService storage;
+  final SyncApi syncApi;
+  bool _isHandlingUnauthorized = false;
 
-  AuthNotifier({required this.authApi, required this.storage})
-      : super(AuthState()) {
+  AuthNotifier({
+    required this.authApi,
+    required this.storage,
+    SyncApi? syncApi,
+  })  : syncApi = syncApi ?? SyncApi(authApi.client),
+        super(AuthState()) {
     NotificationService().onTokenRefreshed = (newToken) async {
       if (state.isAuthenticated) {
         try {
@@ -205,7 +213,97 @@ class AuthNotifier extends StateNotifier<AuthState> {
         phone: resolvedPhone,
         hasMpin: resolvedHasMpin,
       );
+      await _applyDataEpochIfPresent(tenant['data_epoch']);
     } catch (_) {}
+  }
+
+  Future<void> _applyDataEpochIfPresent(dynamic rawEpoch) async {
+    final epoch = rawEpoch is int ? rawEpoch : int.tryParse(rawEpoch?.toString() ?? '');
+    if (epoch == null) return;
+    try {
+      final cache = MasterCacheService(storage: storage);
+      final purged = await cache.checkAndApplyServerEpoch(epoch);
+      if (purged) {
+        final repo = BookingRepository(syncApi: syncApi, storage: storage);
+        await repo.clearSyncedBookingsKeepPending();
+      }
+    } catch (_) {}
+  }
+
+  /// Invoked globally by ApiClient whenever any authenticated endpoint returns HTTP 401.
+  /// Handles Force Logout, User Deactivation (Option B Quarantine Rescue), and Vendor Removal.
+  Future<void> handleUnauthorizedSession(Map<String, dynamic>? errorPayload) async {
+    if (_isHandlingUnauthorized || !state.isAuthenticated || state.isDemoMode) return;
+    _isHandlingUnauthorized = true;
+
+    final errorCode = errorPayload?['code']?.toString();
+    String noticeMessage = 'Your session was logged out. Please sign in again.';
+    bool preservePendingOps = false;
+
+    try {
+      final session = await storage.getUserSession();
+      final userId = state.userId ?? session['userId'];
+      final repo = BookingRepository(syncApi: syncApi, storage: storage);
+      final pendingOps = await repo.getPendingCreateOps();
+
+      if (errorCode == 'TENANT_INACTIVE') {
+        noticeMessage = 'Your organization account has been deactivated. Local session data was cleared.';
+      } else if (pendingOps.isNotEmpty && userId != null && userId.isNotEmpty) {
+        try {
+          final deviceUid = await storage.getOrCreateDeviceUid();
+          await syncApi.quarantineRescue(
+            userId: userId,
+            deviceUid: deviceUid,
+            ops: pendingOps,
+          );
+          noticeMessage =
+              'Your account is no longer active. Pre-removal offline orders were sent to your Admin for review.';
+        } on DioException catch (e) {
+          final status = e.response?.statusCode;
+          if (status == 409) {
+            // User is still active (normal Force Logout): keep local offline outbox for next sign-in.
+            preservePendingOps = true;
+            noticeMessage =
+                'Your session was logged out by an administrator. Log in again to sync pending offline orders.';
+          } else if (status == 403) {
+            noticeMessage =
+                'Your organization account was deactivated. All local data was cleared.';
+          } else {
+            preservePendingOps = true;
+            noticeMessage = 'Session expired. Log in again to sync pending offline orders.';
+          }
+        } catch (_) {
+          preservePendingOps = true;
+          noticeMessage = 'Session expired. Log in again to sync pending offline orders.';
+        }
+      } else if (errorCode == 'USER_INACTIVE') {
+        noticeMessage = 'Your account has been deactivated by your administrator.';
+      } else if (errorCode == 'SESSION_REVOKED') {
+        noticeMessage = 'Your session was logged out by an administrator.';
+      }
+
+      if (!preservePendingOps) {
+        await BookingRepository.clearAllLocalCaches();
+      } else {
+        await repo.clearSyncedBookingsKeepPending();
+        await MasterCacheService.clearAllCaches();
+      }
+      await storage.clearAll();
+    } catch (_) {
+      try {
+        await storage.clearAll();
+      } catch (_) {}
+    } finally {
+      state = AuthState(
+        isSessionChecked: true,
+        error: noticeMessage,
+        errorCode: errorCode,
+      );
+      _isHandlingUnauthorized = false;
+      try {
+        appRouter.go('/login');
+      } catch (_) {}
+    }
   }
 
   Future<bool> _handleAuthSuccess(Map<String, dynamic> data, String username) async {
@@ -250,6 +348,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       errorCode: null,
       clearLockout: true,
     );
+    await _applyDataEpochIfPresent(tenant?['data_epoch']);
     return true;
   }
 
@@ -461,18 +560,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     await storage.clearAll();
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final keys = prefs.getKeys().where((k) => k.startsWith('beatpilot_cached_bookings_')).toList();
-      for (final k in keys) {
-        await prefs.remove(k);
-      }
+      await BookingRepository.clearAllLocalCaches();
     } catch (_) {}
   }
 }
 
 final authNotifierProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(
+  final storage = ref.watch(secureStorageProvider);
+  final client = ref.watch(apiClientProvider);
+  final notifier = AuthNotifier(
     authApi: ref.watch(authApiProvider),
-    storage: ref.watch(secureStorageProvider),
+    storage: storage,
+    syncApi: ref.watch(syncApiProvider),
   );
+  client.onUnauthorized = notifier.handleUnauthorizedSession;
+  return notifier;
 });
