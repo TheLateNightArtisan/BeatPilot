@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Area;
 use App\Models\Beat;
+use App\Models\Device;
 use App\Models\Party;
 use App\Models\Product;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\BookingSyncService;
 use App\Services\FinancialYearService;
@@ -103,7 +105,12 @@ class SyncController extends Controller
             'users' => $usersResult['cursor'],
         ]));
 
+        $tenantEpoch = $tenantId
+            ? (int) (Tenant::where('id', $tenantId)->value('data_epoch') ?? 1)
+            : 1;
+
         return $this->success([
+            'data_epoch' => $tenantEpoch,
             'beats' => [
                 'items' => $beatsResult['items'],
                 'cursor' => $beatsResult['cursor'],
@@ -150,6 +157,78 @@ class SyncController extends Controller
 
         $results = $this->bookingSyncService->processBatch(
             $request->user(),
+            $request->input('ops'),
+            $deviceInfo
+        );
+
+        return $this->success([
+            'results' => $results,
+        ]);
+    }
+
+    /**
+     * Rescue offline bookings created BEFORE executive deactivation into Admin quarantine review.
+     * POST /api/v1/sync/quarantine-rescue
+     */
+    public function quarantineRescue(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|string',
+            'device_uid' => 'required|string|max:64',
+            'ops' => 'required|array|min:1|max:50',
+            'ops.*.op_id' => 'required|string',
+            'ops.*.type' => 'required|string',
+            'ops.*.booking_id' => 'required|string',
+        ]);
+
+        $user = User::withoutTenantScope()->withTrashed()->find($validated['user_id']);
+        if (!$user) {
+            return $this->error('USER_NOT_FOUND', 'User account no longer exists.', [], 404);
+        }
+
+        // Whole-vendor removal guard: if tenant is missing or inactive, reject cleanly with zero rescue
+        $tenant = $user->tenant_id ? Tenant::where('id', $user->tenant_id)->first() : null;
+        if (!$tenant || $tenant->status !== 'active') {
+            return $this->error(
+                'TENANT_INACTIVE',
+                'This vendor organization is no longer active. Offline bookings cannot be synced.',
+                [],
+                403
+            );
+        }
+
+        // Only deactivated/deleted executives can use quarantine rescue; active users must simply sign back in
+        if ($user->deleted_at === null && $user->is_active) {
+            return $this->error(
+                'USER_STILL_ACTIVE',
+                'Account is active. Please log in again to synchronize your pending orders.',
+                [],
+                409
+            );
+        }
+
+        // Verify this device actually registered an authenticated session for this user
+        $deviceUid = trim($validated['device_uid']);
+        $knownDevice = Device::where('user_id', $user->id)
+            ->where('device_uid', $deviceUid)
+            ->exists();
+        if (!$knownDevice) {
+            return $this->error(
+                'UNREGISTERED_DEVICE',
+                'Unrecognized device for quarantine rescue.',
+                [],
+                403
+            );
+        }
+
+        $deviceInfo = [
+            'device_uid' => $deviceUid,
+            'platform' => $request->header('X-Platform', 'android'),
+            'app_version' => $request->header('X-App-Version', '1.0.0'),
+        ];
+
+        $results = $this->bookingSyncService->processQuarantineBatch(
+            $user,
             $request->input('ops'),
             $deviceInfo
         );

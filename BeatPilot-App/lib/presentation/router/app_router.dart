@@ -6,6 +6,7 @@ import '../../domain/models/booking_draft.dart';
 import '../providers/sync_provider.dart';
 import '../screens/admin/admin_dashboard_screen.dart';
 import '../screens/auth/login_screen.dart';
+import '../screens/bookings/quarantined_bookings_screen.dart';
 import '../screens/executive/booking_detail_screen.dart';
 import '../screens/executive/booking_history_screen.dart';
 import '../screens/executive/executive_home_screen.dart';
@@ -93,6 +94,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/notifications',
           builder: (context, state) => const NotificationsScreen(),
+        ),
+        GoRoute(
+          path: '/bookings/quarantined',
+          builder: (context, state) => const QuarantinedBookingsScreen(),
         ),
         GoRoute(
           path: '/executive/new/party',

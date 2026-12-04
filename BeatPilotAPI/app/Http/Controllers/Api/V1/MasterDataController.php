@@ -1020,6 +1020,51 @@ class MasterDataController extends Controller
         ], 'Booking executive updated successfully');
     }
 
+    public function forceLogoutExecutive(Request $request, string $id): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $exec = User::where('tenant_id', $tenantId)
+            ->where('role', 'executive')
+            ->find($id);
+        if (!$exec) {
+            return $this->errorResponse('Booking executive not found.', 404);
+        }
+
+        $exec->forceLogout();
+
+        return $this->successResponse([
+            'id' => $exec->id,
+            'username' => $exec->username,
+        ], "Force logged out {$exec->name}.");
+    }
+
+    public function forceLogoutAll(Request $request): JsonResponse
+    {
+        if ($res = $this->checkManagerOrAdmin($request)) return $res;
+
+        $tenantId = $this->resolveTenantId($request);
+        if (empty($tenantId)) {
+            return $this->errorResponse('No active vendor tenant associated with this account.', 422);
+        }
+
+        $tenant = Tenant::find($tenantId);
+        if (!$tenant) {
+            return $this->errorResponse('Vendor tenant not found.', 404);
+        }
+
+        $revokedCount = $tenant->forceLogoutAllUsers(excludeUserId: $request->user()->id);
+
+        return $this->successResponse([
+            'revoked_tokens' => $revokedCount,
+        ], "All other team sessions ended ({$revokedCount} device token(s) revoked).");
+    }
+
     public function sampleExecutiveCsv(): \Illuminate\Http\Response
     {
         $content = "Full Name,Username,Phone\n"

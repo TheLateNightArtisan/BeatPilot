@@ -31,6 +31,21 @@ class SyncApi {
     return results.map((r) => r as Map<String, dynamic>).toList();
   }
 
+  /// POST /api/v1/sync/quarantine-rescue (for deactivated offline executives)
+  Future<List<Map<String, dynamic>>> quarantineRescue({
+    required String userId,
+    required String deviceUid,
+    required List<Map<String, dynamic>> ops,
+  }) async {
+    final response = await client.dio.post('sync/quarantine-rescue', data: {
+      'user_id': userId,
+      'device_uid': deviceUid,
+      'ops': ops,
+    });
+    final results = response.data['data']['results'] as List;
+    return results.whereType<Map>().map((r) => Map<String, dynamic>.from(r)).toList();
+  }
+
   /// GET /api/v1/sync/bookings
   Future<Map<String, dynamic>> pullBookings({
     String? fy,

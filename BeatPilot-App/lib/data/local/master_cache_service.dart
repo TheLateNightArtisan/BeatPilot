@@ -15,6 +15,7 @@ class MasterCacheService {
 
   static const String _kMasterCachePrefix = 'beatpilot_master_cache_v1_';
   static const String _kMasterSyncedAtPrefix = 'beatpilot_master_synced_at_v1_';
+  static const String _kDataEpochPrefix = 'beatpilot_data_epoch_v1_';
 
   MasterCacheService({required this.storage});
 
@@ -28,11 +29,30 @@ class MasterCacheService {
   static Future<void> clearAllCaches() async {
     final prefs = await SharedPreferences.getInstance();
     final keysToRemove = prefs.getKeys().where((k) {
-      return k.startsWith(_kMasterCachePrefix) || k.startsWith(_kMasterSyncedAtPrefix);
+      return k.startsWith(_kMasterCachePrefix) ||
+          k.startsWith(_kMasterSyncedAtPrefix) ||
+          k.startsWith(_kDataEpochPrefix);
     }).toList();
     for (final k in keysToRemove) {
       await prefs.remove(k);
     }
+  }
+
+  /// Returns true if the server data_epoch increased and stale master cache was purged.
+  Future<bool> checkAndApplyServerEpoch(int serverEpoch) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = await _scopedKey(_kDataEpochPrefix);
+    final stored = prefs.getInt(key);
+    if (stored != null && stored != serverEpoch) {
+      await prefs.remove(await _scopedKey(_kMasterCachePrefix));
+      await prefs.remove(await _scopedKey(_kMasterSyncedAtPrefix));
+      await prefs.setInt(key, serverEpoch);
+      return true;
+    }
+    if (stored == null) {
+      await prefs.setInt(key, serverEpoch);
+    }
+    return false;
   }
 
   Future<void> saveAll({

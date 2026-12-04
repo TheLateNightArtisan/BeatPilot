@@ -15,6 +15,8 @@ class TruncateAllDataCommand extends Command
 {
     protected $signature = 'beatpilot:truncate-all
                             {--force : Force truncate without interactive confirmation}
+                            {--keep-users : Preserve users, tenants, FY routing, devices, and settings, and bump data_epoch}
+                            {--force-logout : With --keep-users, also revoke active personal_access_tokens}
                             {--create-admin : Interactively launch admin account creation after truncation}
                             {--with-tenant : Create a default active vendor tenant}';
 
@@ -44,11 +46,8 @@ class TruncateAllDataCommand extends Command
 
         $this->info('Starting database truncation...');
 
-        // 1. Truncate Master Database Tables
+        $keepUsers = (bool) $this->option('keep-users');
         $masterTables = [
-            'personal_access_tokens',
-            'devices',
-            'sessions',
             'sync_logs',
             'audit_logs',
             'notification_reads',
@@ -61,16 +60,20 @@ class TruncateAllDataCommand extends Command
             'parties',
             'areas',
             'beats',
-            'users',
-            'tenants',
-            'fy_databases',
-            'settings',
             'cache',
             'cache_locks',
             'jobs',
             'failed_jobs',
             'job_batches',
+            'sessions',
         ];
+
+        if (!$keepUsers || $this->option('force-logout')) {
+            array_unshift($masterTables, 'personal_access_tokens');
+        }
+        if (!$keepUsers) {
+            $masterTables = array_merge($masterTables, ['devices', 'users', 'tenants', 'fy_databases', 'settings']);
+        }
 
         $this->info('Truncating Master database tables...');
         DB::connection('master')->statement('SET FOREIGN_KEY_CHECKS=0;');
@@ -88,13 +91,23 @@ class TruncateAllDataCommand extends Command
 
         DB::connection('master')->statement('SET FOREIGN_KEY_CHECKS=1;');
 
-        // 2. Re-seed Essential FY Databases Routing
-        $this->info('Re-seeding essential financial year routing...');
-        Artisan::call('db:seed', [
-            '--class' => 'ProductionSeeder',
-            '--force' => true,
-        ]);
-        $this->line('  ✓ ProductionSeeder executed (2026-27 active FY restored)');
+        // 2. Re-seed Essential FY Databases Routing (or bump tenant data_epoch if keeping users/tenants)
+        if ($keepUsers) {
+            Tenant::bumpAllEpochs();
+            if ($this->option('force-logout')) {
+                foreach (Tenant::all() as $t) {
+                    $t->forceLogoutAllUsers();
+                }
+            }
+            $this->info('✓ Preserved users, tenants & FY routing; bumped tenant data_epoch cleanly.');
+        } else {
+            $this->info('Re-seeding essential financial year routing...');
+            Artisan::call('db:seed', [
+                '--class' => 'ProductionSeeder',
+                '--force' => true,
+            ]);
+            $this->line('  ✓ ProductionSeeder executed (2026-27 active FY restored)');
+        }
 
         // 3. Truncate Financial Year Databases
         $fyDatabases = array_unique(array_filter([
@@ -137,7 +150,7 @@ class TruncateAllDataCommand extends Command
 
         // 4. Create Default Vendor Tenant if requested
         $tenantId = null;
-        if ($this->option('with-tenant') || (!$this->option('force') && $this->confirm('Create a default active Vendor/Tenant for this organization?', true))) {
+        if (!$keepUsers && ($this->option('with-tenant') || (!$this->option('force') && $this->confirm('Create a default active Vendor/Tenant for this organization?', true)))) {
             $tenant = Tenant::create([
                 'id' => (string) Str::uuid(),
                 'code' => 'VND01',
@@ -157,11 +170,11 @@ class TruncateAllDataCommand extends Command
         $this->info('=====================================================');
 
         // 5. Admin Account Creation
-        if ($this->option('create-admin') || (!$this->option('force') && $this->confirm('Would you like to create a new Administrator user now?', true))) {
+        if (!$keepUsers && ($this->option('create-admin') || (!$this->option('force') && $this->confirm('Would you like to create a new Administrator user now?', true)))) {
             $this->call('beatpilot:create-admin', array_filter([
                 '--tenant-id' => $tenantId,
             ]));
-        } else {
+        } elseif (!$keepUsers) {
             $this->info('To create your new administrator, run:');
             $this->comment('php artisan beatpilot:create-admin');
         }

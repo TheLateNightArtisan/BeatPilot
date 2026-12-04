@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PrivacyController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SyncController;
+use App\Http\Middleware\EnsureActiveSession;
 use Illuminate\Support\Facades\Route;
 
 return function () {
@@ -19,10 +20,11 @@ return function () {
     Route::post('/auth/check-user', [AuthController::class, 'checkUser'])->middleware('throttle:auth-lookup');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-verify');
     Route::post('/auth/set-mpin', [AuthController::class, 'setMpin'])->middleware('throttle:auth-verify');
+    Route::post('/sync/quarantine-rescue', [SyncController::class, 'quarantineRescue'])->middleware('throttle:10,1');
     Route::get('/privacy-policy', [PrivacyController::class, 'getPolicy']);
 
-    // Authenticated routes
-    Route::middleware('auth:sanctum')->group(function () {
+    // Authenticated routes (enforces active user, active tenant, and force-logout checks)
+    Route::middleware(['auth:sanctum', EnsureActiveSession::class])->group(function () {
         Route::post('/auth/refresh', [AuthController::class, 'refresh']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
@@ -45,9 +47,12 @@ return function () {
 
         // Bookings (Online queries and status updates)
         Route::get('/bookings', [BookingController::class, 'index']);
+        Route::get('/bookings/quarantined', [BookingController::class, 'quarantinedIndex']);
         Route::get('/bookings/{id}', [BookingController::class, 'show']);
         Route::post('/bookings/{id}/process', [BookingController::class, 'process']);
         Route::post('/bookings/{id}/reopen', [BookingController::class, 'reopen']);
+        Route::post('/bookings/{id}/approve-quarantine', [BookingController::class, 'approveQuarantine']);
+        Route::post('/bookings/{id}/discard-quarantine', [BookingController::class, 'discardQuarantine']);
 
         // Dashboard & Analytics
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
@@ -91,6 +96,8 @@ return function () {
         Route::get('/master/executives', [MasterDataController::class, 'getExecutives']);
         Route::post('/master/executives', [MasterDataController::class, 'createExecutive']);
         Route::match(['put', 'patch'], '/master/executives/{id}', [MasterDataController::class, 'updateExecutive']);
+        Route::post('/master/executives/{id}/force-logout', [MasterDataController::class, 'forceLogoutExecutive']);
+        Route::post('/master/force-logout-all', [MasterDataController::class, 'forceLogoutAll']);
         Route::post('/master/executives/bulk-upload', [MasterDataController::class, 'bulkUploadExecutives']);
         Route::get('/master/executives/sample-csv', [MasterDataController::class, 'sampleExecutiveCsv']);
     });

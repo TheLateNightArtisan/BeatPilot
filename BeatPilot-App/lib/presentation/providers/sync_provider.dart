@@ -130,6 +130,19 @@ class SyncController extends StateNotifier<SyncCenterState> {
       final pushRes = await _bookingRepo.flushPendingOps();
       applied = (pushRes['applied'] as int?) ?? 0;
 
+      try {
+        final masterSnap = await _bookingRepo.syncApi.pullMaster(limit: 1);
+        final rawEpoch = masterSnap['data_epoch'];
+        final epoch = rawEpoch is int ? rawEpoch : int.tryParse(rawEpoch?.toString() ?? '');
+        if (epoch != null) {
+          final purged = await _masterCache.checkAndApplyServerEpoch(epoch);
+          if (purged) {
+            await _bookingRepo.clearSyncedBookingsKeepPending();
+            _ref.read(bookingRevisionProvider.notifier).state++;
+          }
+        }
+      } catch (_) {}
+
       await _masterCache.syncFromApi(_masterApi);
 
       if (mounted) {

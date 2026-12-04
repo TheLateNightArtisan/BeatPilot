@@ -38,6 +38,85 @@ class BookingSyncService
     }
 
     /**
+     * Rescue offline booking.create ops created BEFORE user deactivation into 'quarantined' state.
+     */
+    public function processQuarantineBatch(User $user, array $ops, array $deviceInfo): array
+    {
+        $cutoff = ($user->deactivated_at ?? $user->deleted_at ?? Carbon::now('UTC'))
+            ->copy()
+            ->utc()
+            ->addSeconds(120);
+
+        $results = [];
+        foreach ($ops as $op) {
+            $opId = $op['op_id'] ?? (string) Str::uuid();
+            $type = $op['type'] ?? '';
+            $bookingId = $op['booking_id'] ?? null;
+
+            if ($type !== 'booking.create' || empty($bookingId)) {
+                $results[] = [
+                    'op_id' => $opId,
+                    'status' => 'rejected',
+                    'error_code' => 'QUARANTINE_UNSUPPORTED_OP',
+                    'message' => 'Only pre-deactivation new bookings can be quarantined for review.',
+                ];
+                continue;
+            }
+
+            $deviceCreatedAt = isset($op['device_created_at'])
+                ? Carbon::parse($op['device_created_at'])->utc()
+                : Carbon::now('UTC');
+
+            if ($deviceCreatedAt->gt($cutoff)) {
+                $results[] = [
+                    'op_id' => $opId,
+                    'status' => 'rejected',
+                    'error_code' => 'CREATED_AFTER_DEACTIVATION',
+                    'message' => 'Order timestamp is after account deactivation.',
+                ];
+                continue;
+            }
+
+            $bookingDateStr = $op['booking_date'] ?? null;
+            if (!$bookingDateStr) {
+                $tz = config('app.business_timezone', 'Asia/Kolkata');
+                $deviceDate = $deviceCreatedAt->copy()->setTimezone($tz);
+                $nowInTz = Carbon::now($tz);
+                $bookingDateStr = $deviceDate->diffInHours($nowInTz, false) < -24
+                    ? $nowInTz->toDateString()
+                    : $deviceDate->toDateString();
+            }
+
+            try {
+                $fy = $this->fyService->resolveForDate($bookingDateStr);
+            } catch (\Throwable $e) {
+                $results[] = [
+                    'op_id' => $opId,
+                    'status' => 'rejected',
+                    'error_code' => 'FY_CLOSED',
+                    'message' => $e->getMessage(),
+                ];
+                continue;
+            }
+
+            $binaryOpId = BinaryUuid::uuidToBinary($opId);
+            $existingOp = DB::connection('fy')->table('sync_operations')->where('op_id', $binaryOpId)->first();
+            if ($existingOp) {
+                $results[] = [
+                    'op_id' => $opId,
+                    'status' => 'duplicate',
+                    'original' => json_decode($existingOp->response ?: '{}', true),
+                ];
+                continue;
+            }
+
+            $results[] = $this->handleCreate($user, $op, $deviceInfo, $bookingDateStr, $fy, quarantined: true);
+        }
+
+        return $results;
+    }
+
+    /**
      * Process a single sync operation.
      */
     protected function processOperation(User $user, array $op, array $deviceInfo): array
@@ -122,12 +201,18 @@ class BookingSyncService
     /**
      * Handle booking.create
      */
-    protected function handleCreate(User $user, array $op, array $deviceInfo, string $bookingDateStr, $fy): array
+    protected function handleCreate(User $user, array $op, array $deviceInfo, string $bookingDateStr, $fy, bool $quarantined = false): array
     {
         $opId = $op['op_id'];
         $bookingId = $op['booking_id'];
         $payload = $op['payload'] ?? [];
         $tenantId = $user->tenant_id;
+
+        if ($quarantined) {
+            $flags = ['quarantined_exec_deactivated'];
+        } else {
+            $flags = [];
+        }
 
         if (!$this->fyService->isWritable($fy)) {
             return [
@@ -153,7 +238,6 @@ class BookingSyncService
             ];
         }
 
-        $flags = [];
         if (!$party->is_active) {
             $flags[] = 'party_inactive';
         }
@@ -249,7 +333,7 @@ class BookingSyncService
         // FY DB Transaction
         $resultData = DB::connection('fy')->transaction(function () use (
             $opId, $bookingId, $tenantId, $user, $executiveId, $bookingDateStr, $party,
-            $payload, $validatedItems, $totalQty, $totalLooseQty, $totalPiecesAll, $deviceCreatedAt, $deviceInfo, $flags, $fy
+            $payload, $validatedItems, $totalQty, $totalLooseQty, $totalPiecesAll, $deviceCreatedAt, $deviceInfo, $flags, $fy, $quarantined
         ) {
             $binaryTenantId = BinaryUuid::uuidToBinary($tenantId);
             $binaryBookingId = BinaryUuid::uuidToBinary($bookingId);
@@ -293,7 +377,7 @@ class BookingSyncService
                     ? 'admin'
                     : (in_array($user->role, ['executive', 'manager'], true) ? $user->role : 'manager'),
                 'executive_id' => BinaryUuid::uuidToBinary($executiveId),
-                'status' => 'active',
+                'status' => $quarantined ? 'quarantined' : 'active',
                 'version' => 1,
                 'remarks' => $payload['remarks'] ?? null,
                 'device_uid' => $deviceInfo['device_uid'] ?? 'unknown',
@@ -363,45 +447,49 @@ class BookingSyncService
             return $response;
         });
 
-        // Mark product has_bookings flag in master DB
-        Product::withoutTenantScope()
-            ->whereIn('id', $productIds)
-            ->where('has_bookings', false)
-            ->update([
-                'has_bookings' => true,
-                'first_booked_at' => Carbon::now('UTC'),
-            ]);
+        // Mark product has_bookings & update daily summaries only for approved active bookings
+        if (!$quarantined) {
+            Product::withoutTenantScope()
+                ->whereIn('id', $productIds)
+                ->where('has_bookings', false)
+                ->update([
+                    'has_bookings' => true,
+                    'first_booked_at' => Carbon::now('UTC'),
+                ]);
+
+            UpdateDailySummariesJob::dispatch(
+                $tenantId,
+                $bookingDateStr,
+                $party->beat_id,
+                $executiveId,
+                'create',
+                [
+                    'total_qty' => $totalQty,
+                    'items' => $validatedItems,
+                ]
+            );
+        }
 
         // Insert sync log in master DB
-        $this->logSync($user, $deviceInfo['device_uid'] ?? null, $opId, 'booking.create', $bookingId, 'applied');
-
-        // Queue summary delta and notifications
-        UpdateDailySummariesJob::dispatch(
-            $tenantId,
-            $bookingDateStr,
-            $party->beat_id,
-            $executiveId,
-            'create',
-            [
-                'total_qty' => $totalQty,
-                'items' => $validatedItems,
-            ]
-        );
+        $this->logSync($user, $deviceInfo['device_uid'] ?? null, $opId, 'booking.create', $bookingId, $quarantined ? 'quarantined' : 'applied');
 
         $bookingNoStr = $resultData['booking_no'] ?? 'Booking';
         SendPushNotificationJob::dispatch(
             $tenantId,
-            'booking.created',
+            $quarantined ? 'booking.quarantined' : 'booking.created',
             $bookingId,
             $bookingDateStr,
-            "New Booking {$bookingNoStr}",
-            "Party: {$party->name} | Qty: {$totalQty} | By: {$user->name}",
+            $quarantined ? "Approval Needed: {$bookingNoStr}" : "New Booking {$bookingNoStr}",
+            $quarantined
+                ? "Offline order for {$party->name} ({$totalQty} units) was taken before {$user->name} was deactivated."
+                : "Party: {$party->name} | Qty: {$totalQty} | By: {$user->name}",
             [
                 'booking_no' => $bookingNoStr,
                 'party_id' => $party->id,
                 'party_name' => $party->name,
                 'total_qty' => $totalQty,
                 'item_count' => count($validatedItems),
+                'quarantined' => $quarantined ? '1' : '0',
             ],
             'manager'
         );

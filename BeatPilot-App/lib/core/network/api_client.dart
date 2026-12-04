@@ -6,6 +6,15 @@ import '../storage/secure_storage_service.dart';
 class ApiClient {
   final Dio dio;
   final SecureStorageService storage;
+  void Function(Map<String, dynamic>? errorPayload)? onUnauthorized;
+
+  static const _publicAuthPaths = <String>{
+    'auth/login',
+    'auth/check-user',
+    'auth/set-mpin',
+    'auth/logout',
+    'sync/quarantine-rescue',
+  };
 
   static String normalizeBaseUrl(String url) {
     var clean = url.trim();
@@ -58,9 +67,21 @@ class ApiClient {
         return handler.next(options);
       },
       onError: (DioException error, handler) async {
-        // Intercept 401 Unauthorized for session invalidation
+        // Intercept 401 Unauthorized on authenticated endpoints for immediate force-logout & cache handling
         if (error.response?.statusCode == 401) {
-          await storage.clearToken();
+          var cleanPath = error.requestOptions.path;
+          while (cleanPath.startsWith('/')) {
+            cleanPath = cleanPath.substring(1);
+          }
+          if (!_publicAuthPaths.contains(cleanPath)) {
+            final raw = error.response?.data;
+            final payload = raw is Map ? Map<String, dynamic>.from(raw) : null;
+            if (onUnauthorized != null) {
+              onUnauthorized!(payload);
+            } else {
+              await storage.clearToken();
+            }
+          }
         }
         return handler.next(error);
       },

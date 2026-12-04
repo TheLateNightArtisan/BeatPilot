@@ -8,7 +8,9 @@ use App\Filament\Resources\Tenants\Pages\ListTenants;
 use App\Models\Tenant;
 use BackedEnum;
 use UnitEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -121,6 +123,20 @@ class TenantResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                Action::make('force_logout_all')
+                    ->label('Force Logout All')
+                    ->icon('heroicon-o-arrow-right-on-rectangle')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('Force Logout Entire Organization')
+                    ->modalDescription('Immediately revokes all mobile API tokens across every user in this vendor.')
+                    ->action(function (Tenant $record): void {
+                        $count = $record->forceLogoutAllUsers();
+                        Notification::make()
+                            ->title("Revoked {$count} active device token(s) for {$record->name}")
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

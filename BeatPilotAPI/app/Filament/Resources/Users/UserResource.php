@@ -9,7 +9,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use BackedEnum;
 use UnitEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -155,6 +157,20 @@ class UserResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                Action::make('force_logout')
+                    ->label('Force Logout')
+                    ->icon('heroicon-o-arrow-right-on-rectangle')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('Force Logout User')
+                    ->modalDescription('This immediately signs the user out of all mobile devices.')
+                    ->action(function (User $record): void {
+                        $record->forceLogout();
+                        Notification::make()
+                            ->title("Force logged out @{$record->username}")
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

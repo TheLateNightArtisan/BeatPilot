@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../providers/notification_provider.dart';
@@ -32,6 +33,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
 
     final type = n['type']?.toString() ?? '';
+    if (type == 'booking.quarantined') {
+      context.push('/bookings/quarantined');
+      return;
+    }
     final isCancelled = type == 'booking.cancelled';
     final title = n['title']?.toString() ?? 'Alert';
     final body = n['body']?.toString() ?? '';
@@ -131,6 +136,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       final isRead = n['read'] == true;
                       final type = n['type']?.toString() ?? '';
                       final isCancelled = type == 'booking.cancelled';
+                      final isQuarantined = type == 'booking.quarantined';
                       final timeText = _formatTimestamp(n['created_at']?.toString());
 
                       return Card(
@@ -152,10 +158,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               children: [
                                 CircleAvatar(
                                   radius: 20,
-                                  backgroundColor: isCancelled ? context.softRed : context.softGreen,
+                                  backgroundColor: isCancelled
+                                      ? context.softRed
+                                      : isQuarantined
+                                          ? context.softOrange
+                                          : context.softGreen,
                                   child: Icon(
-                                    isCancelled ? Icons.cancel_outlined : Icons.shopping_bag_outlined,
-                                    color: isCancelled ? context.softRedText : context.softGreenText,
+                                    isCancelled
+                                        ? Icons.cancel_outlined
+                                        : isQuarantined
+                                            ? Icons.warning_amber_rounded
+                                            : Icons.shopping_bag_outlined,
+                                    color: isCancelled
+                                        ? context.softRedText
+                                        : isQuarantined
+                                            ? context.softOrangeText
+                                            : context.softGreenText,
                                     size: 20,
                                   ),
                                 ),

@@ -362,6 +362,7 @@ class AuthController extends Controller
                 'id' => $user->tenant->id,
                 'code' => $user->tenant->code,
                 'name' => $user->tenant->name,
+                'data_epoch' => (int) ($user->tenant->data_epoch ?? 1),
             ] : null,
             'min_app_version' => config('app.min_app_version', '1.0.0'),
             'fy_current' => $currentFy ? [
@@ -424,6 +425,7 @@ class AuthController extends Controller
                 'id' => $user->tenant->id,
                 'code' => $user->tenant->code,
                 'name' => $user->tenant->name,
+                'data_epoch' => (int) ($user->tenant->data_epoch ?? 1),
             ] : null,
         ]);
     }

@@ -31,6 +31,8 @@ class User extends Authenticatable implements FilamentUser
         'mpin',
         'must_change_password',
         'is_active',
+        'force_logout_at',
+        'deactivated_at',
         'failed_login_attempts',
         'lockout_count',
         'locked_until',
@@ -57,6 +59,8 @@ class User extends Authenticatable implements FilamentUser
     protected $casts = [
         'must_change_password' => 'boolean',
         'is_active' => 'boolean',
+        'force_logout_at' => 'datetime:Y-m-d H:i:s.u',
+        'deactivated_at' => 'datetime:Y-m-d H:i:s.u',
         'failed_login_attempts' => 'integer',
         'lockout_count' => 'integer',
         'locked_until' => 'datetime:Y-m-d H:i:s.u',
@@ -139,12 +143,48 @@ class User extends Authenticatable implements FilamentUser
         }
     }
 
+    public function forceLogout(): void
+    {
+        $now = \Carbon\Carbon::now('UTC');
+        $this->force_logout_at = $now;
+        $this->saveQuietly();
+        $this->tokens()->delete();
+    }
+
     protected static function booted(): void
     {
         static::creating(function ($model) {
             if (empty($model->id)) {
                 $model->id = (string) Str::uuid();
             }
+        });
+
+        static::saving(function (self $model) {
+            if ($model->isDirty('is_active')) {
+                $now = \Carbon\Carbon::now('UTC');
+                if (!$model->is_active) {
+                    $model->deactivated_at ??= $now;
+                    $model->force_logout_at = $now;
+                } else {
+                    $model->deactivated_at = null;
+                }
+            }
+        });
+
+        static::saved(function (self $model) {
+            if ($model->wasChanged('is_active') && !$model->is_active) {
+                $model->tokens()->delete();
+            }
+        });
+
+        static::deleting(function (self $model) {
+            $now = \Carbon\Carbon::now('UTC');
+            $model->deactivated_at ??= $now;
+            $model->force_logout_at = $now;
+            if (!$model->isForceDeleting()) {
+                $model->saveQuietly();
+            }
+            $model->tokens()->delete();
         });
     }
 

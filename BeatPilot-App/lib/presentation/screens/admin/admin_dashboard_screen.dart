@@ -7,6 +7,7 @@ import '../../providers/booking_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../widgets/home_analytics_section.dart';
 import '../../widgets/notification_bell_button.dart';
+import '../bookings/quarantined_bookings_screen.dart';
 
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -25,6 +26,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   int _partyCount = 0;
   int _productCount = 0;
   int _execCount = 0;
+  int _quarantinedCount = 0;
   Map<String, dynamic> _overview = {};
 
   @override
@@ -38,12 +40,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     try {
       final masterApi = ref.read(masterApiProvider);
       ref.read(notificationsProvider.notifier).loadNotifications(silent: true);
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         masterApi.getCounts(),
         masterApi.getDashboardOverview(period: _selectedPeriod).catchError((_) => <String, dynamic>{}),
+        masterApi.getQuarantinedBookings().catchError((_) => <Map<String, dynamic>>[]),
       ]);
-      final counts = results[0];
-      final overview = results[1];
+      final counts = Map<String, dynamic>.from(results[0] as Map);
+      final overview = Map<String, dynamic>.from(results[1] as Map);
+      final quarantined = results[2] as List;
 
       if (!mounted) return;
       setState(() {
@@ -52,6 +56,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         _partyCount = (counts['parties'] as num?)?.toInt() ?? int.tryParse(counts['parties']?.toString() ?? '') ?? 0;
         _productCount = (counts['products'] as num?)?.toInt() ?? int.tryParse(counts['products']?.toString() ?? '') ?? 0;
         _execCount = (counts['executives'] as num?)?.toInt() ?? int.tryParse(counts['executives']?.toString() ?? '') ?? 0;
+        _quarantinedCount = quarantined.length;
         _overview = overview;
         _isLoading = false;
       });
@@ -133,6 +138,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                       badgeText: 'FY 2026-27',
                     ),
                     const SizedBox(height: 18),
+
+                    if (_quarantinedCount > 0)
+                      QuarantineAlertCard(
+                        count: _quarantinedCount,
+                        onTap: () async {
+                          await context.push('/bookings/quarantined');
+                          _loadData();
+                        },
+                      ),
 
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
