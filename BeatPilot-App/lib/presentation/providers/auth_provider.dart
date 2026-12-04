@@ -115,6 +115,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier({required this.authApi, required this.storage})
       : super(AuthState()) {
+    NotificationService().onTokenRefreshed = (newToken) async {
+      if (state.isAuthenticated) {
+        try {
+          final deviceUid = await storage.getOrCreateDeviceUid();
+          await authApi.registerDeviceToken(deviceUid: deviceUid, fcmToken: newToken);
+        } catch (_) {}
+      }
+    };
     checkSession();
   }
 
@@ -143,12 +151,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
         phone: phone,
       );
       refreshProfile();
+      _syncDevicePushToken();
     } else {
       state = state.copyWith(
         isAuthenticated: false,
         isSessionChecked: true,
       );
     }
+  }
+
+  Future<void> _syncDevicePushToken() async {
+    try {
+      final fcm = await NotificationService().getToken();
+      if (fcm != null && fcm.isNotEmpty) {
+        final deviceUid = await storage.getOrCreateDeviceUid();
+        await authApi.registerDeviceToken(deviceUid: deviceUid, fcmToken: fcm);
+      }
+    } catch (_) {}
   }
 
   Future<void> refreshProfile() async {

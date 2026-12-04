@@ -146,7 +146,7 @@ class SendPushNotificationJob implements ShouldQueue
 
         foreach ($tokens as $token) {
             try {
-                Http::timeout(8)->withToken($accessToken)->post($endpoint, [
+                $resp = Http::timeout(8)->withToken($accessToken)->post($endpoint, [
                     'message' => [
                         'token' => $token,
                         'notification' => [
@@ -156,12 +156,16 @@ class SendPushNotificationJob implements ShouldQueue
                         'android' => [
                             'priority' => 'high',
                             'notification' => [
+                                'channel_id' => 'beatpilot_orders',
                                 'sound' => 'default',
                             ],
                         ],
                         'data' => $stringData,
                     ],
                 ]);
+                if (!$resp->successful()) {
+                    Log::warning("FCM v1 push returned HTTP {$resp->status()} for notification {$notificationId}: " . $resp->body());
+                }
             } catch (\Throwable $e) {
                 Log::warning("FCM v1 push failed for notification {$notificationId}: " . $e->getMessage());
             }
