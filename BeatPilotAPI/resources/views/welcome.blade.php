@@ -704,14 +704,15 @@
             padding: 0.55rem 0.65rem;
         }
 
-        .kpi-mini-card span {
+        .kpi-mini-card > span {
             font-size: 0.6rem;
             color: #64748B;
             font-weight: 600;
             display: block;
+            margin-bottom: 2px;
         }
 
-        .kpi-mini-card strong {
+        .kpi-mini-card > strong {
             font-size: 0.95rem;
             color: var(--deep-blue);
             font-weight: 800;
