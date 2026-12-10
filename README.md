@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/beatpilot/beatpilot/actions"><img src="https://img.shields.io/badge/CI-BeatPilot%20Passing-brightgreen?style=flat-square" alt="CI Status" /></a>
-  <a href="BeatPilotAPI/"><img src="https://img.shields.io/badge/Backend-BeatPilotAPI%20(Laravel%2011)-FF2D20?style=flat-square&logo=laravel" alt="BeatPilotAPI" /></a>
+  <a href="BeatPilotAPI/"><img src="https://img.shields.io/badge/Backend-BeatPilotAPI%20(Laravel%2013)-FF2D20?style=flat-square&logo=laravel" alt="BeatPilotAPI" /></a>
   <a href="BeatPilot-App/"><img src="https://img.shields.io/badge/Mobile-BeatPilot--App%20(Flutter%203)-02569B?style=flat-square&logo=flutter" alt="BeatPilot-App" /></a>
   <a href="https://firebase.google.com"><img src="https://img.shields.io/badge/Push-Firebase%20FCM-FFCA28?style=flat-square&logo=firebase" alt="Firebase" /></a>
   <a href="https://sqlite.org"><img src="https://img.shields.io/badge/Storage-SQLCipher%20AES--256-003B57?style=flat-square&logo=sqlite" alt="SQLCipher" /></a>
