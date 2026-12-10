@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -28,6 +29,7 @@ class ReviewBookingScreen extends ConsumerStatefulWidget {
 
 class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
   late TextEditingController _remarksController;
+  late TextEditingController _collectionController;
   bool _isSubmitting = false;
 
   final List<String> _quickRemarks = [
@@ -41,11 +43,16 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
   void initState() {
     super.initState();
     _remarksController = TextEditingController(text: widget.draft.remarks ?? '');
+    final initialAmt = widget.draft.collectionAmount;
+    _collectionController = TextEditingController(
+      text: initialAmt > 0 ? initialAmt.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '') : '',
+    );
   }
 
   @override
   void dispose() {
     _remarksController.dispose();
+    _collectionController.dispose();
     super.dispose();
   }
 
@@ -53,6 +60,19 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
     if (_isSubmitting) return;
 
     final remarks = _remarksController.text.trim();
+    final rawAmt = _collectionController.text.trim();
+    final collectionAmt = rawAmt.isEmpty ? 0.0 : (double.tryParse(rawAmt) ?? -1.0);
+    if (collectionAmt < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppConstants.errorRed,
+          content: Text('Please enter a valid non-negative rupee collection amount.'),
+        ),
+      );
+      return;
+    }
+
+    widget.draft.collectionAmount = collectionAmt;
     if (widget.onSubmit != null) {
       widget.onSubmit!(remarks);
       return;
@@ -71,6 +91,7 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
         executiveId: execId,
         tenantId: tenantId,
         remarks: remarks,
+        collectionAmount: collectionAmt,
       );
 
       if (!mounted) return;
@@ -226,7 +247,12 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                                 child: _buildInfoPair('Beat (Route)', widget.draft.beatName ?? '-'),
                               ),
                               Expanded(
-                                child: _buildInfoPair('Area / Locality', widget.draft.areaName ?? '-'),
+                                child: _buildInfoPair(
+                                  'Area / Locality',
+                                  (widget.draft.areaName != null && widget.draft.areaName!.isNotEmpty)
+                                      ? widget.draft.areaName!
+                                      : '—',
+                                ),
                               ),
                             ],
                           ),
@@ -377,6 +403,46 @@ class _ReviewBookingScreenState extends ConsumerState<ReviewBookingScreen> {
                                   ),
                                 ),
                               ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Collection Amount (INR) Card
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.currency_rupee_rounded, size: 18, color: AppConstants.successGreen),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Collection Amount in ₹ (Optional)',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _collectionController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                            ],
+                            decoration: const InputDecoration(
+                              prefixText: '₹ ',
+                              hintText: '0.00 (enter cash / payment collected)',
                             ),
                           ),
                         ],

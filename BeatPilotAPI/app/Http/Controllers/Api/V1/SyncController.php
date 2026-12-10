@@ -293,6 +293,7 @@ class SyncController extends Controller
                 'total_qty' => (int) $b->total_qty,
                 'total_loose_qty' => (int) ($b->total_loose_qty ?? 0),
                 'total_pieces' => (int) ($b->total_pieces ?? 0),
+                'collection_amount' => (float) ($b->collection_amount ?? 0),
                 'flags' => json_decode($b->flags ?: '[]', true),
                 'updated_at' => $b->updated_at,
                 'items' => ($bookingItems->get($uuid) ?? collect())->map(fn ($it) => [

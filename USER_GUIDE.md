@@ -24,10 +24,11 @@ Welcome to **BeatPilot Enterprise**. This guide covers daily workflows for **Boo
 
 ### Taking an Order (Works With or Without Internet)
 1. Tap **New Order** (or the center **Book** tab).
-2. Select the **Beat**, **Area**, and **Retailer / Party**.
-   - Need to add a new shop during a beat visit? Use **Add Party** directly from the party selector.
-3. Add **Products** using the quantity controls (full & loose units supported) and review optional **Remarks**.
-4. Tap **Submit Order**:
+2. Select the **Beat** and **Retailer / Party** (**Sub-Area** is optional when adding shops or filtering).
+   - Need to add a new shop during a beat visit? Use **Add Shop** directly from the party selector.
+3. Add **Products** using Main & Loose quantity controls (`1` bag, `0.12` loose pieces, or `1.12` combined).
+4. Enter optional **Collection Amount in ₹** (cash/payment collected) and optional **Remarks**.
+5. Tap **Confirm & Submit Booking**:
    - **Online:** Immediately uploads to Head Office, assigns an official order number (`BB-YYYY-...`), and triggers an instant push notification to your Admin/Manager.
    - **Offline:** Saves safely into the encrypted **Pending Outbox** on your phone and displays in **Sync Center**. As soon as internet connectivity returns, BeatPilot uploads queued orders automatically.
 
@@ -35,6 +36,16 @@ Welcome to **BeatPilot Enterprise**. This guide covers daily workflows for **Boo
 - Open **Booking History**, select an active order, and tap **Cancel Order** with a brief reason.
 - **Online:** Cancels on the server immediately, notifies your Admin/Manager (`booking.cancelled`), and clears the order from active views.
 - **Offline Pending Order:** Removes the pending item from your local outbox before sync occurs.
+
+### Exporting Daily, Weekly & Monthly Booking Registers (A4 PDF / Excel)
+- **Who Can Export:**
+  - **Admins & Managers:** Tap the **Download icon** on your dashboard AppBar (or open **Daily Booking Register** in the Filament Web Portal) to export across **All Executives** or a single Executive, plus optional **Beat** filter.
+  - **Executives (Online & Offline):** Tap the **Download icon** on **BeatPilot Field Sales** or **My Bookings** to export your own orders **even with zero internet**.
+- **Periods & A4 Landscape Layout:**
+  - **Daily** (single date), **Weekly** (7-day day-by-day), and **Monthly** (calendar month day-by-day).
+  - **Auto-Pack Multiple Days:** Fits 2+ lighter days onto a single A4 Landscape PDF page automatically when vertical space allows (or switch to `Separate Page Per Day`).
+  - Displays `3` for full units, `0.12` / `0.24` for loose pieces, `1.12` for combined, item-wise Grand Totals (rolling loose ≥ `pack_size` into full units), and **Rupee Collection Totals (`₹`)**.
+- **Save or Share:** Tap **Save File** to save `.pdf` / `.xlsx` directly to Downloads, or **Share (WhatsApp / Mail)** to send straight through Android's share sheet.
 
 ---
 

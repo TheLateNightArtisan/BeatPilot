@@ -228,14 +228,13 @@ class TenantIsolationComprehensiveTest extends TestCase
             ->getJson('/api/v1/dashboard/summary');
         $dashResp->assertStatus(403);
 
-        // Executive cannot view reports
+        // Executive can view and export only their own reports (never 403, strictly self-scoped)
         $repResp = $this->withHeader('Authorization', "Bearer {$token}")
             ->getJson('/api/v1/reports/bookings');
-        $repResp->assertStatus(403);
+        $repResp->assertStatus(200);
 
-        // Executive cannot export reports
         $expResp = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/v1/reports/export');
-        $expResp->assertStatus(403);
+            ->postJson('/api/v1/reports/export', ['format' => 'pdf', 'period' => 'daily']);
+        $expResp->assertStatus(200);
     }
 }

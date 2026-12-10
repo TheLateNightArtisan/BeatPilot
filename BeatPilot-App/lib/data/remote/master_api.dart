@@ -196,15 +196,16 @@ class MasterApi {
 
   Future<Map<String, dynamic>> createParty({
     required String beatId,
-    required String areaId,
+    String? areaId,
     required String name,
     String? ownerName,
     String? phone,
     String? address,
   }) async {
+    final cleanArea = areaId?.trim();
     final res = await client.dio.post('master/parties', data: {
       'beat_id': beatId,
-      'area_id': areaId,
+      if (cleanArea != null && cleanArea.isNotEmpty) 'area_id': cleanArea,
       'name': name,
       if (ownerName != null) 'owner_name': ownerName,
       if (phone != null) 'phone': phone,
@@ -217,16 +218,17 @@ class MasterApi {
   Future<Map<String, dynamic>> updateParty({
     required String id,
     required String beatId,
-    required String areaId,
+    String? areaId,
     required String name,
     String? ownerName,
     String? phone,
     String? address,
     bool? isActive,
   }) async {
+    final cleanArea = areaId?.trim();
     final res = await client.dio.put('master/parties/$id', data: {
       'beat_id': beatId,
-      'area_id': areaId,
+      'area_id': (cleanArea != null && cleanArea.isNotEmpty) ? cleanArea : null,
       'name': name,
       'owner_name': ownerName ?? '',
       'phone': phone ?? '',
@@ -353,5 +355,62 @@ class MasterApi {
 
   Future<void> discardQuarantinedBooking(String id) async {
     await client.dio.post('bookings/$id/discard-quarantine');
+  }
+
+  /// POST /api/v1/reports/export + download resulting PDF/XLSX bytes cleanly
+  Future<List<int>> exportBookingRegisterBytes({
+    required String format,
+    required String period,
+    required String fromDate,
+    required String toDate,
+    String? beatId,
+    String? executiveId,
+    bool includeZeroItems = true,
+    String pageMode = 'auto_pack',
+  }) async {
+    final res = await client.dio.post('reports/export', data: {
+      'format': format,
+      'layout': 'register',
+      'period': period,
+      'from_date': fromDate,
+      'to_date': toDate,
+      if (beatId != null && beatId.isNotEmpty) 'beat_id': beatId,
+      if (executiveId != null && executiveId.isNotEmpty) 'executive_id': executiveId,
+      'include_zero_items': includeZeroItems,
+      'page_mode': pageMode,
+    });
+
+    final data = res.data is Map && res.data['data'] is Map
+        ? Map<String, dynamic>.from(res.data['data'] as Map)
+        : <String, dynamic>{};
+    final exportId = data['export_id']?.toString() ?? '';
+    if (exportId.isEmpty) {
+      throw Exception('Missing export ID from server');
+    }
+
+    String status = data['status']?.toString() ?? 'pending';
+    int polls = 0;
+    while (status == 'pending' && polls < 12) {
+      await Future.delayed(const Duration(milliseconds: 600));
+      final pollRes = await client.dio.get('reports/export/$exportId');
+      final pollData = pollRes.data is Map && pollRes.data['data'] is Map
+          ? Map<String, dynamic>.from(pollRes.data['data'] as Map)
+          : <String, dynamic>{};
+      status = pollData['status']?.toString() ?? 'pending';
+      if (status == 'failed') {
+        throw Exception(pollData['error']?.toString() ?? 'Export generation failed');
+      }
+      polls++;
+    }
+
+    if (status != 'completed') {
+      throw Exception('Export timed out. Please try again.');
+    }
+
+    final dlRes = await client.dio.get<List<int>>(
+      'reports/export/$exportId/download',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return dlRes.data ?? <int>[];
   }
 }

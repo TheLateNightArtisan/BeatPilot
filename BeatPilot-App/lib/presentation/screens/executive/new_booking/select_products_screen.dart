@@ -737,7 +737,9 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
             Text(partyName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             if (beatName.isNotEmpty || areaName.isNotEmpty)
               Text(
-                '$beatName • $areaName',
+                areaName.isNotEmpty
+                    ? (beatName.isNotEmpty ? '$beatName • $areaName' : areaName)
+                    : beatName,
                 style: const TextStyle(fontSize: 11, color: Colors.white70),
               ),
           ],

@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../widgets/connectivity_banner.dart';
+import '../../widgets/export_register_sheet.dart';
 import '../../widgets/home_analytics_section.dart';
 
 class ExecutiveHomeScreen extends ConsumerStatefulWidget {
@@ -219,6 +220,11 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> with 
         automaticallyImplyLeading: false,
         title: const Text('BeatPilot Field Sales'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () => ExportRegisterSheet.show(context),
+            tooltip: 'Export Daily / Weekly Register',
+          ),
           IconButton(
             icon: const Icon(Icons.sync_rounded),
             onPressed: () => context.go('/sync-center'),

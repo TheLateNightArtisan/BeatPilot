@@ -339,16 +339,20 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                   },
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
+                DropdownButtonFormField<String?>(
                   value: selectedAreaId,
-                  decoration: const InputDecoration(labelText: 'Sub-Area *'),
-                  items: filteredAreas.map((a) => DropdownMenuItem(
-                    value: a['id'].toString(),
-                    child: Text(a['name']?.toString() ?? 'Area'),
-                  )).toList(),
-                  onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedAreaId = val);
-                  },
+                  decoration: const InputDecoration(labelText: 'Sub-Area (Optional)'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('No Sub-Area (Direct on Beat)'),
+                    ),
+                    ...filteredAreas.map((a) => DropdownMenuItem<String?>(
+                      value: a['id'].toString(),
+                      child: Text(a['name']?.toString() ?? 'Area'),
+                    )),
+                  ],
+                  onChanged: (val) => setDialogState(() => selectedAreaId = val),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -379,9 +383,9 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
             ElevatedButton(
               onPressed: () async {
                 final name = nameCtrl.text.trim();
-                if (name.isEmpty || selectedAreaId == null) {
+                if (name.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Shop name and area are required')),
+                    const SnackBar(content: Text('Shop name is required')),
                   );
                   return;
                 }
@@ -393,7 +397,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                     await api.updateParty(
                       id: existing['id'].toString(),
                       beatId: selectedBeatId,
-                      areaId: selectedAreaId!,
+                      areaId: selectedAreaId,
                       name: name,
                       ownerName: ownerCtrl.text.trim(),
                       phone: phoneCtrl.text.trim(),
@@ -402,7 +406,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                   } else {
                     await api.createParty(
                       beatId: selectedBeatId,
-                      areaId: selectedAreaId!,
+                      areaId: selectedAreaId,
                       name: name,
                       ownerName: ownerCtrl.text.trim(),
                       phone: phoneCtrl.text.trim(),

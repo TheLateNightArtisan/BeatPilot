@@ -91,6 +91,7 @@ class BookingController extends Controller
                 'total_qty' => (int) $b->total_qty,
                 'total_loose_qty' => (int) ($b->total_loose_qty ?? 0),
                 'total_pieces' => (int) ($b->total_pieces ?? 0),
+                'collection_amount' => (float) ($b->collection_amount ?? 0),
                 'remarks' => $b->remarks,
                 'created_at' => $b->created_at,
             ]),
@@ -169,6 +170,7 @@ class BookingController extends Controller
                 'total_qty' => (int) $booking->total_qty,
                 'total_loose_qty' => (int) ($booking->total_loose_qty ?? 0),
                 'total_pieces' => (int) ($booking->total_pieces ?? 0),
+                'collection_amount' => (float) ($booking->collection_amount ?? 0),
                 'created_at' => $booking->created_at,
                 'updated_at' => $booking->updated_at,
                 'items' => $items->map(fn ($it) => [
@@ -339,6 +341,7 @@ class BookingController extends Controller
                     'total_qty' => (int) $b->total_qty,
                     'total_loose_qty' => (int) ($b->total_loose_qty ?? 0),
                     'total_pieces' => (int) ($b->total_pieces ?? 0),
+                    'collection_amount' => (float) ($b->collection_amount ?? 0),
                     'remarks' => $b->remarks,
                     'device_created_at' => $b->device_created_at,
                     'created_at' => $b->created_at,

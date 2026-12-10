@@ -68,10 +68,10 @@ class PartyResource extends Resource
                     ->reactive()
                     ->required(),
                 Select::make('area_id')
-                    ->label('Area')
+                    ->label('Area (Optional)')
                     ->options(fn (callable $get) => Area::when($get('beat_id'), fn ($q, $bid) => $q->where('beat_id', $bid))->pluck('name', 'id'))
                     ->searchable()
-                    ->required(),
+                    ->nullable(),
                 TextInput::make('name')
                     ->label('Shop / Party Name')
                     ->required()

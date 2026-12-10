@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../widgets/connectivity_banner.dart';
+import '../../widgets/export_register_sheet.dart';
 import '../../widgets/status_badge.dart';
 
 class BookingHistoryScreen extends ConsumerStatefulWidget {
@@ -136,6 +137,11 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
         title: const Text('My Bookings'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () => ExportRegisterSheet.show(context),
+            tooltip: 'Export Daily / Weekly Register',
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () {
               if (widget.onRefresh != null) {
@@ -256,6 +262,9 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
                             final totalLoose = (b['total_loose_qty'] as num?)?.toInt() ??
                                 int.tryParse(b['total_loose_qty']?.toString() ?? '') ??
                                 0;
+                            final collectionAmt = (b['collection_amount'] as num?)?.toDouble() ??
+                                double.tryParse(b['collection_amount']?.toString() ?? '') ??
+                                0.0;
                             final itemCount = (b['item_count'] as num?)?.toInt() ??
                                 int.tryParse(b['item_count']?.toString() ?? '') ??
                                 0;
@@ -311,6 +320,24 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
                                             Text(
                                               ' • $beatName',
                                               style: TextStyle(fontSize: 12, color: context.textSecondary),
+                                            ),
+                                          ],
+                                          if (collectionAmt > 0) ...[
+                                            const Spacer(),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: context.softGreen,
+                                                borderRadius: BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '₹${collectionAmt.toStringAsFixed(collectionAmt == collectionAmt.roundToDouble() ? 0 : 2)}',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: context.softGreenText,
+                                                ),
+                                              ),
                                             ),
                                           ],
                                         ],

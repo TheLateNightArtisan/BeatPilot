@@ -42,6 +42,7 @@ class Booking extends Model
         'flags',
         'item_count',
         'total_qty',
+        'collection_amount',
     ];
 
     protected $casts = [
@@ -49,6 +50,7 @@ class Booking extends Model
         'version' => 'integer',
         'item_count' => 'integer',
         'total_qty' => 'integer',
+        'collection_amount' => 'decimal:2',
         'flags' => 'array',
         'processed_at' => 'datetime:Y-m-d H:i:s.u',
         'cancelled_at' => 'datetime:Y-m-d H:i:s.u',

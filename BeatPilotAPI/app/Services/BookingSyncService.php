@@ -326,6 +326,17 @@ class BookingSyncService
             $executiveId = $payload['executive_id'];
         }
 
+        $rawAmount = $payload['collection_amount'] ?? 0;
+        if ($rawAmount !== null && $rawAmount !== '' && (!is_numeric($rawAmount) || (float) $rawAmount < 0 || (float) $rawAmount > 99999999.99)) {
+            return [
+                'op_id' => $opId,
+                'status' => 'rejected',
+                'error_code' => 'VALIDATION_FAILED',
+                'message' => 'Collection amount must be a valid non-negative rupee amount.',
+            ];
+        }
+        $collectionAmount = ($rawAmount === null || $rawAmount === '') ? 0.00 : round((float) $rawAmount, 2);
+
         $deviceCreatedAt = isset($op['device_created_at'])
             ? Carbon::parse($op['device_created_at'])
             : Carbon::now('UTC');
@@ -333,7 +344,7 @@ class BookingSyncService
         // FY DB Transaction
         $resultData = DB::connection('fy')->transaction(function () use (
             $opId, $bookingId, $tenantId, $user, $executiveId, $bookingDateStr, $party,
-            $payload, $validatedItems, $totalQty, $totalLooseQty, $totalPiecesAll, $deviceCreatedAt, $deviceInfo, $flags, $fy, $quarantined
+            $payload, $validatedItems, $totalQty, $totalLooseQty, $totalPiecesAll, $collectionAmount, $deviceCreatedAt, $deviceInfo, $flags, $fy, $quarantined
         ) {
             $binaryTenantId = BinaryUuid::uuidToBinary($tenantId);
             $binaryBookingId = BinaryUuid::uuidToBinary($bookingId);
@@ -367,10 +378,10 @@ class BookingSyncService
                 'booking_no' => $nextNo,
                 'booking_date' => $bookingDateStr,
                 'beat_id' => BinaryUuid::uuidToBinary($party->beat_id),
-                'area_id' => BinaryUuid::uuidToBinary($party->area_id),
+                'area_id' => $party->area_id ? BinaryUuid::uuidToBinary($party->area_id) : null,
                 'party_id' => BinaryUuid::uuidToBinary($party->id),
                 'beat_name' => $party->beat->name ?? 'Unknown Beat',
-                'area_name' => $party->area->name ?? 'Unknown Area',
+                'area_name' => $party->area?->name,
                 'party_name' => $party->name,
                 'created_by_user_id' => BinaryUuid::uuidToBinary($user->id),
                 'created_by_role' => $user->isAdmin()
@@ -388,6 +399,7 @@ class BookingSyncService
                 'total_qty' => $totalQty,
                 'total_loose_qty' => $totalLooseQty,
                 'total_pieces' => $totalPiecesAll,
+                'collection_amount' => $collectionAmount,
                 'created_at' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
                 'updated_at' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
             ]);
@@ -429,6 +441,7 @@ class BookingSyncService
                 'booking_id' => $bookingId,
                 'booking_no' => $bookingNoStr,
                 'booking_date' => $bookingDateStr,
+                'collection_amount' => $collectionAmount,
                 'version' => 1,
                 'flags' => $flags,
             ];
@@ -595,13 +608,30 @@ class BookingSyncService
             }
         }
 
+        $newCollectionAmount = (float) ($booking->collection_amount ?? 0);
+        if (array_key_exists('collection_amount', $payload)) {
+            $rawEditAmt = $payload['collection_amount'];
+            if ($rawEditAmt !== null && $rawEditAmt !== '' && (!is_numeric($rawEditAmt) || (float) $rawEditAmt < 0 || (float) $rawEditAmt > 99999999.99)) {
+                return [
+                    'op_id' => $opId,
+                    'status' => 'rejected',
+                    'error_code' => 'VALIDATION_FAILED',
+                    'message' => 'Collection amount must be a valid non-negative rupee amount.',
+                ];
+            }
+            $newCollectionAmount = ($rawEditAmt === null || $rawEditAmt === '') ? 0.00 : round((float) $rawEditAmt, 2);
+        }
+
         DB::connection('fy')->transaction(function () use (
-            $binaryBookingId, $booking, $newVersion, $payload, $items, $totalQty, $opId, $user, $op
+            $binaryBookingId, $booking, $newVersion, $payload, $items, $totalQty, $newCollectionAmount, $opId, $user, $op
         ) {
             // Delete old items and insert updated items
             DB::connection('fy')->table('booking_items')->where('booking_id', $binaryBookingId)->delete();
 
             foreach ($items as $idx => $it) {
+                $qty = (int) ($it['quantity'] ?? 0);
+                $looseQty = (int) ($it['loose_quantity'] ?? 0);
+                $packSize = max(1, (int) ($it['pack_size'] ?? 1));
                 DB::connection('fy')->table('booking_items')->insert([
                     'id' => BinaryUuid::uuidToBinary($it['item_id'] ?? (string) Str::uuid()),
                     'booking_id' => $binaryBookingId,
@@ -609,7 +639,11 @@ class BookingSyncService
                     'product_id' => BinaryUuid::uuidToBinary($it['product_id']),
                     'product_name_snapshot' => $it['product_name'] ?? 'Product',
                     'unit_snapshot' => $it['unit'] ?? null,
-                    'quantity' => (int) $it['quantity'],
+                    'quantity' => $qty,
+                    'loose_quantity' => $looseQty,
+                    'pack_size_snapshot' => $packSize,
+                    'secondary_unit_snapshot' => $it['secondary_unit'] ?? 'Nos',
+                    'total_pieces' => ($qty * $packSize) + $looseQty,
                     'line_no' => $idx + 1,
                 ]);
             }
@@ -617,6 +651,7 @@ class BookingSyncService
             DB::connection('fy')->table('bookings')->where('id', $binaryBookingId)->update([
                 'version' => $newVersion,
                 'remarks' => $payload['remarks'] ?? $booking->remarks,
+                'collection_amount' => $newCollectionAmount,
                 'item_count' => count($items),
                 'total_qty' => $totalQty,
                 'updated_at' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
