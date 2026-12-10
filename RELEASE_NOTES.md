@@ -4,6 +4,22 @@ All notable releases of **BeatPilot Enterprise** (`BeatPilotAPI` + `BeatPilot-Ap
 
 ---
 
+## v1.2.0 (`1.2.0+8`) — A4 Landscape Booking Register Export (PDF & Excel), Optional Area & Collection Amount
+
+### Highlights
+- **Daily / Weekly / Monthly Booking Register Export (`A4 Landscape PDF` & `Excel .xlsx`):**
+  - Renders the two-part register matrix layout across active tenant products (22–25 items fit comfortably per A4 Landscape sheet width with vertical rotated headers; `>25` items paginate automatically across continuation sheets).
+  - Supports **`Daily`**, **`Weekly`** (day-by-day), and **`Monthly`** (day-by-day) periods with **Auto-Pack Day Layout** (`auto_pack`) that fits multiple lighter days onto one A4 Landscape sheet, plus a `One Day Per Page` option.
+  - Supports **Main + Loose Quantity Notation**: `3` (full units), `0.12` / `0.24` (loose pieces), and `1.12` (mixed full + loose), with `pack_size` rollover in Daily Sub-Totals and Period Grand Totals alongside total **Collection Amount (`₹`)**.
+  - **Role Scoping & Offline Support:** Admins and Managers can filter by **All Executives** or a single Executive + optional Beat; Executives can export their own orders **online or completely offline** directly on their phone, and save via Android SAF or **Share via WhatsApp / Email** (`SharePlus`).
+  - Added Filament Web Portal page **Daily Booking Register** (`/admin/booking-register-export`).
+- **Beat Required, Area Optional:**
+  - `parties.area_id`, `bookings.area_id`, and `bookings.area_name` are now optional (`nullable`), allowing retailers and bookings directly under a Beat without mandatory Sub-Area creation. Export sheets automatically hide the `AREA` column when no orders carry an Area.
+- **Rupee Collection Amount (`₹`) on Order Submission:**
+  - Added optional **Collection Amount in ₹** on the Order Review screen (`bookings.collection_amount`), stored offline cleanly, synced via `booking.create` / `booking.edit`, shown in Booking History/Details, and totaled in exports.
+
+---
+
 ## v1.1.0 (`1.1.0+7`) — Session Enforcement, Data Epoch Reset & Option B Quarantine Rescue
 
 ### Highlights

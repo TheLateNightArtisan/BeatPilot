@@ -40,11 +40,15 @@ class BookingRepository {
     required String executiveId,
     required String tenantId,
     String? remarks,
+    double? collectionAmount,
   }) async {
     final bookingId = const Uuid().v4();
     final opId = const Uuid().v4();
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final deviceUid = await storage.getOrCreateDeviceUid();
+    final resolvedAmount = ((collectionAmount ?? draft.collectionAmount) < 0)
+        ? 0.0
+        : double.parse((collectionAmount ?? draft.collectionAmount).toStringAsFixed(2));
 
     // Prepare items list
     final itemsList = draft.items.values.where((i) => i.hasSelection).map((i) {
@@ -70,6 +74,7 @@ class BookingRepository {
       'payload': {
         'party_id': draft.partyId,
         'remarks': remarks ?? draft.remarks,
+        'collection_amount': resolvedAmount,
         'executive_id': executiveId,
         'items': itemsList,
       },
@@ -87,6 +92,7 @@ class BookingRepository {
       'area_id': draft.areaId,
       'area_name': draft.areaName ?? '',
       'remarks': remarks ?? draft.remarks,
+      'collection_amount': resolvedAmount,
       'status': 'pending',
       'item_count': itemsList.length,
       'total_qty': draft.totalQuantity,

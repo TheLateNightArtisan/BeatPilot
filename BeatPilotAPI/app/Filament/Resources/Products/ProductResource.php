@@ -62,6 +62,11 @@ class ProductResource extends Resource
                     ->maxLength(150)
                     ->disabled(fn (?Product $record) => (bool) $record?->has_bookings)
                     ->helperText(fn (?Product $record) => $record?->has_bookings ? '🔒 Permanently locked: this product has recorded bookings in the financial year database and cannot be renamed.' : 'Standard commercial product name.'),
+                TextInput::make('short_name')
+                    ->label('Short Print Label (Optional)')
+                    ->placeholder('e.g. Yellow Pow 500g')
+                    ->maxLength(40)
+                    ->helperText('Optional compact column header used on A4 Landscape exports (defaults to full Product Name).'),
                 TextInput::make('unit')
                     ->label('Primary Packaging Unit (UoM)')
                     ->placeholder('e.g. Bag, Box, Case, Carton, Tin, Pcs')

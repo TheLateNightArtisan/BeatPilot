@@ -147,7 +147,11 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     final bookingNo = _booking['booking_no']?.toString() ?? 'Offline (Pending)';
     final partyName = _booking['party_name']?.toString() ?? 'Customer Retailer';
     final beatName = _booking['beat_name']?.toString() ?? '-';
-    final areaName = _booking['area_name']?.toString() ?? '-';
+    final rawArea = _booking['area_name']?.toString();
+    final areaName = (rawArea != null && rawArea.trim().isNotEmpty) ? rawArea.trim() : '—';
+    final collectionAmt = (_booking['collection_amount'] as num?)?.toDouble() ??
+        double.tryParse(_booking['collection_amount']?.toString() ?? '') ??
+        0.0;
     final date = _booking['booking_date']?.toString() ?? '';
     final status = _booking['status']?.toString() ?? 'pending';
     final remarks = _booking['remarks']?.toString();
@@ -441,6 +445,14 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                     _buildMetaRow('Booking Date', date, context),
                     const SizedBox(height: 8),
                     _buildMetaRow('Created By', '$createdByName (${createdByRole.toUpperCase()})', context),
+                    if (collectionAmt > 0) ...[
+                      const SizedBox(height: 8),
+                      _buildMetaRow(
+                        'Collection Amount',
+                        '₹${collectionAmt.toStringAsFixed(collectionAmt == collectionAmt.roundToDouble() ? 0 : 2)}',
+                        context,
+                      ),
+                    ],
                     if (remarks != null && remarks.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       _buildMetaRow('Delivery Remarks', remarks, context),

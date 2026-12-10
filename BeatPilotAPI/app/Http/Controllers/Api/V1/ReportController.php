@@ -27,15 +27,9 @@ class ReportController extends Controller
     public function bookings(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user->isExecutive()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Executives do not have access to reports.',
-            ], 403);
-        }
 
-        $tenantId = $user->isSuperAdmin() || $user->isAdmin()
-            ? $request->input('tenant_id')
+        $tenantId = $user->isSuperAdmin()
+            ? ($request->input('tenant_id') ?: $user->tenant_id)
             : $user->tenant_id;
 
         $fromDate = $request->input('from_date', Carbon::now()->subDays(30)->toDateString());
@@ -53,6 +47,11 @@ class ReportController extends Controller
         if ($tenantId) {
             $query->where('tenant_id', BinaryUuid::uuidToBinary($tenantId));
         }
+        if ($user->isExecutive()) {
+            $query->where('executive_id', BinaryUuid::uuidToBinary($user->id));
+        } elseif ($executiveId = $request->input('executive_id')) {
+            $query->where('executive_id', BinaryUuid::uuidToBinary($executiveId));
+        }
         if ($beatId = $request->input('beat_id')) {
             $query->where('beat_id', BinaryUuid::uuidToBinary($beatId));
         }
@@ -61,9 +60,6 @@ class ReportController extends Controller
         }
         if ($partyId = $request->input('party_id')) {
             $query->where('party_id', BinaryUuid::uuidToBinary($partyId));
-        }
-        if ($executiveId = $request->input('executive_id')) {
-            $query->where('executive_id', BinaryUuid::uuidToBinary($executiveId));
         }
         if ($status = $request->input('status')) {
             $query->where('status', $status);
@@ -84,6 +80,7 @@ class ReportController extends Controller
             'party_name' => $row->party_name,
             'item_count' => (int) $row->item_count,
             'total_qty' => (int) $row->total_qty,
+            'collection_amount' => (float) ($row->collection_amount ?? 0),
             'remarks' => $row->remarks,
             'created_at' => $row->created_at,
         ]);
@@ -106,36 +103,71 @@ class ReportController extends Controller
     public function export(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user->isExecutive()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Executives cannot export reports.',
-            ], 403);
+        $tz = config('app.business_timezone', 'Asia/Kolkata');
+
+        $format = strtolower((string) $request->input('format', 'pdf'));
+        if ($format === 'excel') {
+            $format = 'xlsx';
+        }
+        if (!in_array($format, ['csv', 'xlsx', 'pdf'], true)) {
+            $format = 'pdf';
         }
 
-        $format = strtolower($request->input('format', 'csv'));
-        if (!in_array($format, ['csv', 'excel', 'pdf'])) {
-            $format = 'csv';
+        $period = strtolower((string) $request->input('period', 'daily'));
+        if (!in_array($period, ['daily', 'weekly', 'monthly', 'custom'], true)) {
+            $period = 'daily';
+        }
+
+        $todayStr = Carbon::now($tz)->toDateString();
+        $fromDate = $request->input('from_date');
+        $toDate = $request->input('to_date');
+
+        if (empty($fromDate) && empty($toDate)) {
+            $anchor = Carbon::now($tz);
+            if ($period === 'weekly') {
+                $fromDate = $anchor->copy()->subDays(6)->toDateString();
+                $toDate = $todayStr;
+            } elseif ($period === 'monthly') {
+                $fromDate = $anchor->copy()->startOfMonth()->toDateString();
+                $toDate = $todayStr;
+            } elseif ($period === 'custom') {
+                $fromDate = $anchor->copy()->subDays(30)->toDateString();
+                $toDate = $todayStr;
+            } else {
+                $fromDate = $todayStr;
+                $toDate = $todayStr;
+            }
+        } else {
+            $fromDate = $fromDate ?: $toDate;
+            $toDate = $toDate ?: $fromDate;
         }
 
         $exportId = (string) Str::uuid();
-        $tenantId = $user->isSuperAdmin() || $user->isAdmin()
-            ? $request->input('tenant_id')
+        $tenantId = $user->isSuperAdmin()
+            ? ($request->input('tenant_id') ?: $user->tenant_id)
             : $user->tenant_id;
+
+        // Executives are strictly restricted to their own bookings
+        $executiveId = $user->isExecutive()
+            ? $user->id
+            : ($request->input('executive_id') ?: null);
 
         $filters = [
             'tenant_id' => $tenantId,
             'user_id' => $user->id,
-            'from_date' => $request->input('from_date', Carbon::now()->subDays(30)->toDateString()),
-            'to_date' => $request->input('to_date', Carbon::now()->toDateString()),
+            'period' => $period,
+            'from_date' => $fromDate,
+            'to_date' => $toDate,
             'beat_id' => $request->input('beat_id'),
             'area_id' => $request->input('area_id'),
-            'executive_id' => $request->input('executive_id'),
+            'executive_id' => $executiveId,
             'status' => $request->input('status'),
             'format' => $format,
+            'layout' => $request->input('layout', in_array($format, ['pdf', 'xlsx'], true) ? 'register' : 'flat'),
+            'include_zero_items' => $request->boolean('include_zero_items', true),
+            'page_mode' => $request->input('page_mode', 'auto_pack'),
         ];
 
-        // Store initial pending state in cache with tenant authorization context
         Cache::put("export_{$exportId}", [
             'status' => 'pending',
             'format' => $format,
@@ -146,13 +178,20 @@ class ReportController extends Controller
 
         GenerateReportExportJob::dispatch($exportId, $filters);
 
+        $latest = Cache::get("export_{$exportId}", []);
+        $status = $latest['status'] ?? 'pending';
+
         return response()->json([
             'status' => 'success',
             'data' => [
                 'export_id' => $exportId,
-                'status' => 'pending',
+                'status' => $status,
                 'format' => $format,
+                'period' => $period,
+                'from_date' => $fromDate,
+                'to_date' => $toDate,
                 'poll_url' => url("/api/v1/reports/export/{$exportId}"),
+                'download_url' => $status === 'completed' ? url("/api/v1/reports/export/{$exportId}/download") : null,
             ],
         ]);
     }
@@ -171,11 +210,17 @@ class ReportController extends Controller
         }
 
         $user = $request->user();
-        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+        if (!$user->isSuperAdmin()) {
             if (isset($info['tenant_id']) && $info['tenant_id'] !== $user->tenant_id) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Access denied to this export.',
+                ], 403);
+            }
+            if ($user->isExecutive() && ($info['user_id'] ?? null) !== $user->id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Access denied to another user\'s export.',
                 ], 403);
             }
         }
@@ -206,11 +251,17 @@ class ReportController extends Controller
         }
 
         $user = $request->user();
-        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+        if (!$user->isSuperAdmin()) {
             if (isset($info['tenant_id']) && $info['tenant_id'] !== $user->tenant_id) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Access denied to this export.',
+                ], 403);
+            }
+            if ($user->isExecutive() && ($info['user_id'] ?? null) !== $user->id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Access denied to another user\'s export.',
                 ], 403);
             }
         }
@@ -225,6 +276,14 @@ class ReportController extends Controller
             ], 404);
         }
 
-        return response()->download($path, "booking_report_{$id}.{$format}");
+        $mime = match ($format) {
+            'pdf' => 'application/pdf',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            default => 'text/csv',
+        };
+
+        return response()->download($path, "beatpilot_register_{$id}.{$format}", [
+            'Content-Type' => $mime,
+        ]);
     }
 }

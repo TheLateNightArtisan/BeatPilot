@@ -130,7 +130,7 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
         ? _selectedAreaId
         : (beatAreas.isNotEmpty ? beatAreas.first['id'] as String : null);
 
-    bool isCreatingNewArea = beatAreas.isEmpty;
+    bool isCreatingNewArea = false;
 
     showModalBottomSheet(
       context: context,
@@ -203,24 +203,28 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Area Selector or Create Area
-                if (!isCreatingNewArea && beatAreas.isNotEmpty) ...[
+                // Area Selector or Create Area (Optional)
+                if (!isCreatingNewArea) ...[
                   Row(
                     children: [
                       Expanded(
-                        child: DropdownButtonFormField<String>(
+                        child: DropdownButtonFormField<String?>(
                           value: currentAreaId,
                           decoration: const InputDecoration(
-                            labelText: 'Sub-Area *',
+                            labelText: 'Sub-Area (Optional)',
                             prefixIcon: Icon(Icons.location_on_outlined),
                           ),
-                          items: beatAreas.map((a) => DropdownMenuItem(
-                            value: a['id'] as String,
-                            child: Text(a['name'] as String),
-                          )).toList(),
-                          onChanged: (val) {
-                            if (val != null) setSheetState(() => currentAreaId = val);
-                          },
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('No Sub-Area (Direct on Beat)'),
+                            ),
+                            ...beatAreas.map((a) => DropdownMenuItem<String?>(
+                              value: a['id'] as String,
+                              child: Text(a['name'] as String),
+                            )),
+                          ],
+                          onChanged: (val) => setSheetState(() => currentAreaId = val),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -238,19 +242,17 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                         child: TextField(
                           controller: newAreaCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'New Sub-Area Name *',
-                            hintText: 'e.g. Station Road',
+                            labelText: 'New Sub-Area Name (Optional)',
+                            hintText: 'e.g. Station Road (leave blank to skip)',
                             prefixIcon: Icon(Icons.add_location_alt_outlined),
                           ),
                         ),
                       ),
-                      if (beatAreas.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () => setSheetState(() => isCreatingNewArea = false),
-                          child: const Text('Select Existing', style: TextStyle(fontSize: 12)),
-                        ),
-                      ],
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () => setSheetState(() => isCreatingNewArea = false),
+                        child: const Text('Select Existing', style: TextStyle(fontSize: 12)),
+                      ),
                     ],
                   ),
                 ],
@@ -325,15 +327,9 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                             return;
                           }
 
-                          String areaIdToUse = currentAreaId ?? '';
-                          if (isCreatingNewArea || areaIdToUse.isEmpty) {
+                          String? areaIdToUse = currentAreaId;
+                          if (isCreatingNewArea && newAreaCtrl.text.trim().isNotEmpty) {
                             final newAreaName = newAreaCtrl.text.trim();
-                            if (newAreaName.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please enter or select a sub-area.')),
-                              );
-                              return;
-                            }
                             try {
                               final createdArea = await ref.read(masterApiProvider).createArea(
                                 beatId: currentBeatId,
@@ -346,8 +342,10 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                 'name': newAreaName,
                               });
                             } catch (_) {
-                              areaIdToUse = 'area-${DateTime.now().millisecondsSinceEpoch}';
+                              areaIdToUse = null;
                             }
+                          } else if (isCreatingNewArea) {
+                            areaIdToUse = null;
                           }
 
                           Navigator.pop(ctx);
@@ -485,12 +483,26 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                       orElse: () => {},
                     );
                     if (selectedParty.isEmpty) return;
+
+                    final pAreaId = selectedParty['area_id']?.toString() ?? '';
+                    Map<String, dynamic> resolvedArea = {'id': '', 'name': ''};
+                    if (selectedParty['area'] is Map) {
+                      resolvedArea = Map<String, dynamic>.from(selectedParty['area'] as Map);
+                    } else if (pAreaId.isNotEmpty) {
+                      resolvedArea = _areas.firstWhere(
+                        (a) => a['id']?.toString() == pAreaId,
+                        orElse: () => {'id': pAreaId, 'name': ''},
+                      );
+                    } else if (_selectedAreaId != null) {
+                      resolvedArea = selectedArea;
+                    }
+
                     if (widget.onPartySelected != null) {
-                      widget.onPartySelected!(selectedBeat, selectedArea, selectedParty);
+                      widget.onPartySelected!(selectedBeat, resolvedArea, selectedParty);
                     } else {
                       context.push('/executive/new/products', extra: {
                         'beat': selectedBeat,
-                        'area': selectedArea,
+                        'area': resolvedArea,
                         'party': selectedParty,
                       });
                     }

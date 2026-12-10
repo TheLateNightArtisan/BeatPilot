@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../../providers/notification_provider.dart';
+import '../../widgets/export_register_sheet.dart';
 import '../../widgets/home_analytics_section.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../bookings/quarantined_bookings_screen.dart';
@@ -102,6 +103,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         automaticallyImplyLeading: false,
         title: const Text('BeatPilot Enterprise'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () => ExportRegisterSheet.show(context),
+            tooltip: 'Export Daily / Weekly Register',
+          ),
           const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),

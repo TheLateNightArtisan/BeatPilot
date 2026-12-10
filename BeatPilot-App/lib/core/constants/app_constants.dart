@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppConstants {
   static const String appName = 'BeatPilot';
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.2.0';
   static const int schemaVersion = 1;
 
   // Base API URL (can be configured via --dart-define=API_BASE_URL or in-app settings)

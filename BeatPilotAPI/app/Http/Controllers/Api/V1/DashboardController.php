@@ -47,9 +47,9 @@ class DashboardController extends Controller
             $userQuery->where('tenant_id', $tenantId);
         }
 
-        $todayBookings = (int) $beatQuery->sum('bookings');
-        $todayCancelled = (int) $beatQuery->sum('cancelled');
-        $todayQty = (int) $beatQuery->sum('qty');
+        $todayBookings = (int) $userQuery->sum('bookings');
+        $todayCancelled = (int) $userQuery->sum('cancelled');
+        $todayQty = (int) $userQuery->sum('qty');
         $activeExecutives = (int) $userQuery->where('bookings', '>', 0)->distinct()->count('user_id');
 
         // Check pending/failed syncs from sync_logs today
@@ -285,6 +285,7 @@ class DashboardController extends Controller
                 'item_count' => (int) $b->item_count,
                 'total_qty' => (int) $b->total_qty,
                 'total_loose_qty' => (int) ($b->total_loose_qty ?? 0),
+                'collection_amount' => (float) ($b->collection_amount ?? 0),
                 'remarks' => $b->remarks,
                 'created_at' => $b->created_at,
             ])

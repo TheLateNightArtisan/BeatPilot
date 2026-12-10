@@ -20,6 +20,7 @@ class Product extends Model
         'id',
         'tenant_id',
         'name',
+        'short_name',
         'unit',
         'pack_size',
         'secondary_unit',

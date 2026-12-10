@@ -100,6 +100,7 @@ class BookingDraft {
   String? partyId;
   String? partyName;
   String? remarks;
+  double collectionAmount;
   final Map<String, BookingItemDraft> items;
 
   BookingDraft({
@@ -110,13 +111,15 @@ class BookingDraft {
     this.partyId,
     this.partyName,
     this.remarks,
+    this.collectionAmount = 0,
     Map<String, BookingItemDraft>? items,
   }) : items = items != null ? Map.from(items) : {};
 
   bool get isValid =>
       beatId != null &&
-      areaId != null &&
+      beatId!.isNotEmpty &&
       partyId != null &&
+      partyId!.isNotEmpty &&
       items.isNotEmpty &&
       totalItems > 0 &&
       (totalQuantity > 0 || totalLooseQuantity > 0);
@@ -136,15 +139,15 @@ class BookingDraft {
   void setParty({
     required String bId,
     required String bName,
-    required String aId,
-    required String aName,
+    String? aId,
+    String? aName,
     required String pId,
     required String pName,
   }) {
     beatId = bId;
     beatName = bName;
-    areaId = aId;
-    areaName = aName;
+    areaId = (aId != null && aId.isNotEmpty) ? aId : null;
+    areaName = (aName != null && aName.isNotEmpty) ? aName : null;
     partyId = pId;
     partyName = pName;
   }
@@ -186,6 +189,7 @@ class BookingDraft {
     partyId = null;
     partyName = null;
     remarks = null;
+    collectionAmount = 0;
     items.clear();
   }
 
@@ -197,6 +201,7 @@ class BookingDraft {
     'party_id': partyId,
     'party_name': partyName,
     'remarks': remarks,
+    'collection_amount': collectionAmount,
     'items': items.map((k, v) => MapEntry(k, v.toJson())),
   };
 }

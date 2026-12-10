@@ -17,8 +17,8 @@ class BookingNotifier extends ChangeNotifier {
   void selectParty({
     required String beatId,
     required String beatName,
-    required String areaId,
-    required String areaName,
+    String? areaId,
+    String? areaName,
     required String partyId,
     required String partyName,
   }) {
@@ -57,6 +57,11 @@ class BookingNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setCollectionAmount(double amount) {
+    _draft.collectionAmount = amount < 0 ? 0 : amount;
+    notifyListeners();
+  }
+
   Map<String, dynamic> buildCreateOperation({
     required String tenantId,
     required String executiveId,
@@ -73,6 +78,7 @@ class BookingNotifier extends ChangeNotifier {
       'payload': {
         'party_id': _draft.partyId,
         'remarks': _draft.remarks,
+        'collection_amount': _draft.collectionAmount,
         'executive_id': executiveId,
         'items': _draft.items.values.map((i) => {
           'item_id': const Uuid().v4(),

@@ -436,15 +436,21 @@ class MasterDataController extends Controller
                 'max:150',
                 Rule::unique('master.products', 'name')->where('tenant_id', $tenantId),
             ],
+            'short_name' => 'nullable|string|max:40',
             'unit' => 'nullable|string|max:30',
             'pack_size' => 'nullable|integer|min:1',
             'secondary_unit' => 'nullable|string|max:20',
             'sort_order' => 'nullable|integer',
         ]);
 
+        $shortName = isset($validated['short_name']) && trim($validated['short_name']) !== ''
+            ? trim($validated['short_name'])
+            : null;
+
         $product = Product::create([
             'tenant_id' => $tenantId,
             'name' => trim($validated['name']),
+            'short_name' => $shortName,
             'unit' => $validated['unit'] ?? 'Bag',
             'pack_size' => $validated['pack_size'] ?? 1,
             'secondary_unit' => $validated['secondary_unit'] ?? 'Nos',
@@ -478,6 +484,7 @@ class MasterDataController extends Controller
                     ->where('tenant_id', $tenantId)
                     ->ignore($product->id),
             ],
+            'short_name' => 'nullable|string|max:40',
             'unit' => 'nullable|string|max:30',
             'pack_size' => 'nullable|integer|min:1',
             'secondary_unit' => 'nullable|string|max:20',
@@ -495,6 +502,9 @@ class MasterDataController extends Controller
 
         $product->update([
             'name' => $newName,
+            'short_name' => array_key_exists('short_name', $validated)
+                ? (trim((string) $validated['short_name']) !== '' ? trim((string) $validated['short_name']) : null)
+                : $product->short_name,
             'unit' => array_key_exists('unit', $validated) && $validated['unit'] !== null
                 ? trim($validated['unit'])
                 : $product->unit,
@@ -673,7 +683,7 @@ class MasterDataController extends Controller
 
         $validated = $request->validate([
             'beat_id' => 'required|string',
-            'area_id' => 'required|string',
+            'area_id' => 'nullable|string',
             'name' => 'required|string|max:150',
             'owner_name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:20',
@@ -685,17 +695,21 @@ class MasterDataController extends Controller
             return $this->errorResponse('Invalid route beat for your vendor account.', 403);
         }
 
-        $area = Area::where('tenant_id', $tenantId)
-            ->where('beat_id', $beat->id)
-            ->find($validated['area_id']);
-        if (!$area) {
-            return $this->errorResponse('Invalid sub-area for this beat.', 403);
+        $areaIdInput = isset($validated['area_id']) ? trim((string) $validated['area_id']) : '';
+        $area = null;
+        if ($areaIdInput !== '') {
+            $area = Area::where('tenant_id', $tenantId)
+                ->where('beat_id', $beat->id)
+                ->find($areaIdInput);
+            if (!$area) {
+                return $this->errorResponse('Invalid sub-area for this beat.', 403);
+            }
         }
 
         $party = Party::create([
             'tenant_id' => $tenantId,
             'beat_id' => $beat->id,
-            'area_id' => $area->id,
+            'area_id' => $area?->id,
             'name' => $validated['name'],
             'owner_name' => $validated['owner_name'] ?? null,
             'phone' => $validated['phone'] ?? null,
@@ -703,7 +717,7 @@ class MasterDataController extends Controller
             'is_active' => true,
         ]);
 
-        return $this->successResponse($party, 'Party created successfully', 201);
+        return $this->successResponse($party->load(['beat:id,name', 'area:id,name']), 'Party created successfully', 201);
     }
 
     public function updateParty(Request $request, string $id): JsonResponse
@@ -722,7 +736,7 @@ class MasterDataController extends Controller
 
         $validated = $request->validate([
             'beat_id' => 'required|string',
-            'area_id' => 'required|string',
+            'area_id' => 'nullable|string',
             'name' => 'required|string|max:150',
             'owner_name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:20',
@@ -735,18 +749,22 @@ class MasterDataController extends Controller
             return $this->errorResponse('Invalid route beat for your vendor account.', 403);
         }
 
-        $area = Area::where('tenant_id', $tenantId)
-            ->where('beat_id', $beat->id)
-            ->find($validated['area_id']);
-        if (!$area) {
-            return $this->errorResponse('Invalid sub-area for this beat.', 403);
+        $areaIdInput = isset($validated['area_id']) ? trim((string) $validated['area_id']) : '';
+        $area = null;
+        if ($areaIdInput !== '') {
+            $area = Area::where('tenant_id', $tenantId)
+                ->where('beat_id', $beat->id)
+                ->find($areaIdInput);
+            if (!$area) {
+                return $this->errorResponse('Invalid sub-area for this beat.', 403);
+            }
         }
 
         $nullableTrim = fn (?string $val): ?string => ($val !== null && trim($val) !== '') ? trim($val) : null;
 
         $party->update([
             'beat_id' => $beat->id,
-            'area_id' => $area->id,
+            'area_id' => $area?->id,
             'name' => trim($validated['name']),
             'owner_name' => array_key_exists('owner_name', $validated) ? $nullableTrim($validated['owner_name']) : $party->owner_name,
             'phone' => array_key_exists('phone', $validated) ? $nullableTrim($validated['phone']) : $party->phone,
@@ -790,22 +808,25 @@ class MasterDataController extends Controller
                 if (empty($name)) continue;
 
                 $beatName = $this->sanitizeCsvValue($p['beat_name'] ?? $p['beat'] ?? 'General Beat') ?? 'General Beat';
-                $areaName = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? 'Main Area') ?? 'Main Area';
+                $rawArea = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? '');
+                $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
 
                 $beat = Beat::firstOrCreate(
                     ['tenant_id' => $tenantId, 'name' => $beatName],
                     ['id' => (string) Str::uuid(), 'is_active' => true]
                 );
 
-                $area = Area::firstOrCreate(
-                    ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
-                    ['id' => (string) Str::uuid(), 'is_active' => true]
-                );
+                $area = $areaName !== null
+                    ? Area::firstOrCreate(
+                        ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
+                        ['id' => (string) Str::uuid(), 'is_active' => true]
+                    )
+                    : null;
 
                 Party::create([
                     'tenant_id' => $tenantId,
                     'beat_id' => $beat->id,
-                    'area_id' => $area->id,
+                    'area_id' => $area?->id,
                     'name' => $name,
                     'owner_name' => $this->sanitizeCsvValue($p['owner_name'] ?? null),
                     'phone' => $this->sanitizeCsvValue($p['phone'] ?? null),
@@ -876,7 +897,8 @@ class MasterDataController extends Controller
             }
 
             $beatName = ($beatCol >= 0 && !empty($row[$beatCol])) ? ($this->sanitizeCsvValue($row[$beatCol]) ?? 'General Beat') : 'General Beat';
-            $areaName = ($areaCol >= 0 && !empty($row[$areaCol])) ? ($this->sanitizeCsvValue($row[$areaCol]) ?? 'Main Area') : 'Main Area';
+            $rawArea = ($areaCol >= 0 && isset($row[$areaCol]) && trim((string) $row[$areaCol]) !== '') ? $this->sanitizeCsvValue($row[$areaCol]) : null;
+            $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
             $ownerName = ($ownerCol >= 0 && !empty($row[$ownerCol])) ? $this->sanitizeCsvValue($row[$ownerCol]) : null;
             $phone = ($phoneCol >= 0 && !empty($row[$phoneCol])) ? $this->sanitizeCsvValue($row[$phoneCol]) : null;
             $address = ($addrCol >= 0 && !empty($row[$addrCol])) ? $this->sanitizeCsvValue($row[$addrCol]) : null;
@@ -887,15 +909,17 @@ class MasterDataController extends Controller
                     ['id' => (string) Str::uuid(), 'is_active' => true]
                 );
 
-                $area = Area::firstOrCreate(
-                    ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
-                    ['id' => (string) Str::uuid(), 'is_active' => true]
-                );
+                $area = $areaName !== null
+                    ? Area::firstOrCreate(
+                        ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
+                        ['id' => (string) Str::uuid(), 'is_active' => true]
+                    )
+                    : null;
 
                 Party::create([
                     'tenant_id' => $tenantId,
                     'beat_id' => $beat->id,
-                    'area_id' => $area->id,
+                    'area_id' => $area?->id,
                     'name' => $name,
                     'owner_name' => $ownerName,
                     'phone' => $phone,
