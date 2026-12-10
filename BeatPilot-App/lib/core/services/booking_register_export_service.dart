@@ -1024,12 +1024,10 @@ class BookingRegisterExportService {
         ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         : 'application/pdf';
 
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: mime, name: fileName)],
-        subject: subject,
-        text: subject,
-      ),
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: mime, name: fileName)],
+      subject: subject,
+      text: subject,
     );
   }
 
