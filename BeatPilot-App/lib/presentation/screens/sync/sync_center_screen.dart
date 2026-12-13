@@ -55,19 +55,19 @@ class SyncCenterScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMetricPill(context, 'Pending', pendingCount, AppConstants.primaryOrange, AppConstants.softOrangeTint),
+                      child: _buildMetricPill(context, 'Pending', pendingCount, context.softOrangeText, AppConstants.softOrangeTint),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildMetricPill(context, 'Synced', syncedCount, AppConstants.successGreen, const Color(0xFFDCFCE7)),
+                      child: _buildMetricPill(context, 'Synced', syncedCount, context.softGreenText, const Color(0xFFDCFCE7)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildMetricPill(context, 'Conflict', conflictCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
+                      child: _buildMetricPill(context, 'Conflict', conflictCount, context.softRedText, const Color(0xFFFEE2E2)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildMetricPill(context, 'Failed', failedCount, AppConstants.errorRed, const Color(0xFFFEE2E2)),
+                      child: _buildMetricPill(context, 'Failed', failedCount, context.softRedText, const Color(0xFFFEE2E2)),
                     ),
                   ],
                 ),

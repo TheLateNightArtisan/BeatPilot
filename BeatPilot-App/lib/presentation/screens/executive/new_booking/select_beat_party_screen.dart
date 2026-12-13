@@ -562,15 +562,18 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        color: AppConstants.softOrangeTint,
-                        child: const Row(
+                        decoration: BoxDecoration(
+                          color: context.softOrange,
+                          border: Border(bottom: BorderSide(color: context.softOrangeBorder)),
+                        ),
+                        child: Row(
                           children: [
-                            Icon(Icons.cloud_off_rounded, size: 16, color: AppConstants.primaryOrange),
-                            SizedBox(width: 8),
+                            Icon(Icons.cloud_off_rounded, size: 16, color: context.softOrangeText),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Offline mode • Showing saved beats & retailers',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppConstants.primaryOrange),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.softOrangeText),
                               ),
                             ),
                           ],
@@ -613,7 +616,9 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                   child: ChoiceChip(
                                     label: Text(b['name'] as String? ?? 'Beat'),
                                     selected: isSelected,
+                                    backgroundColor: context.surfaceBg,
                                     selectedColor: context.brandPrimary,
+                                    checkmarkColor: Colors.white,
                                     labelStyle: TextStyle(
                                       color: isSelected ? Colors.white : context.textPrimary,
                                       fontWeight: FontWeight.w600,
@@ -645,7 +650,9 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                     child: ChoiceChip(
                                       label: const Text('All Areas'),
                                       selected: _selectedAreaId == null,
+                                      backgroundColor: context.surfaceBg,
                                       selectedColor: context.softBlue,
+                                      checkmarkColor: context.softBlueText,
                                       side: BorderSide(
                                         color: _selectedAreaId == null ? context.softBlueBorder : context.cardBorder,
                                       ),
@@ -664,7 +671,9 @@ class _SelectBeatPartyScreenState extends ConsumerState<SelectBeatPartyScreen> {
                                       child: ChoiceChip(
                                         label: Text(a['name'] as String? ?? 'Area'),
                                         selected: isSelected,
+                                        backgroundColor: context.surfaceBg,
                                         selectedColor: context.softBlue,
+                                        checkmarkColor: context.softBlueText,
                                         side: BorderSide(
                                           color: isSelected ? context.softBlueBorder : context.cardBorder,
                                         ),

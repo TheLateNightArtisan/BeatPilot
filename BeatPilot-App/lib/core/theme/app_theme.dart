@@ -8,6 +8,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
+      canvasColor: Colors.white,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppConstants.deepBlue,
         primary: AppConstants.deepBlue,
@@ -21,6 +22,7 @@ class AppTheme {
         tertiary: AppConstants.royalBlue,
         surface: AppConstants.backgroundLight,
         onSurface: AppConstants.textPrimary,
+        onSurfaceVariant: AppConstants.textSecondary,
         error: AppConstants.errorRed,
         onError: Colors.white,
       ),
@@ -50,9 +52,12 @@ class AppTheme {
         headlineMedium: TextStyle(fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
         titleLarge: TextStyle(fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
         titleMedium: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+        titleSmall: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
         bodyLarge: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.normal, color: AppConstants.textPrimary),
         bodyMedium: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.normal, color: AppConstants.textSecondary),
-        labelLarge: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+        bodySmall: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.normal, color: AppConstants.textSecondary),
+        labelLarge: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: AppConstants.textPrimary),
+        labelMedium: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w500, color: AppConstants.textSecondary),
         labelSmall: TextStyle(fontFamily: fontFamily, fontSize: 11, fontWeight: FontWeight.w500, color: AppConstants.textSecondary),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -108,6 +113,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
           borderSide: const BorderSide(color: AppConstants.borderLight),
         ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppConstants.inputRadius),
+          borderSide: const BorderSide(color: AppConstants.borderLight),
+        ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
           borderSide: const BorderSide(color: AppConstants.primaryNavy, width: 2),
@@ -117,7 +126,13 @@ class AppTheme {
           borderSide: const BorderSide(color: AppConstants.errorRed),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        labelStyle: const TextStyle(color: AppConstants.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
+        floatingLabelStyle: const TextStyle(color: AppConstants.deepBlue, fontSize: 14, fontWeight: FontWeight.w600),
         hintStyle: const TextStyle(color: AppConstants.textTertiary, fontSize: 14),
+        prefixStyle: const TextStyle(color: AppConstants.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+        suffixStyle: const TextStyle(color: AppConstants.textSecondary, fontSize: 13),
+        prefixIconColor: AppConstants.textSecondary,
+        suffixIconColor: AppConstants.textSecondary,
       ),
       cardTheme: CardTheme(
         color: Colors.white,
@@ -130,6 +145,11 @@ class AppTheme {
         margin: EdgeInsets.zero,
       ),
       chipTheme: ChipThemeData(
+        backgroundColor: AppConstants.surfaceLight,
+        selectedColor: AppConstants.softBlueTint,
+        secondarySelectedColor: AppConstants.softBlueTint,
+        checkmarkColor: AppConstants.deepBlue,
+        side: const BorderSide(color: AppConstants.borderLight),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.chipRadius),
         ),
@@ -137,6 +157,7 @@ class AppTheme {
           fontFamily: fontFamily,
           fontSize: 12,
           fontWeight: FontWeight.w500,
+          color: AppConstants.textPrimary,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
@@ -147,6 +168,41 @@ class AppTheme {
       dialogTheme: const DialogTheme(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppConstants.textPrimary,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          color: AppConstants.textSecondary,
+          height: 1.4,
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AppConstants.deepBlue,
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: Colors.white,
+        ),
+        actionTextColor: AppConstants.accentYellow,
+        behavior: SnackBarBehavior.floating,
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        textStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          color: AppConstants.textPrimary,
+        ),
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: AppConstants.textSecondary,
       ),
       dividerTheme: const DividerThemeData(
         color: AppConstants.borderLight,
@@ -283,6 +339,29 @@ class AppTheme {
       dialogTheme: const DialogTheme(
         backgroundColor: AppConstants.surfaceDark,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppConstants.textLight,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          color: AppConstants.textLightSecondary,
+          height: 1.4,
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: Color(0xFF1E3A8A),
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: Colors.white,
+        ),
+        actionTextColor: AppConstants.accentYellow,
+        behavior: SnackBarBehavior.floating,
       ),
       dividerTheme: const DividerThemeData(
         color: AppConstants.borderDark,

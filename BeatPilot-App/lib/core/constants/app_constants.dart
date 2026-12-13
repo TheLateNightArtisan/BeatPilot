@@ -24,7 +24,7 @@ class AppConstants {
   static const Color primaryNavyDark = Color(0xFF061A40);
   static const Color primaryNavyLight = royalBlue;
   static const Color accentOrange = primaryOrange;
-  static const Color accentOrangeDark = Color(0xFFE67E00);
+  static const Color accentOrangeDark = Color(0xFFC2410C); // WCAG AA on white & soft orange
   static const Color accentOrangeLight = accentYellow;
 
   // Soft Surface & Badge Tints
@@ -52,7 +52,7 @@ class AppConstants {
   static const Color borderLight = Color(0xFFE2E8F0);
   static const Color textPrimary = Color(0xFF1F2937);   // #1F2937 Text Dark
   static const Color textSecondary = Color(0xFF4B5563);
-  static const Color textTertiary = Color(0xFF9CA3AF);
+  static const Color textTertiary = Color(0xFF6B7280); // >= 4.5:1 on white card surfaces
 
   // Neutral Colors (Dark Theme - High Contrast Slate)
   static const Color backgroundDark = Color(0xFF0F172A); // Slate 900
@@ -102,7 +102,7 @@ extension ThemeContext on BuildContext {
 
   // Adaptive Brand Tokens
   Color get brandPrimary => isDark ? const Color(0xFF60A5FA) : AppConstants.deepBlue;
-  Color get brandSecondary => isDark ? const Color(0xFFFDBA74) : AppConstants.primaryOrange;
+  Color get brandSecondary => isDark ? const Color(0xFFFDBA74) : AppConstants.accentOrangeDark;
 
   // Adaptive WCAG AA Compliant Surface Tints
   Color get softBlue => isDark ? const Color(0xFF172554) : AppConstants.softBlueTint;
@@ -115,7 +115,7 @@ extension ThemeContext on BuildContext {
 
   Color get softGreen => isDark ? const Color(0xFF062E1B) : AppConstants.softGreenTint;
   Color get softGreenBorder => isDark ? const Color(0xFF14532D) : const Color(0xFFBBF7D0);
-  Color get softGreenText => isDark ? const Color(0xFF86EFAC) : AppConstants.successGreen;
+  Color get softGreenText => isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
 
   Color get softRed => isDark ? const Color(0xFF371212) : AppConstants.softRedTint;
   Color get softRedBorder => isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA);

@@ -184,7 +184,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                             label: "Today's Orders",
                             value: '$_todayBookings',
                             icon: Icons.receipt_long_rounded,
-                            color: AppConstants.royalBlue,
+                            color: context.brandPrimary,
                             bgLight: AppConstants.softBlueTint,
                             onTap: () => context.go('/executive/history'),
                           ),
@@ -195,7 +195,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                             label: 'Units Booked',
                             value: '$_todayQty',
                             icon: Icons.inventory_2_rounded,
-                            color: AppConstants.primaryOrange,
+                            color: context.softOrangeText,
                             bgLight: AppConstants.softOrangeTint,
                             onTap: () => context.go('/executive/history'),
                           ),
@@ -210,7 +210,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                             label: 'Active Execs',
                             value: '$_execCount',
                             icon: Icons.people_outline_rounded,
-                            color: const Color(0xFF2563EB),
+                            color: context.isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
                             bgLight: const Color(0xFFDBEAFE),
                             onTap: () async {
                               await context.push('/master/executives');
@@ -224,7 +224,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                             label: 'Retailers',
                             value: '$_partyCount',
                             icon: Icons.storefront_outlined,
-                            color: const Color(0xFF16A34A),
+                            color: context.softGreenText,
                             bgLight: const Color(0xFFDCFCE7),
                             onTap: () async {
                               await context.push('/master/parties');

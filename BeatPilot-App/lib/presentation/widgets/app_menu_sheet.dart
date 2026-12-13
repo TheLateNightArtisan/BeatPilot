@@ -163,7 +163,7 @@ class AppMenuSheet extends ConsumerWidget {
                   _buildMenuTile(
                     context: context,
                     icon: Icons.person_outline_rounded,
-                    iconColor: AppConstants.deepBlue,
+                    iconColor: context.brandPrimary,
                     title: 'Profile & Security',
                     subtitle: 'Account info, Change Password & MPIN',
                     onTap: () {

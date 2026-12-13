@@ -186,20 +186,20 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF16A34A).withOpacity(0.08),
+                        color: context.softGreen,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF16A34A).withOpacity(0.3)),
+                        border: Border.all(color: context.softGreenBorder),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.check_circle_outline, color: Color(0xFF16A34A), size: 18),
+                              Icon(Icons.check_circle_outline, color: context.softGreenText, size: 18),
                               const SizedBox(width: 6),
                               Text(
                                 '${parsedRows.length} Retailer Shops detected ready to import',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF16A34A)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.softGreenText),
                               ),
                             ],
                           ),
@@ -532,7 +532,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                                   if (party['phone'] != null && party['phone'].toString().isNotEmpty) ...[
                                     Text(
                                       party['phone'].toString(),
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.royalBlue),
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.brandPrimary),
                                     ),
                                     const SizedBox(width: 4),
                                   ],
@@ -554,13 +554,19 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  const Icon(Icons.route_outlined, size: 14, color: AppConstants.primaryOrange),
+                                  Icon(Icons.route_outlined, size: 14, color: context.softOrangeText),
                                   const SizedBox(width: 4),
-                                  Text(beat.isNotEmpty ? beat : 'Beat', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                  Text(
+                                    beat.isNotEmpty ? beat : 'Beat',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textPrimary),
+                                  ),
                                   const SizedBox(width: 8),
-                                  const Icon(Icons.location_on_outlined, size: 14, color: AppConstants.royalBlue),
+                                  Icon(Icons.location_on_outlined, size: 14, color: context.brandPrimary),
                                   const SizedBox(width: 4),
-                                  Text(area.isNotEmpty ? area : 'Area', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                  Text(
+                                    area.isNotEmpty ? area : 'No area',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textSecondary),
+                                  ),
                                 ],
                               ),
                             ],

@@ -285,7 +285,12 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
                       child: ChoiceChip(
                         label: Center(child: Text(entry.$2)),
                         selected: _period == entry.$1,
+                        backgroundColor: context.surfaceBg,
                         selectedColor: context.brandPrimary,
+                        checkmarkColor: Colors.white,
+                        side: BorderSide(
+                          color: _period == entry.$1 ? context.brandPrimary : context.cardBorder,
+                        ),
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -365,7 +370,12 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
                   child: ChoiceChip(
                     label: const Center(child: Text('A4 Landscape PDF')),
                     selected: _format == 'pdf',
-                    selectedColor: AppConstants.primaryOrange,
+                    backgroundColor: context.surfaceBg,
+                    selectedColor: AppConstants.accentOrangeDark,
+                    checkmarkColor: Colors.white,
+                    side: BorderSide(
+                      color: _format == 'pdf' ? AppConstants.accentOrangeDark : context.cardBorder,
+                    ),
                     labelStyle: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -379,7 +389,12 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
                   child: ChoiceChip(
                     label: const Center(child: Text('Excel (.xlsx)')),
                     selected: _format == 'xlsx',
-                    selectedColor: AppConstants.successGreen,
+                    backgroundColor: context.surfaceBg,
+                    selectedColor: const Color(0xFF15803D),
+                    checkmarkColor: Colors.white,
+                    side: BorderSide(
+                      color: _format == 'xlsx' ? const Color(0xFF15803D) : context.cardBorder,
+                    ),
                     labelStyle: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,

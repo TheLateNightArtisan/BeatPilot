@@ -177,7 +177,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             label: 'Catalog Items',
                             value: '$_productCount',
                             icon: Icons.inventory_2_rounded,
-                            color: AppConstants.primaryOrange,
+                            color: context.softOrangeText,
                             bgLight: AppConstants.softOrangeTint,
                             onTap: () async {
                               await context.push('/master/products');
@@ -191,7 +191,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             label: 'Total Shops',
                             value: '$_partyCount',
                             icon: Icons.storefront_rounded,
-                            color: const Color(0xFF16A34A),
+                            color: context.softGreenText,
                             bgLight: const Color(0xFFDCFCE7),
                             onTap: () async {
                               await context.push('/master/parties');
@@ -209,7 +209,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             label: 'Active Beats',
                             value: '$_beatCount',
                             icon: Icons.route_outlined,
-                            color: AppConstants.royalBlue,
+                            color: context.brandPrimary,
                             bgLight: AppConstants.softBlueTint,
                             onTap: () async {
                               await context.push('/master/beats');
@@ -223,7 +223,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             label: 'Field Execs',
                             value: '$_execCount',
                             icon: Icons.people_outline_rounded,
-                            color: const Color(0xFF2563EB),
+                            color: context.isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
                             bgLight: const Color(0xFFDBEAFE),
                             onTap: () async {
                               await context.push('/master/executives');

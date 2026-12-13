@@ -403,7 +403,7 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.inventory_2_rounded, size: 18, color: AppConstants.primaryOrange),
+                    Icon(Icons.inventory_2_rounded, size: 18, color: context.softOrangeText),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -428,7 +428,7 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
                     subtitleBuilder: (item) =>
                         '${_toInt(item['booking_count'])} order(s) • ${item['unit'] ?? 'Units'}',
                     valueBuilder: (item) => _toInt(item['total_qty']),
-                    barColor: AppConstants.primaryOrange,
+                    barColor: context.softOrangeText,
                   ),
               ],
             ),
@@ -446,7 +446,7 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.storefront_rounded, size: 18, color: AppConstants.successGreen),
+                    Icon(Icons.storefront_rounded, size: 18, color: context.softGreenText),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -471,7 +471,7 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
                     subtitleBuilder: (item) =>
                         '${item['beat_name'] ?? 'Route'} • ${_toInt(item['booking_count'])} order(s)',
                     valueBuilder: (item) => _toInt(item['total_qty']),
-                    barColor: AppConstants.successGreen,
+                    barColor: context.softGreenText,
                   ),
               ],
             ),
@@ -620,7 +620,7 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isSelected ? AppConstants.primaryOrange : context.textSecondary,
+                              color: isSelected ? context.softOrangeText : context.textSecondary,
                             ),
                           ),
                         const SizedBox(height: 4),
@@ -654,7 +654,7 @@ class _HomeAnalyticsSectionState extends State<HomeAnalyticsSection> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected ? AppConstants.primaryOrange : context.textSecondary,
+                            color: isSelected ? context.softOrangeText : context.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
