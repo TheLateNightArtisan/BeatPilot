@@ -325,6 +325,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                 TextField(
                   controller: nameCtrl,
                   enabled: !isNameLocked,
+                  style: TextStyle(color: isNameLocked ? context.textSecondary : context.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Product Name *',
                     hintText: 'e.g. Basmati Rice 5kg Box',
@@ -335,17 +336,18 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppConstants.softOrangeTint,
+                      color: context.softOrange,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: context.softOrangeBorder),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.lock_outline_rounded, size: 16, color: AppConstants.primaryOrange),
-                        SizedBox(width: 8),
+                        Icon(Icons.lock_outline_rounded, size: 16, color: context.softOrangeText),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Name is locked because orders exist for this item. You can still update unit, packing, and display order.',
-                            style: TextStyle(fontSize: 11, color: AppConstants.primaryOrange),
+                            style: TextStyle(fontSize: 11, color: context.softOrangeText),
                           ),
                         ),
                       ],
@@ -535,8 +537,8 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                       child: ListTile(
                         onTap: () => _showProductDialog(existing: p),
                         leading: CircleAvatar(
-                          backgroundColor: AppConstants.softOrangeTint,
-                          child: const Icon(Icons.inventory_2_rounded, color: AppConstants.primaryOrange, size: 20),
+                          backgroundColor: context.softOrange,
+                          child: Icon(Icons.inventory_2_rounded, color: context.softOrangeText, size: 20),
                         ),
                         title: Text(
                           p['name'] ?? 'Product',

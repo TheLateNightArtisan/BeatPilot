@@ -227,7 +227,7 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
                                     ? 'Try adjusting your search or filters.'
                                     : 'Tap the button below to take your first order.',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                                style: TextStyle(fontSize: 13, color: context.textSecondary),
                               ),
                               if (_searchQuery.isEmpty) ...[
                                 const SizedBox(height: 16),
@@ -382,7 +382,9 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
+      backgroundColor: context.surfaceBg,
       selectedColor: context.softBlue,
+      checkmarkColor: context.softBlueText,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,

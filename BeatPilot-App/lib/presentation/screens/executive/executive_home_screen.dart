@@ -353,7 +353,7 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> with 
                             label: 'Total Units',
                             value: _todayTotalLoose > 0 ? '$_todayTotalQty + $_todayTotalLoose l' : '$_todayTotalQty',
                             icon: Icons.inventory_2_rounded,
-                            color: AppConstants.primaryOrange,
+                            color: context.softOrangeText,
                             bgLight: AppConstants.softOrangeTint,
                             onTap: () => context.go('/executive/history'),
                           ),

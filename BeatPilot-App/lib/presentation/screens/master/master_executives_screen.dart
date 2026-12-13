@@ -100,10 +100,10 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Account Active', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                    subtitle: const Text(
+                    title: Text('Account Active', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.textPrimary)),
+                    subtitle: Text(
                       'Inactive executives cannot log in',
-                      style: TextStyle(fontSize: 11),
+                      style: TextStyle(fontSize: 11, color: context.textSecondary),
                     ),
                     value: isActive,
                     onChanged: (val) => setDialogState(() => isActive = val),
@@ -367,10 +367,10 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                       child: ListTile(
                         onTap: () => _showExecutiveDialog(existing: exec),
                         leading: CircleAvatar(
-                          backgroundColor: isActive ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                          backgroundColor: isActive ? context.softBlue : context.surfaceBg,
                           child: Icon(
                             Icons.person_outline_rounded,
-                            color: isActive ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                            color: isActive ? context.softBlueText : context.textSecondary,
                           ),
                         ),
                         title: Text(
@@ -387,15 +387,16 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: isActive ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                                color: isActive ? context.softGreen : context.softRed,
                                 borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: isActive ? context.softGreenBorder : context.softRedBorder),
                               ),
                               child: Text(
                                 isActive ? 'Active' : 'Inactive',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                                  color: isActive ? context.softGreenText : context.softRedText,
                                 ),
                               ),
                             ),

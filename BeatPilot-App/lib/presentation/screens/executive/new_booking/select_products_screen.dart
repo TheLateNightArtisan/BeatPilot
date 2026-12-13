@@ -176,7 +176,7 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
               child: Icon(
                 Icons.remove_circle_outline_rounded,
                 size: 20,
-                color: onDecrement != null ? accentColor : context.textSecondary.withOpacity(0.35),
+                color: onDecrement != null ? accentColor : context.textTertiary,
               ),
             ),
           ),
@@ -868,15 +868,18 @@ class _SelectProductsScreenState extends ConsumerState<SelectProductsScreen> {
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        color: AppConstants.softOrangeTint,
-                        child: const Row(
+                        decoration: BoxDecoration(
+                          color: context.softOrange,
+                          border: Border(bottom: BorderSide(color: context.softOrangeBorder)),
+                        ),
+                        child: Row(
                           children: [
-                            Icon(Icons.cloud_off_rounded, size: 16, color: AppConstants.primaryOrange),
-                            SizedBox(width: 8),
+                            Icon(Icons.cloud_off_rounded, size: 16, color: context.softOrangeText),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Offline mode • Showing saved product catalog',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppConstants.primaryOrange),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.softOrangeText),
                               ),
                             ),
                           ],

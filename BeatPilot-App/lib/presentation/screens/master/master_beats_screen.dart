@@ -363,9 +363,13 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
                                 runSpacing: 6,
                                 children: beatAreas.map((a) => ActionChip(
                                   avatar: Icon(Icons.edit_outlined, size: 14, color: context.textSecondary),
-                                  label: Text(a['name'] ?? '', style: const TextStyle(fontSize: 11)),
+                                  label: Text(
+                                    a['name'] ?? '',
+                                    style: TextStyle(fontSize: 11, color: context.textPrimary, fontWeight: FontWeight.w500),
+                                  ),
                                   tooltip: 'Edit Area',
-                                  backgroundColor: context.isDark ? AppConstants.surfaceDark : AppConstants.surfaceLight,
+                                  backgroundColor: context.surfaceBg,
+                                  side: BorderSide(color: context.cardBorder),
                                   onPressed: () => _showAreaDialog(existing: a, initialBeatId: beatId?.toString()),
                                 )).toList(),
                               ),

@@ -136,7 +136,9 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               return ChoiceChip(
                 label: Text(preset),
                 selected: isSelected,
+                backgroundColor: context.surfaceBg,
                 selectedColor: context.softRed,
+                checkmarkColor: context.softRedText,
                 labelStyle: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -187,7 +189,9 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
                       : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppConstants.errorRed,
-                    disabledBackgroundColor: AppConstants.errorRed.withOpacity(0.4),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppConstants.errorRed.withOpacity(0.45),
+                    disabledForegroundColor: Colors.white.withOpacity(0.92),
                   ),
                   child: const Text('Confirm Cancel'),
                 ),

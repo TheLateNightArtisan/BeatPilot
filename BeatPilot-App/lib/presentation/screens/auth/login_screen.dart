@@ -185,10 +185,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppConstants.softOrangeTint,
+                          color: context.softOrange,
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.softOrangeBorder),
                         ),
-                        child: const Icon(Icons.pin_rounded, color: AppConstants.primaryOrange, size: 24),
+                        child: Icon(Icons.pin_rounded, color: context.softOrangeText, size: 24),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -620,15 +621,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: AppConstants.softRedTint,
+                        color: context.softRed,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: context.softRedBorder),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             _lockRemainingSeconds > 0 ? Icons.lock_clock_rounded : Icons.error_outline_rounded,
-                            color: AppConstants.errorRed,
+                            color: context.softRedText,
                             size: 20,
                           ),
                           const SizedBox(width: 10),
@@ -638,10 +639,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               children: [
                                 Text(
                                   authState.error ?? 'Temporarily locked due to repeated attempts.',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
-                                    color: AppConstants.errorRed,
+                                    color: context.softRedText,
                                   ),
                                 ),
                                 if (_lockRemainingSeconds > 0) ...[
@@ -871,13 +872,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Center(
                     child: TextButton.icon(
                       onPressed: _showPrivacyPolicyDialog,
-                      icon: const Icon(Icons.shield_outlined, size: 15, color: AppConstants.royalBlue),
-                      label: const Text(
+                      icon: Icon(Icons.shield_outlined, size: 15, color: context.brandPrimary),
+                      label: Text(
                         'Privacy Policy & DPDP Data Rights',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppConstants.royalBlue,
+                          color: context.brandPrimary,
                         ),
                       ),
                     ),
