@@ -18,7 +18,7 @@ class BulkCsvUploadTest extends TestCase
 
     protected function makeManager(): User
     {
-        $tenantId = User::where('username', 'manager1')->value('tenant_id');
+        $tenantId = User::where('username', 'demo_manager')->value('tenant_id');
         return User::create([
             'id' => (string) Str::uuid(),
             'tenant_id' => $tenantId,
@@ -111,5 +111,42 @@ class BulkCsvUploadTest extends TestCase
         $this->actingAs($created)->postJson('/api/v1/master/beats/bulk-upload', [
             'csv_text' => "Beat Name\nUnauthorized Beat\n",
         ])->assertStatus(403);
+    }
+
+    public function test_bulk_upload_500_parties_with_optional_area(): void
+    {
+        $mgr = $this->makeManager();
+
+        $rows = [];
+        for ($i = 1; $i <= 500; $i++) {
+            $rows[] = [
+                'name' => "Bulk Store {$i}",
+                'beat_name' => 'Beat ' . (($i % 5) + 1),
+                'area_name' => ($i % 2 === 0) ? 'Zone ' . (($i % 10) + 1) : '',
+                'owner_name' => "Owner {$i}",
+                'phone' => sprintf('00000%05d', $i),
+                'address' => "Shop {$i}, Sample Road",
+            ];
+        }
+
+        $res = $this->actingAs($mgr)->postJson('/api/v1/master/parties/bulk-upload', [
+            'parties' => $rows,
+        ]);
+
+        $res->assertStatus(200)
+            ->assertJsonPath('data.imported', 500);
+
+        $this->assertTrue(
+            Party::where('tenant_id', $mgr->tenant_id)
+                ->where('name', 'Bulk Store 1')
+                ->whereNull('area_id')
+                ->exists()
+        );
+        $this->assertTrue(
+            Party::where('tenant_id', $mgr->tenant_id)
+                ->where('name', 'Bulk Store 500')
+                ->whereNotNull('area_id')
+                ->exists()
+        );
     }
 }

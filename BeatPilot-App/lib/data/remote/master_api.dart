@@ -117,10 +117,14 @@ class MasterApi {
     if (await _isDemo()) {
       return MockDemoData.bulkUploadBeats(beats ?? const []);
     }
-    final res = await client.dio.post('master/beats/bulk-upload', data: {
-      if (beats != null) 'beats': beats,
-      if (csvText != null) 'csv_text': csvText,
-    });
+    final res = await client.dio.post(
+      'master/beats/bulk-upload',
+      data: {
+        if (beats != null) 'beats': beats,
+        if (csvText != null) 'csv_text': csvText,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 60)),
+    );
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
@@ -247,10 +251,14 @@ class MasterApi {
     if (await _isDemo()) {
       return MockDemoData.bulkUploadProducts(products ?? const []);
     }
-    final res = await client.dio.post('master/products/bulk-upload', data: {
-      if (products != null) 'products': products,
-      if (csvText != null) 'csv_text': csvText,
-    });
+    final res = await client.dio.post(
+      'master/products/bulk-upload',
+      data: {
+        if (products != null) 'products': products,
+        if (csvText != null) 'csv_text': csvText,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 60)),
+    );
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
@@ -344,10 +352,14 @@ class MasterApi {
     if (await _isDemo()) {
       return MockDemoData.bulkUploadParties(parties ?? const []);
     }
-    final res = await client.dio.post('master/parties/bulk-upload', data: {
-      if (parties != null) 'parties': parties,
-      if (csvText != null) 'csv_text': csvText,
-    });
+    final res = await client.dio.post(
+      'master/parties/bulk-upload',
+      data: {
+        if (parties != null) 'parties': parties,
+        if (csvText != null) 'csv_text': csvText,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 90)),
+    );
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
@@ -416,10 +428,14 @@ class MasterApi {
     if (await _isDemo()) {
       return MockDemoData.bulkUploadExecutives(executives ?? const []);
     }
-    final res = await client.dio.post('master/executives/bulk-upload', data: {
-      if (executives != null) 'executives': executives,
-      if (csvText != null) 'csv_text': csvText,
-    });
+    final res = await client.dio.post(
+      'master/executives/bulk-upload',
+      data: {
+        if (executives != null) 'executives': executives,
+        if (csvText != null) 'csv_text': csvText,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 60)),
+    );
     final data = res.data is Map ? res.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }

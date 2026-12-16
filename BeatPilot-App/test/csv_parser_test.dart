@@ -22,6 +22,16 @@ void main() {
       expect(parties.first['phone'], '0000000001');
     });
 
+    test('preserves empty area_name when optional area column is blank', () {
+      const csv = 'Shop Name,Beat Name,Area Name,Owner Name,Phone,Address\n'
+          'Store A,North Market Beat,,Owner A,0000000010,"Shop 4, Main Road"';
+      final parties = CsvParser.parsePartiesCsv(csv);
+      expect(parties.length, 1);
+      expect(parties.first['beat_name'], 'North Market Beat');
+      expect(parties.first['area_name'], '');
+      expect(parties.first['address'], 'Shop 4, Main Road');
+    });
+
     test('parses products CSV correctly with units and pack size', () {
       final products = CsvParser.parseProductsCsv(CsvParser.sampleProductsCsv);
       expect(products.isNotEmpty, true);

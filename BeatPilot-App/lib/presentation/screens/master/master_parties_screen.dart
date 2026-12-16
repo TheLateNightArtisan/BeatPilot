@@ -207,7 +207,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                           ...parsedRows.take(3).map((r) => Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: Text(
-                              '• ${r['name']} (${r['beat_name']} • ${r['area_name']})',
+                              '• ${r['name']} (${r['beat_name']}${(r['area_name']?.toString().isNotEmpty == true) ? ' • ${r['area_name']}' : ''})',
                               style: const TextStyle(fontSize: 12),
                               overflow: TextOverflow.ellipsis,
                             ),
