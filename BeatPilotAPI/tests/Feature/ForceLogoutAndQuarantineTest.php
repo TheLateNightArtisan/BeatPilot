@@ -205,7 +205,7 @@ class ForceLogoutAndQuarantineTest extends TestCase
         // Quarantined orders are NOT visible in normal active /bookings, ONLY in /bookings/quarantined
         $adminToken = $f['admin']->createToken('mobile-app')->plainTextToken;
         $activeIds = collect($this->withHeader('Authorization', "Bearer {$adminToken}")
-            ->getJson('/api/v1/bookings')
+            ->getJson('/api/v1/bookings?tenant_id=' . $f['tenant']->id)
             ->assertStatus(200)
             ->json('data.items'))->pluck('id')->all();
         $this->assertNotContains($preBookingId, $activeIds);
@@ -231,7 +231,7 @@ class ForceLogoutAndQuarantineTest extends TestCase
             ->assertJsonPath('data.status', 'active');
 
         $activeAfter = collect($this->withHeader('Authorization', "Bearer {$adminToken}")
-            ->getJson('/api/v1/bookings')
+            ->getJson('/api/v1/bookings?tenant_id=' . $f['tenant']->id)
             ->assertStatus(200)
             ->json('data.items'))->pluck('id')->all();
         $this->assertContains($preBookingId, $activeAfter);

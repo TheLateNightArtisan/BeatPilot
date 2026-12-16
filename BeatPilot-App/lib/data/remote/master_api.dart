@@ -1,10 +1,25 @@
 import 'package:dio/dio.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/network/api_client.dart';
+import '../../core/services/booking_register_export_service.dart';
 
 class MasterApi {
   final ApiClient client;
 
   MasterApi(this.client);
+
+  Future<bool> _isDemo() async {
+    if (!AppConstants.isDemoAvailable) return false;
+    try {
+      final session = await client.storage.getUserSession();
+      final token = session['token'];
+      final userId = session['userId'];
+      return (token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true);
+    } catch (_) {
+      return false;
+    }
+  }
 
   static String extractErrorMessage(Object error, String fallback) {
     if (error is DioException) {
@@ -17,6 +32,14 @@ class MasterApi {
   }
 
   Future<Map<String, dynamic>> getDashboardOverview({String period = 'week'}) async {
+    if (await _isDemo()) {
+      final session = await client.storage.getUserSession();
+      return MockDemoData.getDashboardOverview(
+        period: period,
+        role: session['role'],
+        userId: session['userId'],
+      );
+    }
     final res = await client.dio.get('dashboard/overview', queryParameters: {
       'period': period,
     });
@@ -28,6 +51,9 @@ class MasterApi {
   }
 
   Future<Map<String, dynamic>> getCounts() async {
+    if (await _isDemo()) {
+      return MockDemoData.counts;
+    }
     final res = await client.dio.get('master/counts');
     final data = res.data is Map ? res.data['data'] : null;
     if (data is Map) {
@@ -43,6 +69,9 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getBeats() async {
+    if (await _isDemo()) {
+      return MockDemoData.beats;
+    }
     final res = await client.dio.get('master/beats');
     final data = res.data is Map ? res.data['data'] : null;
     if (data is List) {
@@ -52,6 +81,9 @@ class MasterApi {
   }
 
   Future<Map<String, dynamic>> createBeat({required String name, String? code}) async {
+    if (await _isDemo()) {
+      return MockDemoData.createBeat(name: name, code: code);
+    }
     final res = await client.dio.post('master/beats', data: {
       'name': name,
       if (code != null && code.isNotEmpty) 'code': code,
@@ -66,6 +98,9 @@ class MasterApi {
     String? code,
     bool? isActive,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.updateBeat(id: id, name: name, code: code, isActive: isActive);
+    }
     final res = await client.dio.put('master/beats/$id', data: {
       'name': name,
       'code': code ?? '',
@@ -79,6 +114,9 @@ class MasterApi {
     List<Map<String, dynamic>>? beats,
     String? csvText,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.bulkUploadBeats(beats ?? const []);
+    }
     final res = await client.dio.post('master/beats/bulk-upload', data: {
       if (beats != null) 'beats': beats,
       if (csvText != null) 'csv_text': csvText,
@@ -88,6 +126,9 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getAreas({String? beatId}) async {
+    if (await _isDemo()) {
+      return MockDemoData.getAreas(beatId: beatId);
+    }
     final res = await client.dio.get('master/areas', queryParameters: {
       if (beatId != null) 'beat_id': beatId,
     });
@@ -99,6 +140,9 @@ class MasterApi {
   }
 
   Future<Map<String, dynamic>> createArea({required String beatId, required String name}) async {
+    if (await _isDemo()) {
+      return MockDemoData.createArea(beatId: beatId, name: name);
+    }
     final res = await client.dio.post('master/areas', data: {
       'beat_id': beatId,
       'name': name,
@@ -113,6 +157,9 @@ class MasterApi {
     required String name,
     bool? isActive,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.updateArea(id: id, beatId: beatId, name: name, isActive: isActive);
+    }
     final res = await client.dio.put('master/areas/$id', data: {
       'beat_id': beatId,
       'name': name,
@@ -123,6 +170,9 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getProducts() async {
+    if (await _isDemo()) {
+      return MockDemoData.products;
+    }
     final res = await client.dio.get('master/products');
     final data = res.data is Map ? res.data['data'] : null;
     if (data is List) {
@@ -138,6 +188,15 @@ class MasterApi {
     String secondaryUnit = 'Nos',
     int sortOrder = 0,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.createProduct(
+        name: name,
+        unit: unit,
+        packSize: packSize,
+        secondaryUnit: secondaryUnit,
+        sortOrder: sortOrder,
+      );
+    }
     final res = await client.dio.post('master/products', data: {
       'name': name,
       'unit': unit,
@@ -158,6 +217,17 @@ class MasterApi {
     int? sortOrder,
     bool? isActive,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.updateProduct(
+        id: id,
+        name: name,
+        unit: unit,
+        packSize: packSize,
+        secondaryUnit: secondaryUnit,
+        sortOrder: sortOrder,
+        isActive: isActive,
+      );
+    }
     final res = await client.dio.put('master/products/$id', data: {
       'name': name,
       if (unit != null) 'unit': unit,
@@ -174,6 +244,9 @@ class MasterApi {
     List<Map<String, dynamic>>? products,
     String? csvText,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.bulkUploadProducts(products ?? const []);
+    }
     final res = await client.dio.post('master/products/bulk-upload', data: {
       if (products != null) 'products': products,
       if (csvText != null) 'csv_text': csvText,
@@ -183,6 +256,9 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getParties({String? beatId, String? areaId}) async {
+    if (await _isDemo()) {
+      return MockDemoData.getParties(beatId: beatId, areaId: areaId);
+    }
     final res = await client.dio.get('master/parties', queryParameters: {
       if (beatId != null) 'beat_id': beatId,
       if (areaId != null) 'area_id': areaId,
@@ -202,6 +278,16 @@ class MasterApi {
     String? phone,
     String? address,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.createParty(
+        beatId: beatId,
+        areaId: areaId,
+        name: name,
+        ownerName: ownerName,
+        phone: phone,
+        address: address,
+      );
+    }
     final cleanArea = areaId?.trim();
     final res = await client.dio.post('master/parties', data: {
       'beat_id': beatId,
@@ -225,6 +311,18 @@ class MasterApi {
     String? address,
     bool? isActive,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.updateParty(
+        id: id,
+        beatId: beatId,
+        areaId: areaId,
+        name: name,
+        ownerName: ownerName,
+        phone: phone,
+        address: address,
+        isActive: isActive,
+      );
+    }
     final cleanArea = areaId?.trim();
     final res = await client.dio.put('master/parties/$id', data: {
       'beat_id': beatId,
@@ -243,6 +341,9 @@ class MasterApi {
     List<Map<String, dynamic>>? parties,
     String? csvText,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.bulkUploadParties(parties ?? const []);
+    }
     final res = await client.dio.post('master/parties/bulk-upload', data: {
       if (parties != null) 'parties': parties,
       if (csvText != null) 'csv_text': csvText,
@@ -252,6 +353,9 @@ class MasterApi {
   }
 
   Future<List<Map<String, dynamic>>> getExecutives() async {
+    if (await _isDemo()) {
+      return MockDemoData.executives;
+    }
     final res = await client.dio.get('master/executives');
     final data = res.data is Map ? res.data['data'] : null;
     if (data is List) {
@@ -266,6 +370,9 @@ class MasterApi {
     String? phone,
     String? password,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.createExecutive(name: name, username: username, phone: phone);
+    }
     final res = await client.dio.post('master/executives', data: {
       'name': name,
       'username': username,
@@ -283,6 +390,15 @@ class MasterApi {
     String? phone,
     bool? isActive,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.updateExecutive(
+        id: id,
+        name: name,
+        username: username,
+        phone: phone,
+        isActive: isActive,
+      );
+    }
     final res = await client.dio.put('master/executives/$id', data: {
       'name': name,
       'username': username,
@@ -297,6 +413,9 @@ class MasterApi {
     List<Map<String, dynamic>>? executives,
     String? csvText,
   }) async {
+    if (await _isDemo()) {
+      return MockDemoData.bulkUploadExecutives(executives ?? const []);
+    }
     final res = await client.dio.post('master/executives/bulk-upload', data: {
       if (executives != null) 'executives': executives,
       if (csvText != null) 'csv_text': csvText,
@@ -306,6 +425,9 @@ class MasterApi {
   }
 
   Future<Map<String, dynamic>> getNotifications({int page = 1}) async {
+    if (await _isDemo()) {
+      return MockDemoData.getNotifications();
+    }
     final res = await client.dio.get('notifications', queryParameters: {'page': page});
     final raw = res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
     final list = raw['data'] is List
@@ -322,24 +444,41 @@ class MasterApi {
   }
 
   Future<void> markNotificationRead(String id) async {
+    if (await _isDemo()) {
+      MockDemoData.markNotificationRead(id);
+      return;
+    }
     await client.dio.post('notifications/$id/read');
   }
 
   Future<void> markAllNotificationsRead() async {
+    if (await _isDemo()) {
+      MockDemoData.markAllNotificationsRead();
+      return;
+    }
     await client.dio.post('notifications/read-all');
   }
 
   Future<Map<String, dynamic>> forceLogoutExecutive(String id) async {
+    if (await _isDemo()) {
+      return {'success': true, 'message': 'Demo session revocation simulated.'};
+    }
     final res = await client.dio.post('master/executives/$id/force-logout');
     return res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
   }
 
   Future<Map<String, dynamic>> forceLogoutAllUsers() async {
+    if (await _isDemo()) {
+      return {'success': true, 'message': 'Demo all-session force logout simulated.'};
+    }
     final res = await client.dio.post('master/force-logout-all');
     return res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> getQuarantinedBookings() async {
+    if (await _isDemo()) {
+      return MockDemoData.getQuarantinedBookings();
+    }
     final res = await client.dio.get('bookings/quarantined');
     final data = res.data is Map ? res.data['data'] : null;
     final items = data is Map ? data['items'] : null;
@@ -350,10 +489,18 @@ class MasterApi {
   }
 
   Future<void> approveQuarantinedBooking(String id) async {
+    if (await _isDemo()) {
+      MockDemoData.approveQuarantinedBooking(id);
+      return;
+    }
     await client.dio.post('bookings/$id/approve-quarantine');
   }
 
   Future<void> discardQuarantinedBooking(String id) async {
+    if (await _isDemo()) {
+      MockDemoData.discardQuarantinedBooking(id);
+      return;
+    }
     await client.dio.post('bookings/$id/discard-quarantine');
   }
 
@@ -368,6 +515,37 @@ class MasterApi {
     bool includeZeroItems = true,
     String pageMode = 'auto_pack',
   }) async {
+    if (await _isDemo()) {
+      final beatLabel = beatId == null
+          ? 'All Beats'
+          : (MockDemoData.beats
+                  .where((b) => b['id']?.toString() == beatId)
+                  .firstOrNull?['name']
+                  ?.toString() ??
+              'Beat');
+      final execName = executiveId == null
+          ? 'All Executives'
+          : (MockDemoData.executives
+                  .where((e) => e['id']?.toString() == executiveId)
+                  .firstOrNull?['name']
+                  ?.toString() ??
+              'Executive');
+      final bytes = await BookingRegisterExportService.buildOfflineRegister(
+        format: format,
+        period: period,
+        fromDate: fromDate,
+        toDate: toDate,
+        tenantName: MockDemoData.tenantName,
+        executiveName: execName,
+        beatLabel: beatLabel,
+        beatId: beatId,
+        products: MockDemoData.products,
+        bookings: MockDemoData.getBookingsSnapshot(executiveId: executiveId),
+        includeZeroItems: includeZeroItems,
+        pageMode: pageMode,
+      );
+      return bytes.toList();
+    }
     final res = await client.dio.post('reports/export', data: {
       'format': format,
       'layout': 'register',

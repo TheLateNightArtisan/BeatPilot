@@ -17,12 +17,12 @@ class SyncMasterTest extends TestCase
     use DatabaseTransactions;
     public function test_executive_pulls_master_data(): void
     {
-        $exec = User::where('username', 'exec1')->first();
+        $exec = User::where('username', 'demo_exec')->first();
         $this->assertNotNull($exec);
 
         $loginResponse = $this->postJson('/api/v1/auth/login', [
-            'username' => 'exec1',
-            'password' => 'Admin@123',
+            'username' => 'demo_exec',
+            'password' => 'password',
         ]);
         $token = $loginResponse->json('data.token');
 
@@ -54,8 +54,8 @@ class SyncMasterTest extends TestCase
     public function test_manager_pulls_master_data_including_executives(): void
     {
         $loginResponse = $this->postJson('/api/v1/auth/login', [
-            'username' => 'manager1',
-            'password' => 'Admin@123',
+            'username' => 'demo_manager',
+            'password' => 'password',
         ]);
         $token = $loginResponse->json('data.token');
 
@@ -64,10 +64,10 @@ class SyncMasterTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Manager should see the executive (exec1)
+        // Manager should see the executive (demo_exec)
         $users = $response->json('data.users.items');
         $this->assertNotEmpty($users);
         $execUsernames = array_column($users, 'username');
-        $this->assertContains('exec1', $execUsernames);
+        $this->assertContains('demo_exec', $execUsernames);
     }
 }

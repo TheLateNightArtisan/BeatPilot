@@ -148,6 +148,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                       userName: userName,
                       businessName: businessName,
                       roleLabel: 'Distributor Admin',
+                      badgeText: authState.isDemoMode ? 'DEMO MODE' : null,
                     ),
                     const SizedBox(height: 18),
 

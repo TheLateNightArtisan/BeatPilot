@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../domain/models/booking_draft.dart';
 import '../local/master_cache_service.dart';
@@ -33,6 +34,18 @@ class BookingRepository {
     required this.syncApi,
     required this.storage,
   });
+
+  Future<bool> _isDemoSession() async {
+    if (!AppConstants.isDemoAvailable) return false;
+    try {
+      final session = await storage.getUserSession();
+      final token = session['token'];
+      final userId = session['userId'];
+      return (token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true);
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Submit a booking draft online or offline
   Future<Map<String, dynamic>> saveAndSubmitBooking({
@@ -486,10 +499,11 @@ class BookingRepository {
         }
       }
 
+      final isDemo = await _isDemoSession();
       for (final l in localBookings) {
         final id = l['id']?.toString() ?? '';
         final status = (l['status']?.toString() ?? '').toLowerCase();
-        if (id.isEmpty || id.startsWith('demo-')) continue;
+        if (id.isEmpty || (!isDemo && id.startsWith('demo-'))) continue;
         if (status == 'cancelled' || cancelledIds.contains(id)) continue;
         if (!merged.containsKey(id)) {
           merged[id] = l;
@@ -686,10 +700,11 @@ class BookingRepository {
     try {
       final decoded = jsonDecode(jsonStr);
       if (decoded is List) {
+        final isDemo = await _isDemoSession();
         return decoded
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
-            .where((b) => !(b['id']?.toString().startsWith('demo-') ?? false))
+            .where((b) => isDemo || !(b['id']?.toString().startsWith('demo-') ?? false))
             .toList();
       }
       return [];

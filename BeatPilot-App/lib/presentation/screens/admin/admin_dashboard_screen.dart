@@ -141,7 +141,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                       userName: userName,
                       businessName: businessName,
                       roleLabel: roleLabel,
-                      badgeText: 'FY 2026-27',
+                      badgeText: authState.isDemoMode ? 'DEMO • FY 2026-27' : 'FY 2026-27',
                     ),
                     const SizedBox(height: 18),
 

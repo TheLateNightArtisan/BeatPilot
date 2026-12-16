@@ -263,7 +263,9 @@ class _ExecutiveHomeScreenState extends ConsumerState<ExecutiveHomeScreen> with 
                       userName: executiveName,
                       businessName: businessName,
                       roleLabel: 'Booking Executive',
-                      badgeText: _isOnline ? '● Online' : '○ Offline',
+                      badgeText: authState.isDemoMode
+                          ? '● Demo Mode'
+                          : (_isOnline ? '● Online' : '○ Offline'),
                       badgeColor: _isOnline ? const Color(0xFF86EFAC) : AppConstants.accentYellow,
                     ),
                     const SizedBox(height: 16),

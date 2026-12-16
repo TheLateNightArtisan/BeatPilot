@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/network/api_client.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/storage/secure_storage_service.dart';
@@ -50,7 +52,9 @@ class AuthState {
   final String? errorCode;
   final DateTime? lockoutUntil;
 
-  bool get isDemoMode => (token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true);
+  bool get isDemoMode =>
+      AppConstants.isDemoAvailable &&
+      ((token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true));
 
   AuthState({
     this.isAuthenticated = false,
@@ -169,6 +173,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> _syncDevicePushToken() async {
+    if (state.isDemoMode) return;
     try {
       final fcm = await NotificationService().getToken();
       if (fcm != null && fcm.isNotEmpty) {
@@ -179,7 +184,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> refreshProfile() async {
-    if (!state.isAuthenticated) return;
+    if (!state.isAuthenticated || state.isDemoMode) return;
     try {
       final data = await authApi.getMe();
       final user = data['user'] is Map ? Map<String, dynamic>.from(data['user']) : <String, dynamic>{};
@@ -353,10 +358,67 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> loginDemo(String role) async {
-    return false;
+    if (!AppConstants.isDemoAvailable) return false;
+    final profile = MockDemoData.profileForRole(role);
+    return _activateDemoSession(profile);
+  }
+
+  Future<bool> _activateDemoSession(Map<String, dynamic> profile) async {
+    final resolvedRole = profile['role']?.toString() ?? 'executive';
+    final token = 'demo_token_$resolvedRole';
+    final userId = profile['id']?.toString() ?? 'demo-user-$resolvedRole';
+    final name = profile['name']?.toString() ?? 'Demo User';
+    final username = profile['username']?.toString() ?? 'demo_$resolvedRole';
+    final phone = profile['phone']?.toString();
+
+    await storage.saveUserSession(
+      token: token,
+      role: resolvedRole,
+      userId: userId,
+      tenantId: MockDemoData.tenantId,
+      tenantName: MockDemoData.tenantName,
+      name: name,
+      username: username,
+      phone: phone,
+    );
+
+    try {
+      final cache = MasterCacheService(storage: storage);
+      await cache.saveAll(
+        beats: MockDemoData.beats,
+        areas: MockDemoData.getAreas(),
+        parties: MockDemoData.getParties(),
+        products: MockDemoData.products,
+      );
+    } catch (_) {}
+
+    state = state.copyWith(
+      isAuthenticated: true,
+      isSessionChecked: true,
+      role: resolvedRole,
+      token: token,
+      userId: userId,
+      tenantId: MockDemoData.tenantId,
+      tenantName: MockDemoData.tenantName,
+      username: username,
+      name: name,
+      phone: phone,
+      hasMpin: profile['has_mpin'] != false,
+      mustChangePassword: false,
+      isLoading: false,
+      error: null,
+      errorCode: null,
+      clearLockout: true,
+    );
+    return true;
   }
 
   Future<bool> forceChangePassword(String newPassword) async {
+    if (state.isDemoMode) {
+      MockDemoData.updatePassword(userId: state.userId ?? '', newPassword: newPassword);
+      state = state.copyWith(mustChangePassword: false, error: null, errorCode: null);
+      return true;
+    }
     try {
       await authApi.changePassword(newPassword: newPassword);
       state = state.copyWith(mustChangePassword: false, error: null, errorCode: null);
@@ -372,6 +434,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String newPassword,
     String? currentPassword,
   }) async {
+    if (state.isDemoMode) {
+      MockDemoData.updatePassword(userId: state.userId ?? '', newPassword: newPassword);
+      state = state.copyWith(mustChangePassword: false, error: null, errorCode: null, clearLockout: true);
+      return (success: true, message: 'Demo password updated locally.');
+    }
     try {
       await authApi.changePassword(
         newPassword: newPassword,
@@ -453,6 +520,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String mpin,
   }) async {
     state = state.copyWith(isLoading: true, error: null, errorCode: null);
+
+    if (AppConstants.isDemoAvailable &&
+        (AppConstants.demoModeFlag || MockDemoData.findAccountByUsername(username) != null)) {
+      final res = MockDemoData.authenticate(username: username, mpin: mpin);
+      if (res.success && res.user != null) {
+        return await _activateDemoSession(res.user!);
+      }
+      state = state.copyWith(
+        isLoading: false,
+        error: res.error ?? 'Invalid demo MPIN.',
+        errorCode: res.code,
+      );
+      return false;
+    }
+
     try {
       final deviceUid = await storage.getOrCreateDeviceUid();
       final fcmToken = await NotificationService().getToken();
@@ -481,6 +563,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String? password,
   }) async {
     state = state.copyWith(isLoading: true, error: null, errorCode: null);
+    if (AppConstants.isDemoAvailable &&
+        (AppConstants.demoModeFlag || MockDemoData.findAccountByUsername(username) != null)) {
+      final check = MockDemoData.authenticate(username: username, password: password ?? MockDemoData.demoPasswordDefault);
+      if (check.success && check.user != null) {
+        MockDemoData.updateMpin(userId: check.user!['id'].toString(), newMpin: mpin);
+        return await _activateDemoSession(MockDemoData.findAccountByUsername(username)!);
+      }
+      state = state.copyWith(isLoading: false, error: check.error, errorCode: check.code);
+      return false;
+    }
     try {
       final deviceUid = await storage.getOrCreateDeviceUid();
       final fcmToken = await NotificationService().getToken();
@@ -509,6 +601,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String? currentMpin,
     String? currentPassword,
   }) async {
+    if (state.isDemoMode) {
+      MockDemoData.updateMpin(userId: state.userId ?? '', newMpin: newMpin);
+      state = state.copyWith(hasMpin: true, error: null, errorCode: null, clearLockout: true);
+      return (success: true, message: 'Demo 6-Digit MPIN updated locally.');
+    }
     try {
       await authApi.changeMpin(
         mpin: newMpin,
@@ -530,6 +627,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<bool> login(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null, errorCode: null);
+
+    if (AppConstants.isDemoAvailable &&
+        (AppConstants.demoModeFlag || MockDemoData.findAccountByUsername(username) != null)) {
+      final res = MockDemoData.authenticate(username: username, password: password);
+      if (res.success && res.user != null) {
+        return await _activateDemoSession(res.user!);
+      }
+      state = state.copyWith(
+        isLoading: false,
+        error: res.error ?? 'Invalid demo password.',
+        errorCode: res.code,
+      );
+      return false;
+    }
+
     try {
       final deviceUid = await storage.getOrCreateDeviceUid();
       final fcmToken = await NotificationService().getToken();
@@ -553,9 +665,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    final wasDemo = state.isDemoMode;
     final currentToken = state.token ?? await storage.getToken();
     state = AuthState(isSessionChecked: true);
-    if (currentToken != null && currentToken.isNotEmpty) {
+    if (!wasDemo && currentToken != null && currentToken.isNotEmpty) {
       authApi.logout(token: currentToken).catchError((_) {});
     }
     await storage.clearAll();
