@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/demo/demo_data.dart';
 import '../../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -838,8 +839,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             icon: const Icon(Icons.lock_reset_rounded, size: 18),
                             label: const Text('First Time? Set 6-Digit MPIN'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppConstants.primaryOrange,
-                              side: const BorderSide(color: AppConstants.primaryOrange),
+                              foregroundColor: context.softOrangeText,
+                              side: BorderSide(color: context.softOrangeBorder),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
@@ -855,10 +856,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             },
                             child: Text(
                               _useMpin ? 'Or sign in using Password' : 'Or sign in using 6-Digit MPIN',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: AppConstants.royalBlue,
+                                color: context.brandPrimary,
                               ),
                             ),
                           ),
@@ -866,6 +867,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
+                  if (AppConstants.isDemoAvailable) ...[
+                    const SizedBox(height: 16),
+                    _buildDemoShowcaseCard(context),
+                  ],
                   const SizedBox(height: 16),
 
                   // Privacy Policy Link
@@ -888,6 +893,189 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _fillDemoCredentials(String username) {
+    setState(() {
+      _usernameController.text = username;
+      _mpinController.text = MockDemoData.demoPinDefault;
+      _passwordController.text = MockDemoData.demoPasswordDefault;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Filled $username (${_useMpin ? 'PIN: ${MockDemoData.demoPinDefault}' : 'Password: ${MockDemoData.demoPasswordDefault}'}). Tap Sign In or Launch.',
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDemoShowcaseCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.softBlueBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: context.softOrange,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: context.softOrangeBorder),
+                ),
+                child: Icon(Icons.explore_outlined, size: 18, color: context.softOrangeText),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Interactive Demo Mode',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: context.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Dummy data only • PIN: ${MockDemoData.demoPinDefault} • Pass: ${MockDemoData.demoPasswordDefault}',
+                      style: TextStyle(fontSize: 11, color: context.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.restart_alt_rounded, size: 19, color: context.textSecondary),
+                tooltip: 'Reset Demo Sandbox',
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  MockDemoData.reset();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Demo dataset reset to fresh sample state.')),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _buildDemoRoleOption(
+            context,
+            role: 'admin',
+            username: 'demo_admin',
+            title: 'Head Office Admin',
+            subtitle: 'Master catalog, analytics, quarantine review & multi-exec register export',
+            icon: Icons.admin_panel_settings_rounded,
+            color: context.softGreenText,
+            bgColor: context.softGreen,
+            borderColor: context.softGreenBorder,
+          ),
+          const SizedBox(height: 8),
+          _buildDemoRoleOption(
+            context,
+            role: 'manager',
+            username: 'demo_manager',
+            title: 'Distributor Manager',
+            subtitle: 'Team KPIs, notifications, staff controls & PDF/Excel reporting',
+            icon: Icons.supervised_user_circle_rounded,
+            color: context.softOrangeText,
+            bgColor: context.softOrange,
+            borderColor: context.softOrangeBorder,
+          ),
+          const SizedBox(height: 8),
+          _buildDemoRoleOption(
+            context,
+            role: 'executive',
+            username: 'demo_exec',
+            title: 'Booking Executive',
+            subtitle: 'Beat routes, optional area, shorthand qty (.24), ₹ collection & offline export',
+            icon: Icons.directions_walk_rounded,
+            color: context.softBlueText,
+            bgColor: context.softBlue,
+            borderColor: context.softBlueBorder,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDemoRoleOption(
+    BuildContext context, {
+    required String role,
+    required String username,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required Color bgColor,
+    required Color borderColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: context.surfaceBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: context.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: borderColor),
+            ),
+            child: Icon(icon, size: 18, color: color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$title ($username)',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.textPrimary),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 10.5, color: context.textSecondary),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          TextButton(
+            onPressed: () => _fillDemoCredentials(username),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: const Text('Fill', style: TextStyle(fontSize: 12)),
+          ),
+          ElevatedButton(
+            onPressed: () => ref.read(authNotifierProvider.notifier).loginDemo(role),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppConstants.deepBlue,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(64, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+            child: const Text('Open'),
+          ),
+        ],
       ),
     );
   }

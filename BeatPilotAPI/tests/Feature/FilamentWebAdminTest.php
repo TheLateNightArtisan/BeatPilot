@@ -18,7 +18,7 @@ class FilamentWebAdminTest extends TestCase
 
     public function test_manager_and_executive_cannot_access_admin_panel(): void
     {
-        $manager = User::where('username', 'manager1')->first();
+        $manager = User::where('username', 'demo_manager')->first();
         $this->assertNotNull($manager);
 
         // Manager should fail canAccessPanel
@@ -26,7 +26,7 @@ class FilamentWebAdminTest extends TestCase
         $response = $this->get('/admin');
         $this->assertTrue(in_array($response->status(), [403, 302], true));
 
-        $executive = User::where('username', 'exec1')->first();
+        $executive = User::where('username', 'demo_exec')->first();
         $this->assertNotNull($executive);
 
         $this->actingAs($executive);
@@ -36,7 +36,7 @@ class FilamentWebAdminTest extends TestCase
 
     public function test_admin_can_access_dashboard_and_resources(): void
     {
-        $admin = User::where('username', 'admin')->first();
+        $admin = User::where('username', 'demo_admin')->first();
         $this->assertNotNull($admin);
 
         $this->actingAs($admin);

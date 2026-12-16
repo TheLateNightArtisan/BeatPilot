@@ -26,7 +26,8 @@ class DatabaseSeeder extends Seeder
                 'id' => (string) Str::uuid(),
                 'name' => 'Super Administrator',
                 'role' => 'super_admin',
-                'password' => Hash::make('Admin@123'),
+                'password' => Hash::make('password'),
+                'mpin' => Hash::make('123456'),
                 'is_active' => true,
                 'must_change_password' => false,
             ]
@@ -34,12 +35,14 @@ class DatabaseSeeder extends Seeder
 
         // 2. Head Office Admin
         $admin = User::updateOrCreate(
-            ['username' => 'admin'],
+            ['username' => 'demo_admin'],
             [
                 'id' => (string) Str::uuid(),
-                'name' => 'Head Office Admin',
+                'name' => 'Demo Admin',
                 'role' => 'admin',
-                'password' => Hash::make('Admin@123'),
+                'phone' => '+00 00000 00001',
+                'password' => Hash::make('password'),
+                'mpin' => Hash::make('123456'),
                 'is_active' => true,
                 'must_change_password' => false,
             ]
@@ -47,28 +50,29 @@ class DatabaseSeeder extends Seeder
 
         // 3. Demo Tenant (Vendor)
         $tenant = Tenant::updateOrCreate(
-            ['code' => 'VND01'],
+            ['code' => 'DEMO01'],
             [
                 'id' => (string) Str::uuid(),
-                'name' => 'Acme FMCG Distribution',
-                'contact_name' => 'Rajesh Sharma',
-                'phone' => '+91 98765 43210',
-                'email' => 'rajesh@acmefmcg.com',
-                'address' => 'Plot 42, GIDC Phase 2, Ahmedabad, Gujarat',
+                'name' => 'Demo FMCG Distributors',
+                'contact_name' => 'Demo Contact',
+                'phone' => '+00 00000 00000',
+                'email' => 'demo@example.com',
+                'address' => 'Plot 10, Sample Industrial Estate, Sector 1',
                 'status' => 'active',
             ]
         );
 
         // 4. Booking Manager for Tenant
         $manager = User::updateOrCreate(
-            ['username' => 'manager1'],
+            ['username' => 'demo_manager'],
             [
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenant->id,
-                'name' => 'Amit Patel (Manager)',
+                'name' => 'Demo Manager',
                 'role' => 'manager',
-                'phone' => '+91 98765 43211',
-                'password' => Hash::make('Admin@123'),
+                'phone' => '+00 00000 00002',
+                'password' => Hash::make('password'),
+                'mpin' => Hash::make('123456'),
                 'is_active' => true,
                 'must_change_password' => false,
                 'created_by' => $admin->id,
@@ -77,14 +81,15 @@ class DatabaseSeeder extends Seeder
 
         // 5. Booking Executive for Tenant
         $executive = User::updateOrCreate(
-            ['username' => 'exec1'],
+            ['username' => 'demo_exec'],
             [
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenant->id,
-                'name' => 'Suresh Kumar (Executive)',
+                'name' => 'Demo Executive',
                 'role' => 'executive',
-                'phone' => '+91 98765 43212',
-                'password' => Hash::make('Admin@123'),
+                'phone' => '+00 00000 00003',
+                'password' => Hash::make('password'),
+                'mpin' => Hash::make('123456'),
                 'is_active' => true,
                 'must_change_password' => false,
                 'created_by' => $manager->id,
@@ -119,35 +124,35 @@ class DatabaseSeeder extends Seeder
 
         $partiesData = [
             [
-                'name' => 'Krishna Provision Store',
-                'owner' => 'Gopal Bhai',
-                'phone' => '9825000001',
+                'name' => 'Demo Retail Store 1',
+                'owner' => 'Demo Owner 1',
+                'phone' => '0000000001',
                 'beat' => $northBeat->id,
                 'area' => $northArea1->id,
-                'address' => 'Shop 12, Clock Tower Complex',
+                'address' => 'Shop 12, Sector 1 Market',
             ],
             [
-                'name' => 'Mahadev Kirana & General',
-                'owner' => 'Rameshwar Lal',
-                'phone' => '9825000002',
+                'name' => 'Demo General Mart 2',
+                'owner' => 'Demo Owner 2',
+                'phone' => '0000000002',
                 'beat' => $northBeat->id,
                 'area' => $northArea1->id,
-                'address' => 'Opposite Town Hall',
+                'address' => 'Opposite Civic Center',
             ],
             [
-                'name' => 'Shree Ram Supermarket',
-                'owner' => 'Kishore Seth',
-                'phone' => '9825000003',
+                'name' => 'Demo Supermarket 3',
+                'owner' => 'Demo Owner 3',
+                'phone' => '0000000003',
                 'beat' => $northBeat->id,
                 'area' => $northArea2->id,
                 'address' => '45 Station Road',
             ],
             [
-                'name' => 'Laxmi Traders',
-                'owner' => 'Dinesh Patel',
-                'phone' => '9825000004',
+                'name' => 'Demo Wholesale Traders 4',
+                'owner' => 'Demo Owner 4',
+                'phone' => '0000000004',
                 'beat' => $southBeat->id,
-                'area' => $southArea1->id,
+                'area' => null,
                 'address' => '102 Main Bazaar',
             ],
         ];
@@ -168,13 +173,13 @@ class DatabaseSeeder extends Seeder
 
         // 7. Products
         $products = [
-            ['name' => 'Basmati Rice 5kg Box', 'unit' => 'box', 'sort' => 1],
-            ['name' => 'Sun Premium Refined Oil 1L Pouch', 'unit' => 'box', 'sort' => 2],
-            ['name' => 'Classic Chai Tea 250g Jar', 'unit' => 'case', 'sort' => 3],
-            ['name' => 'Pure Desi Ghee 500ml Tin', 'unit' => 'tin', 'sort' => 4],
-            ['name' => 'Crispy Marie Biscuits 300g Pack', 'unit' => 'carton', 'sort' => 5],
-            ['name' => 'Organic Tur Dal 1kg Bag', 'unit' => 'bag', 'sort' => 6],
-            ['name' => 'Natural Rock Salt 1kg Pack', 'unit' => 'box', 'sort' => 7],
+            ['name' => 'Yellow Wash Powder 1kg', 'short' => 'Y-PWD 1K', 'unit' => 'bag', 'pack' => 25, 'sec' => 'Pkt', 'sort' => 1],
+            ['name' => 'Yellow Wash Powder 2kg', 'short' => 'Y-PWD 2K', 'unit' => 'bag', 'pack' => 15, 'sec' => 'Pkt', 'sort' => 2],
+            ['name' => 'Super Cake Bar 150g', 'short' => 'S-CAKE', 'unit' => 'box', 'pack' => 48, 'sec' => 'Bar', 'sort' => 3],
+            ['name' => 'Classic Beauty Soap 100g', 'short' => 'BTY 100G', 'unit' => 'box', 'pack' => 72, 'sec' => 'Nos', 'sort' => 4],
+            ['name' => 'Pure Rock Salt 1kg', 'short' => 'SALT 1K', 'unit' => 'bag', 'pack' => 25, 'sec' => 'Pkt', 'sort' => 5],
+            ['name' => 'Liquid Detergent 1Ltr', 'short' => 'LIQ 1L', 'unit' => 'carton', 'pack' => 12, 'sec' => 'Btl', 'sort' => 6],
+            ['name' => 'Liquid Detergent 50ml Pouch', 'short' => 'LIQ 50M', 'unit' => 'box', 'pack' => 96, 'sec' => 'Pouch', 'sort' => 7],
         ];
 
         foreach ($products as $prod) {
@@ -182,7 +187,10 @@ class DatabaseSeeder extends Seeder
                 ['tenant_id' => $tenant->id, 'name' => $prod['name']],
                 [
                     'id' => (string) Str::uuid(),
+                    'short_name' => $prod['short'],
                     'unit' => $prod['unit'],
+                    'pack_size' => $prod['pack'],
+                    'secondary_unit' => $prod['sec'],
                     'sort_order' => $prod['sort'],
                     'is_active' => true,
                     'has_bookings' => false,

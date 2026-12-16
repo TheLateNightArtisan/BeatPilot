@@ -17,30 +17,36 @@ class BookingSyncTest extends TestCase
     protected function getExecutiveToken(): string
     {
         $response = $this->postJson('/api/v1/auth/login', [
-            'username' => 'exec1',
-            'password' => 'Admin@123',
+            'username' => 'demo_exec',
+            'password' => 'password',
             'device_uid' => 'exec-device-001',
         ]);
 
-        return $response->json('data.token');
+        return (string) $response->json('data.token');
     }
 
     protected function getManagerToken(): string
     {
         $response = $this->postJson('/api/v1/auth/login', [
-            'username' => 'manager1',
-            'password' => 'Admin@123',
+            'username' => 'demo_manager',
+            'password' => 'password',
             'device_uid' => 'manager-device-001',
         ]);
 
-        return $response->json('data.token');
+        return (string) $response->json('data.token');
+    }
+
+    protected function getTenantId(): string
+    {
+        return (string) User::withoutTenantScope()->where('username', 'demo_exec')->value('tenant_id');
     }
 
     public function test_push_booking_create_assigns_sequential_number_and_locks_products(): void
     {
         $token = $this->getExecutiveToken();
-        $party = Party::first();
-        $products = Product::take(2)->get();
+        $tenantId = $this->getTenantId();
+        $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
+        $products = Product::withoutTenantScope()->where('tenant_id', $tenantId)->take(2)->get();
         $this->assertCount(2, $products);
 
         $opId = (string) Str::uuid();
@@ -91,8 +97,9 @@ class BookingSyncTest extends TestCase
     public function test_push_duplicate_op_id_is_idempotent(): void
     {
         $token = $this->getExecutiveToken();
-        $party = Party::first();
-        $product = Product::first();
+        $tenantId = $this->getTenantId();
+        $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
+        $product = Product::withoutTenantScope()->where('tenant_id', $tenantId)->first();
 
         $opId = (string) Str::uuid();
         $bookingId = (string) Str::uuid();
@@ -132,8 +139,9 @@ class BookingSyncTest extends TestCase
     public function test_push_booking_edit_and_optimistic_concurrency_conflict(): void
     {
         $token = $this->getExecutiveToken();
-        $party = Party::first();
-        $product = Product::first();
+        $tenantId = $this->getTenantId();
+        $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
+        $product = Product::withoutTenantScope()->where('tenant_id', $tenantId)->first();
 
         $createOpId = (string) Str::uuid();
         $bookingId = (string) Str::uuid();
@@ -206,8 +214,9 @@ class BookingSyncTest extends TestCase
     public function test_push_booking_cancel_and_edit_lock(): void
     {
         $token = $this->getExecutiveToken();
-        $party = Party::first();
-        $product = Product::first();
+        $tenantId = $this->getTenantId();
+        $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
+        $product = Product::withoutTenantScope()->where('tenant_id', $tenantId)->first();
 
         $createOpId = (string) Str::uuid();
         $bookingId = (string) Str::uuid();
@@ -276,8 +285,9 @@ class BookingSyncTest extends TestCase
     {
         $execToken = $this->getExecutiveToken();
         $mgrToken = $this->getManagerToken();
-        $party = Party::first();
-        $product = Product::first();
+        $tenantId = $this->getTenantId();
+        $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
+        $product = Product::withoutTenantScope()->where('tenant_id', $tenantId)->first();
 
         $bookingId = (string) Str::uuid();
 
@@ -345,8 +355,9 @@ class BookingSyncTest extends TestCase
     public function test_booking_queries_and_sync_pull_for_executive(): void
     {
         $execToken = $this->getExecutiveToken();
-        $party = Party::first();
-        $product = Product::first();
+        $tenantId = $this->getTenantId();
+        $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
+        $product = Product::withoutTenantScope()->where('tenant_id', $tenantId)->first();
         $bookingId = (string) Str::uuid();
 
         // Create booking

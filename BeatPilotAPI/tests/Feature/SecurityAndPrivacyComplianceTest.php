@@ -28,7 +28,7 @@ class SecurityAndPrivacyComplianceTest extends TestCase
 
         // Test authorized hosted domain origin
         $hostedResponse = $this->withHeaders([
-            'Origin' => 'https://beatpilothost.yagneshbhanani.com',
+            'Origin' => rtrim((string) config('app.url'), '/'),
         ])->get('/api/v1/health');
         $hostedResponse->assertStatus(200);
 

@@ -6,10 +6,17 @@ class AppConstants {
   static const int schemaVersion = 1;
 
   // Base API URL (can be configured via --dart-define=API_BASE_URL or in-app settings)
+  static const String _placeholderBaseUrl = 'https://api.beatpilot.app/api/v1/';
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://api.beatpilot.app/api/v1/',
+    defaultValue: _placeholderBaseUrl,
   );
+
+  // Embedded Offline Demo Showcase Mode:
+  // Enabled when --dart-define=DEMO_MODE=true OR when no private API_BASE_URL is configured (public repo default).
+  // Strictly disabled whenever a real API_BASE_URL is compiled in without DEMO_MODE=true.
+  static const bool demoModeFlag = bool.fromEnvironment('DEMO_MODE', defaultValue: false);
+  static bool get isDemoAvailable => demoModeFlag || defaultBaseUrl == _placeholderBaseUrl;
 
   // Primary Palette (BeatPilot Official Brand System)
   static const Color deepBlue = Color(0xFF0A2D6B);     // Deep Blue (#0A2D6B)

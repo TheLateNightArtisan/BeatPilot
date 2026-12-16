@@ -17,17 +17,17 @@ class DashboardAndReportsApiTest extends TestCase
     protected function getManagerToken(): string
     {
         $response = $this->postJson('/api/v1/auth/login', [
-            'username' => 'manager1',
-            'password' => 'Admin@123',
+            'username' => 'demo_manager',
+            'password' => 'password',
             'device_uid' => 'mgr-dev-001',
         ]);
 
-        return $response->json('data.token');
+        return (string) $response->json('data.token');
     }
 
     protected function getExecutiveUser(): User
     {
-        $tenantId = User::where('username', 'manager1')->value('tenant_id');
+        $tenantId = User::where('username', 'demo_manager')->value('tenant_id');
         return User::create([
             'id' => (string) Str::uuid(),
             'tenant_id' => $tenantId,
@@ -166,7 +166,7 @@ class DashboardAndReportsApiTest extends TestCase
     public function test_notifications_read_and_read_all(): void
     {
         $token = $this->getManagerToken();
-        $user = User::withoutTenantScope()->where('username', 'manager1')->first();
+        $user = User::withoutTenantScope()->where('username', 'demo_manager')->first();
 
         // Create a notification for manager
         $nId = (string) Str::uuid();

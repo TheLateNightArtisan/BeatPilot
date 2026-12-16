@@ -1,4 +1,5 @@
 import '../../core/constants/app_constants.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/network/api_client.dart';
 
 class SyncApi {
@@ -6,8 +7,29 @@ class SyncApi {
 
   SyncApi(this.client);
 
+  Future<bool> _isDemo() async {
+    if (!AppConstants.isDemoAvailable) return false;
+    try {
+      final session = await client.storage.getUserSession();
+      final token = session['token'];
+      final userId = session['userId'];
+      return (token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// GET /api/v1/sync/master
   Future<Map<String, dynamic>> pullMaster({String? cursor, int limit = 500}) async {
+    if (await _isDemo()) {
+      return {
+        'data_epoch': 1,
+        'beats': MockDemoData.beats,
+        'areas': MockDemoData.getAreas(),
+        'parties': MockDemoData.getParties(),
+        'products': MockDemoData.products,
+      };
+    }
     final response = await client.dio.get('sync/master', queryParameters: {
       if (cursor != null) 'cursor': cursor,
       'limit': limit,
@@ -20,6 +42,14 @@ class SyncApi {
     required String deviceUid,
     required List<Map<String, dynamic>> ops,
   }) async {
+    if (await _isDemo()) {
+      final session = await client.storage.getUserSession();
+      return MockDemoData.processSyncBatch(
+        ops,
+        actorUserId: session['userId'],
+        actorName: session['name'],
+      );
+    }
     final response = await client.dio.post('sync/push', data: {
       'device_uid': deviceUid,
       'app_version': AppConstants.appVersion,
@@ -53,6 +83,15 @@ class SyncApi {
     String? toDate,
     int limit = 100,
   }) async {
+    if (await _isDemo()) {
+      final session = await client.storage.getUserSession();
+      final role = session['role'] ?? 'executive';
+      final userId = session['userId'];
+      final items = MockDemoData.getBookingsSnapshot(
+        executiveId: role == 'executive' ? userId : null,
+      );
+      return {'items': items};
+    }
     final response = await client.dio.get('sync/bookings', queryParameters: {
       if (fy != null) 'fy': fy,
       if (fromDate != null) 'from_date': fromDate,

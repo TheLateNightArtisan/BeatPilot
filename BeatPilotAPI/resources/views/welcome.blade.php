@@ -1099,8 +1099,8 @@
 
                             <div class="phone-appbar">
                                 <div>
-                                    <div class="phone-appbar-title" id="phoneHeaderTitle">Ganesh Provision</div>
-                                    <div class="phone-appbar-sub" id="phoneHeaderSub">Kallyabid Beat • Market Area</div>
+                                    <div class="phone-appbar-title" id="phoneHeaderTitle">Demo General Store</div>
+                                    <div class="phone-appbar-sub" id="phoneHeaderSub">North Market Beat • Sector 1</div>
                                 </div>
                                 <button type="button" class="conn-chip" id="toggleNetworkChip" title="Toggle Offline Simulation">Online</button>
                             </div>
@@ -1115,7 +1115,7 @@
                                 <div class="sku-card selected">
                                     <div class="sku-top">
                                         <div>
-                                            <div class="sku-name">Nirma Pink Soap</div>
+                                            <div class="sku-name">Yellow Wash Bar 150g</div>
                                             <span class="sku-pack">1 Box = 48 Nos</span>
                                         </div>
                                         <div class="qty-stepper">
@@ -1133,7 +1133,7 @@
                                 <div class="sku-card selected">
                                     <div class="sku-top">
                                         <div>
-                                            <div class="sku-name">Parle-G Gold Biscuit</div>
+                                            <div class="sku-name">Classic Cream Biscuit</div>
                                             <span class="sku-pack">1 Carton = 24 Pkts</span>
                                         </div>
                                         <div class="qty-stepper">
@@ -1161,7 +1161,7 @@
                             <div class="phone-body" id="tab-dashboard">
                                 <div class="welcome-mini-banner">
                                     <div>
-                                        <div style="font-size: 0.62rem; color: #93C5FD; font-weight: 600;">Shree Distributors</div>
+                                        <div style="font-size: 0.62rem; color: #93C5FD; font-weight: 600;">Demo Distributors</div>
                                         <div style="font-size: 0.82rem; font-weight: 800;">Head Office Portal</div>
                                     </div>
                                     <span style="background: rgba(255,140,0,0.22); color: #FDBA74; font-size: 0.6rem; font-weight: 800; padding: 0.2rem 0.45rem; border-radius: 999px;">FY 2026-27</span>

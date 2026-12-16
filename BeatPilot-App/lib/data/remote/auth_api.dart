@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/network/api_client.dart';
 
 class AuthApi {
@@ -6,7 +8,31 @@ class AuthApi {
 
   AuthApi(this.client);
 
+  Future<bool> _isDemoSession() async {
+    if (!AppConstants.isDemoAvailable) return false;
+    try {
+      final session = await client.storage.getUserSession();
+      final token = session['token'];
+      final userId = session['userId'];
+      return (token?.startsWith('demo_') == true) || (userId?.startsWith('demo-') == true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> checkUser(String username) async {
+    if (AppConstants.isDemoAvailable &&
+        (AppConstants.demoModeFlag || MockDemoData.findAccountByUsername(username) != null)) {
+      final acc = MockDemoData.findAccountByUsername(username);
+      if (acc != null) {
+        return {
+          'exists': true,
+          'has_mpin': acc['has_mpin'] == true,
+          'name': acc['name'],
+          'role': acc['role'],
+        };
+      }
+    }
     final response = await client.dio.post('auth/check-user', data: {
       'username': username,
     });
@@ -97,11 +123,27 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> exportMyData() async {
+    if (await _isDemoSession()) {
+      final session = await client.storage.getUserSession();
+      return MockDemoData.exportMyData(
+        userId: session['userId'] ?? 'demo-user',
+        name: session['name'] ?? 'Demo User',
+        username: session['username'] ?? 'demo_user',
+        role: session['role'] ?? 'executive',
+        phone: session['phone'],
+      );
+    }
     final response = await client.dio.get('me/export-data');
     return response.data['data'] as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> deleteAccount(String password) async {
+    if (await _isDemoSession()) {
+      if (password != MockDemoData.demoPasswordDefault) {
+        throw Exception('Demo account erasure requires password "password".');
+      }
+      return {'success': true, 'message': 'Demo account reset completed cleanly.'};
+    }
     final response = await client.dio.delete('me/account', data: {
       'password': password,
       'confirmation': 'CONFIRM',
@@ -110,6 +152,13 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> getPrivacyPolicy() async {
+    if (await _isDemoSession() || AppConstants.demoModeFlag) {
+      return {
+        'act': 'India DPDP Act, 2023 (Demo Offline Notice)',
+        'retention_months': 72,
+        'encryption': 'AES-256 / SQLCipher',
+      };
+    }
     final response = await client.dio.get('privacy-policy');
     return response.data['data'] as Map<String, dynamic>;
   }

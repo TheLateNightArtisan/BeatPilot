@@ -18,7 +18,7 @@ class OfflineSyncEdgeCasesTest extends TestCase
 
     public function test_of_12_deactivated_party_accepted_with_flag(): void
     {
-        $user = User::withoutTenantScope()->where('username', 'exec1')->first();
+        $user = User::withoutTenantScope()->where('username', 'demo_exec')->first();
         $token = $user->createToken('test')->plainTextToken;
 
         $beat = \App\Models\Beat::withoutTenantScope()->where('tenant_id', $user->tenant_id)->first();
@@ -61,7 +61,7 @@ class OfflineSyncEdgeCasesTest extends TestCase
 
     public function test_of_16_deactivated_user_rejected_with_user_inactive(): void
     {
-        $existingUser = User::withoutTenantScope()->where('username', 'exec1')->first();
+        $existingUser = User::withoutTenantScope()->where('username', 'demo_exec')->first();
         $tenantId = $existingUser->tenant_id;
         $party = Party::withoutTenantScope()->where('tenant_id', $tenantId)->first();
         $prod = Product::withoutTenantScope()->where('tenant_id', $tenantId)->first();
@@ -72,7 +72,7 @@ class OfflineSyncEdgeCasesTest extends TestCase
             'tenant_id' => $tenantId,
             'name' => 'Deactivated Executive',
             'username' => 'deact_exec_' . Str::random(5),
-            'password' => bcrypt('Admin@123'),
+            'password' => bcrypt('password'),
             'role' => 'executive',
             'is_active' => false,
         ]);
@@ -95,14 +95,13 @@ class OfflineSyncEdgeCasesTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(200);
-        $this->assertEquals('rejected', $response->json('data.results.0.status'));
-        $this->assertEquals('USER_INACTIVE', $response->json('data.results.0.error_code'));
+        $response->assertStatus(401)
+            ->assertJsonPath('error.code', 'USER_INACTIVE');
     }
 
     public function test_of_17_device_clock_far_in_future_replaced_with_server_date(): void
     {
-        $user = User::withoutTenantScope()->where('username', 'exec1')->first();
+        $user = User::withoutTenantScope()->where('username', 'demo_exec')->first();
         $token = $user->createToken('test')->plainTextToken;
 
         $party = Party::withoutTenantScope()->where('tenant_id', $user->tenant_id)->first();
@@ -135,7 +134,7 @@ class OfflineSyncEdgeCasesTest extends TestCase
 
     public function test_of_09_edit_after_cancelled_rejected(): void
     {
-        $user = User::withoutTenantScope()->where('username', 'exec1')->first();
+        $user = User::withoutTenantScope()->where('username', 'demo_exec')->first();
         $token = $user->createToken('test')->plainTextToken;
 
         $party = Party::withoutTenantScope()->where('tenant_id', $user->tenant_id)->first();
