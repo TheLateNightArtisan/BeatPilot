@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -803,39 +804,53 @@ class MasterDataController extends Controller
             $partiesList = $request->input('parties');
             $importedCount = 0;
 
-            foreach ($partiesList as $p) {
-                $name = $this->sanitizeCsvValue($p['name'] ?? $p['party_name'] ?? '');
-                if (empty($name)) continue;
+            DB::connection('master')->transaction(function () use ($tenantId, $partiesList, &$importedCount) {
+                $beatCache = [];
+                $areaCache = [];
 
-                $beatName = $this->sanitizeCsvValue($p['beat_name'] ?? $p['beat'] ?? 'General Beat') ?? 'General Beat';
-                $rawArea = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? '');
-                $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
+                foreach ($partiesList as $p) {
+                    $name = $this->sanitizeCsvValue($p['name'] ?? $p['party_name'] ?? '');
+                    if (empty($name)) continue;
 
-                $beat = Beat::firstOrCreate(
-                    ['tenant_id' => $tenantId, 'name' => $beatName],
-                    ['id' => (string) Str::uuid(), 'is_active' => true]
-                );
+                    $beatName = $this->sanitizeCsvValue($p['beat_name'] ?? $p['beat'] ?? 'General Beat') ?? 'General Beat';
+                    $rawArea = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? '');
+                    $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
 
-                $area = $areaName !== null
-                    ? Area::firstOrCreate(
-                        ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
-                        ['id' => (string) Str::uuid(), 'is_active' => true]
-                    )
-                    : null;
+                    $beatKey = mb_strtolower($beatName);
+                    if (!isset($beatCache[$beatKey])) {
+                        $beatCache[$beatKey] = Beat::firstOrCreate(
+                            ['tenant_id' => $tenantId, 'name' => $beatName],
+                            ['id' => (string) Str::uuid(), 'is_active' => true]
+                        );
+                    }
+                    $beat = $beatCache[$beatKey];
 
-                Party::create([
-                    'tenant_id' => $tenantId,
-                    'beat_id' => $beat->id,
-                    'area_id' => $area?->id,
-                    'name' => $name,
-                    'owner_name' => $this->sanitizeCsvValue($p['owner_name'] ?? null),
-                    'phone' => $this->sanitizeCsvValue($p['phone'] ?? null),
-                    'address' => $this->sanitizeCsvValue($p['address'] ?? null),
-                    'is_active' => true,
-                ]);
+                    $area = null;
+                    if ($areaName !== null) {
+                        $areaKey = $beat->id . '|' . mb_strtolower($areaName);
+                        if (!isset($areaCache[$areaKey])) {
+                            $areaCache[$areaKey] = Area::firstOrCreate(
+                                ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
+                                ['id' => (string) Str::uuid(), 'is_active' => true]
+                            );
+                        }
+                        $area = $areaCache[$areaKey];
+                    }
 
-                $importedCount++;
-            }
+                    Party::create([
+                        'tenant_id' => $tenantId,
+                        'beat_id' => $beat->id,
+                        'area_id' => $area?->id,
+                        'name' => $name,
+                        'owner_name' => $this->sanitizeCsvValue($p['owner_name'] ?? null),
+                        'phone' => $this->sanitizeCsvValue($p['phone'] ?? null),
+                        'address' => $this->sanitizeCsvValue($p['address'] ?? null),
+                        'is_active' => true,
+                    ]);
+
+                    $importedCount++;
+                }
+            });
 
             return $this->successResponse([
                 'imported' => $importedCount,
@@ -886,53 +901,67 @@ class MasterDataController extends Controller
         $skipped = 0;
         $errors = [];
 
-        for ($i = 1; $i < count($rawRows); $i++) {
-            $row = $rawRows[$i];
-            if (empty($row) || count($row) <= $nameCol) continue;
+        DB::connection('master')->transaction(function () use ($tenantId, $rawRows, $nameCol, $beatCol, $areaCol, $ownerCol, $phoneCol, $addrCol, &$imported, &$skipped, &$errors) {
+            $beatCache = [];
+            $areaCache = [];
 
-            $name = $this->sanitizeCsvValue($row[$nameCol] ?? '');
-            if (empty($name) || strtolower($name) === 'shop name' || strtolower($name) === 'name') {
-                $skipped++;
-                continue;
+            for ($i = 1; $i < count($rawRows); $i++) {
+                $row = $rawRows[$i];
+                if (empty($row) || count($row) <= $nameCol) continue;
+
+                $name = $this->sanitizeCsvValue($row[$nameCol] ?? '');
+                if (empty($name) || strtolower($name) === 'shop name' || strtolower($name) === 'name') {
+                    $skipped++;
+                    continue;
+                }
+
+                $beatName = ($beatCol >= 0 && !empty($row[$beatCol])) ? ($this->sanitizeCsvValue($row[$beatCol]) ?? 'General Beat') : 'General Beat';
+                $rawArea = ($areaCol >= 0 && isset($row[$areaCol]) && trim((string) $row[$areaCol]) !== '') ? $this->sanitizeCsvValue($row[$areaCol]) : null;
+                $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
+                $ownerName = ($ownerCol >= 0 && !empty($row[$ownerCol])) ? $this->sanitizeCsvValue($row[$ownerCol]) : null;
+                $phone = ($phoneCol >= 0 && !empty($row[$phoneCol])) ? $this->sanitizeCsvValue($row[$phoneCol]) : null;
+                $address = ($addrCol >= 0 && !empty($row[$addrCol])) ? $this->sanitizeCsvValue($row[$addrCol]) : null;
+
+                try {
+                    $beatKey = mb_strtolower($beatName);
+                    if (!isset($beatCache[$beatKey])) {
+                        $beatCache[$beatKey] = Beat::firstOrCreate(
+                            ['tenant_id' => $tenantId, 'name' => $beatName],
+                            ['id' => (string) Str::uuid(), 'is_active' => true]
+                        );
+                    }
+                    $beat = $beatCache[$beatKey];
+
+                    $area = null;
+                    if ($areaName !== null) {
+                        $areaKey = $beat->id . '|' . mb_strtolower($areaName);
+                        if (!isset($areaCache[$areaKey])) {
+                            $areaCache[$areaKey] = Area::firstOrCreate(
+                                ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
+                                ['id' => (string) Str::uuid(), 'is_active' => true]
+                            );
+                        }
+                        $area = $areaCache[$areaKey];
+                    }
+
+                    Party::create([
+                        'tenant_id' => $tenantId,
+                        'beat_id' => $beat->id,
+                        'area_id' => $area?->id,
+                        'name' => $name,
+                        'owner_name' => $ownerName,
+                        'phone' => $phone,
+                        'address' => $address,
+                        'is_active' => true,
+                    ]);
+
+                    $imported++;
+                } catch (\Throwable $e) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): " . $e->getMessage();
+                    $skipped++;
+                }
             }
-
-            $beatName = ($beatCol >= 0 && !empty($row[$beatCol])) ? ($this->sanitizeCsvValue($row[$beatCol]) ?? 'General Beat') : 'General Beat';
-            $rawArea = ($areaCol >= 0 && isset($row[$areaCol]) && trim((string) $row[$areaCol]) !== '') ? $this->sanitizeCsvValue($row[$areaCol]) : null;
-            $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
-            $ownerName = ($ownerCol >= 0 && !empty($row[$ownerCol])) ? $this->sanitizeCsvValue($row[$ownerCol]) : null;
-            $phone = ($phoneCol >= 0 && !empty($row[$phoneCol])) ? $this->sanitizeCsvValue($row[$phoneCol]) : null;
-            $address = ($addrCol >= 0 && !empty($row[$addrCol])) ? $this->sanitizeCsvValue($row[$addrCol]) : null;
-
-            try {
-                $beat = Beat::firstOrCreate(
-                    ['tenant_id' => $tenantId, 'name' => $beatName],
-                    ['id' => (string) Str::uuid(), 'is_active' => true]
-                );
-
-                $area = $areaName !== null
-                    ? Area::firstOrCreate(
-                        ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
-                        ['id' => (string) Str::uuid(), 'is_active' => true]
-                    )
-                    : null;
-
-                Party::create([
-                    'tenant_id' => $tenantId,
-                    'beat_id' => $beat->id,
-                    'area_id' => $area?->id,
-                    'name' => $name,
-                    'owner_name' => $ownerName,
-                    'phone' => $phone,
-                    'address' => $address,
-                    'is_active' => true,
-                ]);
-
-                $imported++;
-            } catch (\Throwable $e) {
-                $errors[] = "Row " . ($i + 1) . " ({$name}): " . $e->getMessage();
-                $skipped++;
-            }
-        }
+        });
 
         return $this->successResponse([
             'imported' => $imported,

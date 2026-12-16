@@ -97,7 +97,7 @@ class CsvParser {
           : 'General Beat';
       final areaName = (areaCol >= 0 && row.length > areaCol && row[areaCol].isNotEmpty)
           ? row[areaCol].trim()
-          : 'Main Area';
+          : '';
       final ownerName = (ownerCol >= 0 && row.length > ownerCol) ? row[ownerCol].trim() : '';
       final phone = (phoneCol >= 0 && row.length > phoneCol) ? row[phoneCol].trim() : '';
       final address = (addrCol >= 0 && row.length > addrCol) ? row[addrCol].trim() : '';
