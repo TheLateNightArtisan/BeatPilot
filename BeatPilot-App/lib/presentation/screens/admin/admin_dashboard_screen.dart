@@ -274,6 +274,24 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                         borderRadius: BorderRadius.circular(AppConstants.cardRadius),
                         side: BorderSide(color: context.cardBorder),
                       ),
+                      leading: const Icon(Icons.category_outlined, color: Color(0xFF7C3AED)),
+                      title: Text('Manage Product Categories',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: context.textPrimary)),
+                      subtitle: Text('Organize products for reports & filtering',
+                          style: TextStyle(fontSize: 12, color: context.textSecondary)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        await context.push('/master/categories');
+                        _loadData();
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    ListTile(
+                      tileColor: context.cardBg,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+                        side: BorderSide(color: context.cardBorder),
+                      ),
                       leading: const Icon(Icons.inventory_2_outlined, color: AppConstants.primaryOrange),
                       title: Text('Manage Product Catalog',
                           style: TextStyle(fontWeight: FontWeight.bold, color: context.textPrimary)),

@@ -34,6 +34,8 @@ class BookingHistoryScreen extends ConsumerStatefulWidget {
 
 class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> with WidgetsBindingObserver {
   String _selectedStatusFilter = 'all';
+  String _selectedDatePreset = 'all'; // all | today | week | month | custom
+  DateTimeRange? _customDateRange;
   String _searchQuery = '';
   final _searchController = TextEditingController();
   List<Map<String, dynamic>> _loadedBookings = [];
@@ -128,7 +130,32 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
         matchesStatus = status == 'conflict' || status == 'failed';
       }
 
-      return matchesQuery && matchesStatus;
+      bool matchesDate = true;
+      if (_selectedDatePreset != 'all') {
+        final rawDate = b['booking_date']?.toString() ?? b['created_at']?.toString() ?? '';
+        final dateStr = rawDate.length >= 10 ? rawDate.substring(0, 10) : '';
+        final parsed = DateTime.tryParse(dateStr);
+        if (parsed == null) {
+          matchesDate = false;
+        } else {
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          final d = DateTime(parsed.year, parsed.month, parsed.day);
+          if (_selectedDatePreset == 'today') {
+            matchesDate = d == today;
+          } else if (_selectedDatePreset == 'week') {
+            matchesDate = !d.isBefore(today.subtract(const Duration(days: 6))) && !d.isAfter(today);
+          } else if (_selectedDatePreset == 'month') {
+            matchesDate = d.year == today.year && d.month == today.month;
+          } else if (_selectedDatePreset == 'custom' && _customDateRange != null) {
+            final start = DateTime(_customDateRange!.start.year, _customDateRange!.start.month, _customDateRange!.start.day);
+            final end = DateTime(_customDateRange!.end.year, _customDateRange!.end.month, _customDateRange!.end.day);
+            matchesDate = !d.isBefore(start) && !d.isAfter(end);
+          }
+        }
+      }
+
+      return matchesQuery && matchesStatus && matchesDate;
     }).toList();
 
     return Scaffold(
@@ -183,7 +210,7 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
             ),
           ),
 
-          // Filter Chips
+          // Filter Chips (Status + Date)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -198,6 +225,55 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
                   const SizedBox(width: 8),
                   _buildFilterChip('conflict', 'Failed ($conflictCount)'),
                 ],
+              ],
+            ),
+          ),
+
+          // Date Filter Chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            child: Row(
+              children: [
+                _buildDateChip('all', 'All Dates'),
+                const SizedBox(width: 6),
+                _buildDateChip('today', 'Today'),
+                const SizedBox(width: 6),
+                _buildDateChip('week', 'Last 7 Days'),
+                const SizedBox(width: 6),
+                _buildDateChip('month', 'This Month'),
+                const SizedBox(width: 6),
+                ActionChip(
+                  avatar: const Icon(Icons.date_range_rounded, size: 15),
+                  label: Text(
+                    _selectedDatePreset == 'custom' && _customDateRange != null
+                        ? '${_customDateRange!.start.day}/${_customDateRange!.start.month} - ${_customDateRange!.end.day}/${_customDateRange!.end.month}'
+                        : 'Custom Date',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                  backgroundColor: _selectedDatePreset == 'custom'
+                      ? context.brandPrimary
+                      : context.surfaceBg,
+                  labelStyle: TextStyle(
+                    color: _selectedDatePreset == 'custom' ? Colors.white : context.textPrimary,
+                  ),
+                  onPressed: () async {
+                    final now = DateTime.now();
+                    final picked = await showDateRangePicker(
+                      context: context,
+                      initialDateRange: _customDateRange ??
+                          DateTimeRange(start: now.subtract(const Duration(days: 6)), end: now),
+                      firstDate: DateTime(2024),
+                      lastDate: now.add(const Duration(days: 7)),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() {
+                        _customDateRange = picked;
+                        _selectedDatePreset = 'custom';
+                      });
+                    }
+                  },
+                ),
               ],
             ),
           ),
@@ -394,6 +470,26 @@ class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> wit
         color: isSelected ? context.softBlueBorder : context.cardBorder,
       ),
       onSelected: (_) => setState(() => _selectedStatusFilter = key),
+    );
+  }
+
+  Widget _buildDateChip(String key, String label) {
+    final isSelected = _selectedDatePreset == key;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      backgroundColor: context.surfaceBg,
+      selectedColor: context.brandPrimary,
+      checkmarkColor: Colors.white,
+      labelStyle: TextStyle(
+        fontSize: 11,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+        color: isSelected ? Colors.white : context.textPrimary,
+      ),
+      side: BorderSide(
+        color: isSelected ? context.brandPrimary : context.cardBorder,
+      ),
+      onSelected: (_) => setState(() => _selectedDatePreset = key),
     );
   }
 }

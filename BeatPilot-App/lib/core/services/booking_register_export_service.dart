@@ -86,6 +86,7 @@ class BookingRegisterExportService {
     required String executiveName,
     required String beatLabel,
     String? beatId,
+    String? partyId,
     required List<Map<String, dynamic>> products,
     required List<Map<String, dynamic>> bookings,
     bool includeZeroItems = true,
@@ -129,6 +130,10 @@ class BookingRegisterExportService {
         final bBeatName = b['beat_name']?.toString() ?? '';
         if (bBeatId.isNotEmpty && bBeatId != beatId) return false;
         if (bBeatId.isEmpty && bBeatName != beatLabel) return false;
+      }
+      if (partyId != null && partyId.isNotEmpty) {
+        final bPartyId = b['party_id']?.toString() ?? '';
+        if (bPartyId != partyId) return false;
       }
       return true;
     }).toList()

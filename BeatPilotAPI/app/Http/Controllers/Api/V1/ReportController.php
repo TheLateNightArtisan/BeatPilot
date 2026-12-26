@@ -160,6 +160,7 @@ class ReportController extends Controller
             'to_date' => $toDate,
             'beat_id' => $request->input('beat_id'),
             'area_id' => $request->input('area_id'),
+            'party_id' => $request->input('party_id'),
             'executive_id' => $executiveId,
             'status' => $request->input('status'),
             'format' => $format,

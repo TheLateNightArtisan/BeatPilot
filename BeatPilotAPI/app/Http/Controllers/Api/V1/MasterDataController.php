@@ -837,12 +837,7 @@ class MasterDataController extends Controller
         }
 
         $newName = trim($validated['name']);
-        if ($product->isLocked() && $newName !== $product->name) {
-            return $this->errorResponse(
-                'Product name is permanently locked because bookings already exist for this item.',
-                422
-            );
-        }
+        $oldName = $product->name;
 
         $product->update([
             'name' => $newName,

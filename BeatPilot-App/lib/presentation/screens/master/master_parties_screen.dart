@@ -310,6 +310,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
     final ownerCtrl = TextEditingController(text: existing?['owner_name']?.toString() ?? '');
     final phoneCtrl = TextEditingController(text: existing?['phone']?.toString() ?? '');
     final addrCtrl = TextEditingController(text: existing?['address']?.toString() ?? '');
+    bool isActive = existing?['is_active'] != false;
 
     final existingBeatId = existing?['beat_id']?.toString();
     final hasBeat = existingBeatId != null && _beats.any((b) => b['id']?.toString() == existingBeatId);
@@ -390,6 +391,19 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                   controller: addrCtrl,
                   decoration: const InputDecoration(labelText: 'Shop Address', hintText: 'Enter shop address'),
                 ),
+                if (isEdit) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Active Retailer', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      isActive ? 'Visible for new bookings' : 'Hidden from new bookings',
+                      style: TextStyle(fontSize: 11, color: context.textSecondary),
+                    ),
+                    value: isActive,
+                    onChanged: (v) => setDialogState(() => isActive = v),
+                  ),
+                ],
               ],
             ),
           ),
@@ -417,6 +431,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                       ownerName: ownerCtrl.text.trim(),
                       phone: phoneCtrl.text.trim(),
                       address: addrCtrl.text.trim(),
+                      isActive: isActive,
                     );
                   } else {
                     await api.createParty(
@@ -522,6 +537,7 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                   itemCount: _parties.length,
                   itemBuilder: (ctx, i) {
                     final party = _parties[i];
+                    final isActive = party['is_active'] != false;
                     final beat = party['beat']?['name'] ?? '';
                     final area = party['area']?['name'] ?? '';
 
@@ -541,9 +557,27 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                                   Expanded(
                                     child: Text(
                                       party['name'] ?? 'Shop',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.textPrimary),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: isActive ? context.textPrimary : context.textSecondary,
+                                      ),
                                     ),
                                   ),
+                                  if (!isActive) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEE2E2),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'Inactive',
+                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFB91C1C)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
                                   if (party['phone'] != null && party['phone'].toString().isNotEmpty) ...[
                                     Text(
                                       party['phone'].toString(),

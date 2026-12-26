@@ -28,16 +28,20 @@ class ExportRegisterSheet extends ConsumerStatefulWidget {
 }
 
 class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
-  String _period = 'daily'; // daily | weekly | monthly
+  String _period = 'daily'; // daily | weekly | monthly | custom
   String _format = 'pdf'; // pdf | xlsx
   String _pageMode = 'auto_pack'; // auto_pack | one_per_page
   bool _includeZeroItems = true;
   DateTime _anchorDate = DateTime.now();
+  DateTime _customFromDate = DateTime.now().subtract(const Duration(days: 6));
+  DateTime _customToDate = DateTime.now();
 
   String? _selectedBeatId;
+  String? _selectedPartyId;
   String? _selectedExecutiveId;
 
   List<Map<String, dynamic>> _beats = [];
+  List<Map<String, dynamic>> _parties = [];
   List<Map<String, dynamic>> _executives = [];
   bool _isGenerating = false;
 
@@ -57,12 +61,17 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
       final cache = ref.read(masterCacheServiceProvider);
       final cached = await cache.loadAll();
       final cachedBeats = (cached['beats'] as List<Map<String, dynamic>>?) ?? [];
-      if (mounted && cachedBeats.isNotEmpty) {
-        setState(() => _beats = cachedBeats);
+      final cachedParties = (cached['parties'] as List<Map<String, dynamic>>?) ?? [];
+      if (mounted && (cachedBeats.isNotEmpty || cachedParties.isNotEmpty)) {
+        setState(() {
+          _beats = cachedBeats;
+          _parties = cachedParties;
+        });
       }
 
       final masterApi = ref.read(masterApiProvider);
       final beats = await masterApi.getBeats();
+      final parties = await masterApi.getParties();
       List<Map<String, dynamic>> execs = [];
       if (_isAdminOrManager) {
         execs = await masterApi.getExecutives();
@@ -70,15 +79,19 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
       if (!mounted) return;
       setState(() {
         _beats = beats;
+        _parties = parties;
         _executives = execs;
       });
     } catch (_) {
-      // Offline fallback uses cached beats cleanly
+      // Offline fallback uses cached beats and parties cleanly
     }
   }
 
   ({String fromDate, String toDate}) _resolveDates() {
     final fmt = DateFormat('yyyy-MM-dd');
+    if (_period == 'custom') {
+      return (fromDate: fmt.format(_customFromDate), toDate: fmt.format(_customToDate));
+    }
     final endStr = fmt.format(_anchorDate);
     if (_period == 'weekly') {
       final start = _anchorDate.subtract(const Duration(days: 6));
@@ -116,6 +129,7 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
           fromDate: dates.fromDate,
           toDate: dates.toDate,
           beatId: _selectedBeatId,
+          partyId: _selectedPartyId,
           executiveId: _selectedExecutiveId,
           includeZeroItems: _includeZeroItems,
           pageMode: _pageMode,
@@ -150,6 +164,7 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
           executiveName: auth.name ?? 'Executive',
           beatLabel: beatLabel,
           beatId: _selectedBeatId,
+          partyId: _selectedPartyId,
           products: products,
           bookings: bookings,
           includeZeroItems: _includeZeroItems,
@@ -206,6 +221,21 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
   }
 
   Future<void> _pickDate() async {
+    if (_period == 'custom') {
+      final picked = await showDateRangePicker(
+        context: context,
+        initialDateRange: DateTimeRange(start: _customFromDate, end: _customToDate),
+        firstDate: DateTime(2024),
+        lastDate: DateTime.now().add(const Duration(days: 7)),
+      );
+      if (picked != null) {
+        setState(() {
+          _customFromDate = picked.start;
+          _customToDate = picked.end;
+        });
+      }
+      return;
+    }
     final picked = await showDatePicker(
       context: context,
       initialDate: _anchorDate,
@@ -278,10 +308,10 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
             const SizedBox(height: 6),
             Row(
               children: [
-                for (final entry in [('daily', 'Daily'), ('weekly', 'Weekly'), ('monthly', 'Monthly')])
+                for (final entry in [('daily', 'Daily'), ('weekly', 'Weekly'), ('monthly', 'Monthly'), ('custom', 'Custom')])
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.only(right: 4),
                       child: ChoiceChip(
                         label: Center(child: Text(entry.$2)),
                         selected: _period == entry.$1,
@@ -292,7 +322,7 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
                           color: _period == entry.$1 ? context.brandPrimary : context.cardBorder,
                         ),
                         labelStyle: TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: _period == entry.$1 ? Colors.white : context.textPrimary,
                         ),
@@ -356,7 +386,37 @@ class _ExportRegisterSheetState extends ConsumerState<ExportRegisterSheet> {
                       child: Text(b['name']?.toString() ?? 'Beat'),
                     )),
               ],
-              onChanged: (val) => setState(() => _selectedBeatId = val),
+              onChanged: (val) => setState(() {
+                _selectedBeatId = val;
+                _selectedPartyId = null;
+              }),
+            ),
+            const SizedBox(height: 12),
+
+            // Party / Retailer Filter (Optional)
+            DropdownButtonFormField<String?>(
+              value: _selectedPartyId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Party / Retailer Filter (Optional)',
+                prefixIcon: Icon(Icons.storefront_outlined),
+              ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('All Parties'),
+                ),
+                ..._parties
+                    .where((p) => _selectedBeatId == null || p['beat_id']?.toString() == _selectedBeatId)
+                    .map((p) => DropdownMenuItem<String?>(
+                          value: p['id']?.toString(),
+                          child: Text(
+                            p['name']?.toString() ?? 'Party',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )),
+              ],
+              onChanged: (val) => setState(() => _selectedPartyId = val),
             ),
             const SizedBox(height: 14),
 
