@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/csv_parser.dart';
 import '../../../data/remote/master_api.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/bulk_csv_upload_sheet.dart';
 
 class MasterPartiesScreen extends ConsumerStatefulWidget {
   const MasterPartiesScreen({super.key});
@@ -156,13 +156,22 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-                        tooltip: 'Copy Sample CSV Format',
-                        icon: const Icon(Icons.copy_rounded, color: AppConstants.royalBlue),
-                        onPressed: () {
-                          Clipboard.setData(const ClipboardData(text: CsvParser.samplePartiesCsv));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Sample CSV template copied to clipboard!')),
-                          );
+                        tooltip: 'Download Sample Template CSV',
+                        icon: const Icon(Icons.download_rounded, color: AppConstants.royalBlue),
+                        onPressed: () async {
+                          try {
+                            await BulkCsvUploadSheet.downloadCsvTemplate(
+                              context,
+                              filename: 'beatpilot_parties_sample_template.csv',
+                              content: CsvParser.samplePartiesCsv,
+                            );
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Could not download sample template: $e')),
+                              );
+                            }
+                          }
                         },
                       ),
                     ],
