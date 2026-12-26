@@ -73,6 +73,78 @@ class MasterDataController extends Controller
     }
 
     /**
+     * Find or create a Beat by (tenant_id, name), automatically restoring it if soft-deleted.
+     *
+     * @return array{0: Beat, 1: bool}
+     */
+    protected function firstOrRestoreBeat(string $tenantId, string $name, ?string $code = null): array
+    {
+        $beat = Beat::withTrashed()
+            ->where('tenant_id', $tenantId)
+            ->where('name', $name)
+            ->first();
+
+        $created = false;
+        if (!$beat) {
+            $beat = Beat::create([
+                'tenant_id' => $tenantId,
+                'name' => $name,
+                'code' => $code,
+                'is_active' => true,
+            ]);
+            $created = true;
+        } else {
+            if ($beat->trashed()) {
+                $beat->restore();
+                $created = true;
+            }
+            if (!$beat->is_active || ($code && empty($beat->code))) {
+                $beat->is_active = true;
+                if ($code && empty($beat->code)) {
+                    $beat->code = $code;
+                }
+                $beat->save();
+            }
+        }
+        return [$beat, $created];
+    }
+
+    /**
+     * Find or create an Area by (tenant_id, beat_id, name), automatically restoring it if soft-deleted.
+     *
+     * @return array{0: Area, 1: bool}
+     */
+    protected function firstOrRestoreArea(string $tenantId, string $beatId, string $name): array
+    {
+        $area = Area::withTrashed()
+            ->where('tenant_id', $tenantId)
+            ->where('beat_id', $beatId)
+            ->where('name', $name)
+            ->first();
+
+        $created = false;
+        if (!$area) {
+            $area = Area::create([
+                'tenant_id' => $tenantId,
+                'beat_id' => $beatId,
+                'name' => $name,
+                'is_active' => true,
+            ]);
+            $created = true;
+        } else {
+            if ($area->trashed()) {
+                $area->restore();
+                $created = true;
+            }
+            if (!$area->is_active) {
+                $area->is_active = true;
+                $area->save();
+            }
+        }
+        return [$area, $created];
+    }
+
+    /**
      * Strip spreadsheet formula-injection prefixes while preserving valid +country phone formats.
      */
     protected function sanitizeCsvValue(?string $value): ?string
@@ -576,32 +648,14 @@ class MasterDataController extends Controller
             }
 
             try {
-                $beat = Beat::where('tenant_id', $tenantId)->where('name', $beatName)->first();
-                if (!$beat) {
-                    $beat = Beat::create([
-                        'tenant_id' => $tenantId,
-                        'name' => $beatName,
-                        'code' => $code,
-                        'is_active' => true,
-                    ]);
+                [$beat, $beatCreated] = $this->firstOrRestoreBeat($tenantId, $beatName, $code);
+                if ($beatCreated) {
                     $beatsCreated++;
-                } elseif ($code && empty($beat->code)) {
-                    $beat->code = $code;
-                    $beat->save();
                 }
 
                 if (!empty($areaName)) {
-                    $area = Area::where('tenant_id', $tenantId)
-                        ->where('beat_id', $beat->id)
-                        ->where('name', $areaName)
-                        ->first();
-                    if (!$area) {
-                        Area::create([
-                            'tenant_id' => $tenantId,
-                            'beat_id' => $beat->id,
-                            'name' => $areaName,
-                            'is_active' => true,
-                        ]);
+                    [, $areaCreated] = $this->firstOrRestoreArea($tenantId, $beat->id, $areaName);
+                    if ($areaCreated) {
                         $areasCreated++;
                     }
                 }
@@ -1370,10 +1424,8 @@ class MasterDataController extends Controller
                 try {
                     $beatKey = mb_strtolower($beatName);
                     if (!isset($beatCache[$beatKey])) {
-                        $beatCache[$beatKey] = Beat::firstOrCreate(
-                            ['tenant_id' => $tenantId, 'name' => $beatName],
-                            ['id' => (string) Str::uuid(), 'is_active' => true]
-                        );
+                        [$beatObj] = $this->firstOrRestoreBeat($tenantId, $beatName);
+                        $beatCache[$beatKey] = $beatObj;
                     }
                     $beat = $beatCache[$beatKey];
 
@@ -1381,10 +1433,8 @@ class MasterDataController extends Controller
                     if ($areaName !== null) {
                         $areaKey = $beat->id . '|' . mb_strtolower($areaName);
                         if (!isset($areaCache[$areaKey])) {
-                            $areaCache[$areaKey] = Area::firstOrCreate(
-                                ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
-                                ['id' => (string) Str::uuid(), 'is_active' => true]
-                            );
+                            [$areaObj] = $this->firstOrRestoreArea($tenantId, $beat->id, $areaName);
+                            $areaCache[$areaKey] = $areaObj;
                         }
                         $area = $areaCache[$areaKey];
                     }
@@ -1519,10 +1569,8 @@ class MasterDataController extends Controller
                 try {
                     $beatKey = mb_strtolower($beatName);
                     if (!isset($beatCache[$beatKey])) {
-                        $beatCache[$beatKey] = Beat::firstOrCreate(
-                            ['tenant_id' => $tenantId, 'name' => $beatName],
-                            ['id' => (string) Str::uuid(), 'is_active' => true]
-                        );
+                        [$beatObj] = $this->firstOrRestoreBeat($tenantId, $beatName);
+                        $beatCache[$beatKey] = $beatObj;
                     }
                     $beat = $beatCache[$beatKey];
 
@@ -1530,10 +1578,8 @@ class MasterDataController extends Controller
                     if ($areaName !== null) {
                         $areaKey = $beat->id . '|' . mb_strtolower($areaName);
                         if (!isset($areaCache[$areaKey])) {
-                            $areaCache[$areaKey] = Area::firstOrCreate(
-                                ['tenant_id' => $tenantId, 'beat_id' => $beat->id, 'name' => $areaName],
-                                ['id' => (string) Str::uuid(), 'is_active' => true]
-                            );
+                            [$areaObj] = $this->firstOrRestoreArea($tenantId, $beat->id, $areaName);
+                            $areaCache[$areaKey] = $areaObj;
                         }
                         $area = $areaCache[$areaKey];
                     }
