@@ -193,4 +193,35 @@ class E2EComprehensiveFlowTest extends TestCase
         $this->assertTrue(Party::where('tenant_id', $tenantB->id)->where('name', 'Target Party')->exists());
         $this->assertFalse(Party::where('tenant_id', $tenantA->id)->where('name', 'Target Party')->exists());
     }
+
+    public function test_bulk_upload_parties_restores_soft_deleted_beat_and_area(): void
+    {
+        $tenant = $this->makeTenant('REST');
+        $admin = $this->makeUser($tenant, 'admin');
+        Sanctum::actingAs($admin);
+
+        $csv = implode("\n", [
+            'Shop Name,Beat Name,Area Name,Owner Name,Phone,Address',
+            'First Upload Store,MILITARY-HADANAGAR-CHITRA,Chitra,Owner 1,9924613363,"Chitra, Bhavnagar"',
+        ]);
+
+        // Initial upload creates beat + area + party
+        $this->postJson('/api/v1/master/parties/bulk-upload', ['csv_text' => $csv])
+            ->assertStatus(200)
+            ->assertJsonPath('data.imported', 1);
+
+        $beat = Beat::where('tenant_id', $tenant->id)->where('name', 'MILITARY-HADANAGAR-CHITRA')->firstOrFail();
+        $area = \App\Models\Area::where('tenant_id', $tenant->id)->where('beat_id', $beat->id)->where('name', 'Chitra')->firstOrFail();
+        $area->delete();
+        $beat->delete();
+
+        // Re-uploading the same CSV must restore soft-deleted Beat & Area instead of failing with duplicate conflict
+        $reupload = $this->postJson('/api/v1/master/parties/bulk-upload', ['csv_text' => $csv])
+            ->assertStatus(200);
+
+        $this->assertEquals(1, $reupload->json('data.imported'));
+        $this->assertEquals(0, $reupload->json('data.skipped'));
+        $this->assertNotNull(Beat::where('tenant_id', $tenant->id)->where('name', 'MILITARY-HADANAGAR-CHITRA')->first());
+        $this->assertNotNull(\App\Models\Area::where('tenant_id', $tenant->id)->where('beat_id', $beat->id)->where('name', 'Chitra')->first());
+    }
 }
