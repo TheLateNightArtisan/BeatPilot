@@ -42,6 +42,36 @@ void main() {
       expect(products.first['sort_order'], 1);
     });
 
+    test('parses 10-column template products CSV correctly', () {
+      const csv = 'Product Name,SKU,Category,Report Group,Variant Label,Alias Code,Unit,Pack Size,Secondary Unit,Display Order\n'
+          'Yellow Powder 2kg,YP-2K,Detergent Powder,Yellow Powder,2 kg,YP-2K-A,Bag,10,Pkt,1';
+      final products = CsvParser.parseProductsCsv(csv);
+      expect(products.length, 1);
+      expect(products.first['name'], 'Yellow Powder 2kg');
+      expect(products.first['sku'], 'YP-2K');
+      expect(products.first['category'], 'Detergent Powder');
+      expect(products.first['report_group'], 'Yellow Powder');
+      expect(products.first['variant_label'], '2 kg');
+      expect(products.first['alias_code'], 'YP-2K-A');
+      expect(products.first['unit'], 'Bag');
+      expect(products.first['pack_size'], 10);
+      expect(products.first['secondary_unit'], 'Pkt');
+      expect(products.first['sort_order'], 1);
+    });
+
+    test('parses external SKU CSV without mapping Product_Name into secondary_unit', () {
+      const csv = 'SKU_Code,Category,Brand,Product_Name,Variant,Pack_Size,Pack_Type,Sample_Retail_Price_INR,Reference_Channel\n'
+          'NRM-DP-ACT-500G,Detergent Powder,Nirma,Nirma Active Detergent Powder 500g,Active,500g,Pouch,45,Retail';
+      final products = CsvParser.parseProductsCsv(csv);
+      expect(products.length, 1);
+      expect(products.first['name'], 'Nirma Active Detergent Powder 500g');
+      expect(products.first['sku'], 'NRM-DP-ACT-500G');
+      expect(products.first['category'], 'Detergent Powder');
+      expect(products.first['unit'], 'Pouch');
+      expect(products.first['secondary_unit'], 'Nos');
+      expect(products.first['pack_size'], 1);
+    });
+
     test('parses beats and areas CSV correctly', () {
       final rows = CsvParser.parseBeatsAndAreasCsv(CsvParser.sampleBeatsCsv);
       expect(rows.length, 3);
