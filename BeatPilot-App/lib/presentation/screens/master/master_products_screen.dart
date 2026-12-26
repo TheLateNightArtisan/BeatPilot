@@ -293,13 +293,13 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
 
   void _showProductDialog({Map<String, dynamic>? existing}) {
     final isEdit = existing != null;
-    final isNameLocked = existing?['has_bookings'] == true;
     final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
     final packCtrl = TextEditingController(text: '${existing?['pack_size'] ?? 1}');
     final secUnitCtrl = TextEditingController(text: existing?['secondary_unit']?.toString() ?? 'Nos');
     final sortCtrl = TextEditingController(
       text: isEdit ? '${existing['sort_order'] ?? 0}' : '${_products.length + 1}',
     );
+    bool isActive = existing?['is_active'] != false;
 
     const standardUnits = <MapEntry<String, String>>[
       MapEntry('box', 'Box'),
@@ -339,36 +339,20 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
               children: [
                 TextField(
                   controller: nameCtrl,
-                  enabled: !isNameLocked,
-                  style: TextStyle(color: isNameLocked ? context.textSecondary : context.textPrimary),
+                  style: TextStyle(color: context.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Product Name *',
-                    hintText: 'e.g. Basmati Rice 5kg Box',
+                    hintText: 'e.g. Nirma Super Cake 140 g',
                   ),
                 ),
-                if (isNameLocked) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: context.softOrange,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: context.softOrangeBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.lock_outline_rounded, size: 16, color: context.softOrangeText),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Name is locked because orders exist for this item. You can still update unit, packing, and display order.',
-                            style: TextStyle(fontSize: 11, color: context.softOrangeText),
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Past orders keep their original item name snapshot when renamed.',
+                    style: TextStyle(fontSize: 11, color: context.textSecondary),
                   ),
-                ],
+                ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: unit,
@@ -419,6 +403,19 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Display Order', hintText: '1, 2, 3...'),
                 ),
+                if (isEdit) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Active Product', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      isActive ? 'Visible for new bookings' : 'Hidden from new bookings',
+                      style: TextStyle(fontSize: 11, color: context.textSecondary),
+                    ),
+                    value: isActive,
+                    onChanged: (v) => setDialogState(() => isActive = v),
+                  ),
+                ],
               ],
             ),
           ),
@@ -443,6 +440,7 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                       packSize: packSize,
                       secondaryUnit: secondaryUnit,
                       sortOrder: sortOrder,
+                      isActive: isActive,
                     );
                   } else {
                     await api.createProduct(
@@ -547,17 +545,44 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                   itemCount: _products.length,
                   itemBuilder: (ctx, i) {
                     final p = _products[i];
+                    final isActive = p['is_active'] != false;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         onTap: () => _showProductDialog(existing: p),
                         leading: CircleAvatar(
-                          backgroundColor: context.softOrange,
-                          child: Icon(Icons.inventory_2_rounded, color: context.softOrangeText, size: 20),
+                          backgroundColor: isActive ? context.softOrange : context.surfaceBg,
+                          child: Icon(
+                            Icons.inventory_2_rounded,
+                            color: isActive ? context.softOrangeText : context.textSecondary,
+                            size: 20,
+                          ),
                         ),
-                        title: Text(
-                          p['name'] ?? 'Product',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.textPrimary),
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                p['name'] ?? 'Product',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: isActive ? context.textPrimary : context.textSecondary,
+                                ),
+                              ),
+                            ),
+                            if (!isActive)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEE2E2),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Inactive',
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFB91C1C)),
+                                ),
+                              ),
+                          ],
                         ),
                         subtitle: Text(
                           '1 ${p['unit'] ?? 'box'} = ${p['pack_size'] ?? 1} ${p['secondary_unit'] ?? 'Nos'} • Order: #${p['sort_order'] ?? i + 1}',

@@ -55,6 +55,7 @@ class BookingRegisterExportService
         $tenantId = $filters['tenant_id'] ?? null;
         $beatId = !empty($filters['beat_id']) ? (string) $filters['beat_id'] : null;
         $areaId = !empty($filters['area_id']) ? (string) $filters['area_id'] : null;
+        $partyId = !empty($filters['party_id']) ? (string) $filters['party_id'] : null;
         $executiveId = !empty($filters['executive_id']) ? (string) $filters['executive_id'] : null;
         $includeZeroItems = array_key_exists('include_zero_items', $filters)
             ? filter_var($filters['include_zero_items'], FILTER_VALIDATE_BOOLEAN)
@@ -117,12 +118,20 @@ class BookingRegisterExportService
             $productQuery->where('tenant_id', $tenantId);
         }
         $catalogRows = $productQuery->get($selectCols);
+        $commonPrefix = $this->detectCommonBrandPrefix($catalogRows->pluck('name'));
 
         $productsById = [];
         foreach ($catalogRows as $p) {
             $cat = (!empty($p->category_id) && isset($categoriesById[$p->category_id]))
                 ? $categoriesById[$p->category_id]
                 : null;
+            $derived = $this->deriveDisplayLabels(
+                (string) $p->name,
+                $p->short_name ?? null,
+                (string) ($p->unit ?: 'Bag'),
+                max(1, (int) ($p->pack_size ?? 1)),
+                $commonPrefix
+            );
             $productsById[$p->id] = [
                 'id' => $p->id,
                 'name' => $p->name,
@@ -133,8 +142,8 @@ class BookingRegisterExportService
                 'category_name' => $cat['name'] ?? 'General',
                 'category_color' => $cat['color_hex'] ?? '#1E3A5F',
                 'category_sort' => $cat['sort_order'] ?? 9999,
-                'report_group_label' => !empty($p->report_group_label) ? $p->report_group_label : (!empty($p->short_name) ? $p->short_name : $p->name),
-                'variant_label' => !empty($p->variant_label) ? $p->variant_label : ($p->unit ?: ''),
+                'report_group_label' => $derived['group'],
+                'variant_label' => $derived['variant'],
                 'report_notes' => $p->report_notes ?? '',
                 'unit' => $p->unit ?: 'Bag',
                 'pack_size' => max(1, (int) ($p->pack_size ?? 1)),
@@ -158,6 +167,9 @@ class BookingRegisterExportService
         }
         if ($areaId) {
             $bookingQuery->where('area_id', BinaryUuid::uuidToBinary($areaId));
+        }
+        if ($partyId) {
+            $bookingQuery->where('party_id', BinaryUuid::uuidToBinary($partyId));
         }
         if ($executiveId) {
             $bookingQuery->where('executive_id', BinaryUuid::uuidToBinary($executiveId));
@@ -360,6 +372,27 @@ class BookingRegisterExportService
     }
 
     /**
+     * Build contiguous product group header spans so repeated names
+     * (e.g. "Yellow Washing Powder" for 2kg / 1kg / 500g) merge and center cleanly.
+     *
+     * @return array<int, array{name:string, count:int}>
+     */
+    public function buildGroupSpans(array $columns): array
+    {
+        $spans = [];
+        foreach ($columns as $col) {
+            $name = trim((string) ($col['report_group_label'] ?? $col['name'] ?? 'Item'));
+            $lastIdx = count($spans) - 1;
+            if ($lastIdx >= 0 && mb_strtolower($spans[$lastIdx]['name']) === mb_strtolower($name)) {
+                $spans[$lastIdx]['count']++;
+            } else {
+                $spans[] = ['name' => $name, 'count' => 1];
+            }
+        }
+        return $spans;
+    }
+
+    /**
      * Build contiguous category header spans for the 3-row grouped header.
      *
      * @return array<int, array{name:string, color_hex:string, count:int}>
@@ -402,9 +435,9 @@ class BookingRegisterExportService
             'default_font' => 'dejavusans',
         ]);
 
-        $mpdf->SetTitle("{$dataset['tenant_name']} — Product Order Sheet ({$dataset['from_date']})");
+        $mpdf->SetTitle("{$dataset['tenant_name']} — Order Sheet ({$dataset['from_date']})");
         $mpdf->SetFooter(
-            "{$dataset['tenant_name']} Product Order Sheet — Reorganized by Category|Page {PAGENO} of {nbpg}|Printed {$dataset['generated_at']}"
+            "{$dataset['tenant_name']} — Order Sheet||Page {PAGENO} of {nbpg}"
         );
 
         $columns = $dataset['columns'];
@@ -506,11 +539,11 @@ class BookingRegisterExportService
         $sheet->setCellValue('A1', strtoupper($dataset['tenant_name']) . ' — WHOLESALE ORDER SHEET');
         $sheet->mergeCells("A1:{$lastColLetter}1");
         $sheet->getStyle("A1:{$lastColLetter}1")->applyFromArray([
-            'font' => ['bold' => true, 'size' => 13, 'color' => ['rgb' => 'FFFFFF']],
+            'font' => ['bold' => true, 'size' => 15, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A5F']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
         ]);
-        $sheet->getRowDimension(1)->setRowHeight(24);
+        $sheet->getRowDimension(1)->setRowHeight(28);
 
         // Row 2: Salesman / Route / Date bar
         $sheet->setCellValue('A2', "Salesman / Name: {$dataset['executive_name']}");
@@ -523,12 +556,12 @@ class BookingRegisterExportService
             $sheet->mergeCells("C2:{$lastColLetter}2");
         }
         $sheet->getStyle("A2:{$lastColLetter}2")->applyFromArray([
-            'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => '0F172A']],
+            'font' => ['bold' => true, 'size' => 11, 'color' => ['rgb' => '0F172A']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F1F5F9']],
             'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
             'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
         ]);
-        $sheet->getRowDimension(2)->setRowHeight(20);
+        $sheet->getRowDimension(2)->setRowHeight(24);
 
         // Row 4–6: 3-Row Grouped Category Header
         $headerTop = 4;
@@ -572,11 +605,22 @@ class BookingRegisterExportService
             $c += $span['count'];
         }
 
-        // Row 5 (Product Group Label) & Row 6 (Variant / Pack Size Label)
+        // Row 5 (Product Group Label — merged & centered when consecutive SKUs share the same name)
+        $c = $fixedLeft + 1;
+        foreach ($this->buildGroupSpans($columns) as $span) {
+            $startLet = Coordinate::stringFromColumnIndex($c);
+            $endLet = Coordinate::stringFromColumnIndex($c + $span['count'] - 1);
+            $sheet->setCellValue("{$startLet}{$headerMid}", $span['name']);
+            if ($span['count'] > 1) {
+                $sheet->mergeCells("{$startLet}{$headerMid}:{$endLet}{$headerMid}");
+            }
+            $c += $span['count'];
+        }
+
+        // Row 6 (Variant / Pack Size Label)
         $c = $fixedLeft + 1;
         foreach ($columns as $prod) {
             $let = Coordinate::stringFromColumnIndex($c);
-            $sheet->setCellValue("{$let}{$headerMid}", $prod['report_group_label']);
             $sheet->setCellValue("{$let}{$headerBot}", $prod['variant_label']);
             $sheet->getColumnDimension($let)->setWidth(9);
             $c++;
@@ -596,11 +640,11 @@ class BookingRegisterExportService
             ]);
         }
 
-        $sheet->getColumnDimension('A')->setWidth(36);
-        $sheet->getColumnDimension('B')->setWidth(12);
-        $sheet->getRowDimension($headerTop)->setRowHeight(20);
-        $sheet->getRowDimension($headerMid)->setRowHeight(26);
-        $sheet->getRowDimension($headerBot)->setRowHeight(18);
+        $sheet->getColumnDimension('A')->setWidth(42);
+        $sheet->getColumnDimension('B')->setWidth(14);
+        $sheet->getRowDimension($headerTop)->setRowHeight(24);
+        $sheet->getRowDimension($headerMid)->setRowHeight(32);
+        $sheet->getRowDimension($headerBot)->setRowHeight(22);
         $sheet->freezePane('C7');
 
         // Flatten all order rows chronologically
@@ -635,9 +679,10 @@ class BookingRegisterExportService
             $bg = ($sr % 2 === 1) ? 'FFFFFF' : 'F8FAFC';
             $sheet->getStyle("A{$row}:B{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($bg);
             $sheet->getStyle("A{$row}:{$lastColLetter}{$row}")->applyFromArray([
-                'font' => ['size' => 9],
+                'font' => ['size' => 11],
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
             ]);
+            $sheet->getRowDimension($row)->setRowHeight(21);
             $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $sheet->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             if ($skuCount > 0) {
@@ -671,10 +716,11 @@ class BookingRegisterExportService
             $sheet->getStyle("{$let}{$totalRow}")->getNumberFormat()->setFormatCode('#,##0');
         }
         $sheet->getStyle("A{$totalRow}:{$lastColLetter}{$totalRow}")->applyFromArray([
-            'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => '0F172A']],
+            'font' => ['bold' => true, 'size' => 11.5, 'color' => ['rgb' => '0F172A']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E8EEF5']],
             'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '334155']]],
         ]);
+        $sheet->getRowDimension($totalRow)->setRowHeight(24);
         $sheet->getStyle("A{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
         $sheet->getStyle("B{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         if ($skuCount > 0) {
@@ -814,6 +860,68 @@ class BookingRegisterExportService
         }
     }
 
+    /**
+     * Derive up-to-date column group & variant/pack labels directly from the live product record
+     * so renames and pack-size edits are always reflected in exports (never stale template labels).
+     * Optionally strips a detected common brand prefix for compact column headers (vendor-neutral).
+     *
+     * @return array{group: string, variant: string}
+     */
+    public function deriveDisplayLabels(string $name, ?string $shortName, string $unit, int $packSize, ?string $commonPrefix = null): array
+    {
+        $source = trim(!empty($shortName) ? $shortName : $name);
+        $clean = $source;
+        if ($commonPrefix !== null && $commonPrefix !== '' && empty($shortName)) {
+            $trimmed = trim((string) preg_replace('/^' . preg_quote($commonPrefix, '/') . '\s+/i', '', $clean));
+            if ($trimmed !== '') {
+                $clean = $trimmed;
+            }
+        }
+
+        // Extract trailing size/weight token (e.g. "140 g", "2 kg", "50 ml", "1 Ltr")
+        $size = '';
+        if (preg_match('/(\d+(?:\.\d+)?\s*(?:kg|g|gm|ml|ltr|l|pc|pcs|bar|pkt))$/i', $clean, $m)) {
+            $size = trim($m[1]);
+            $clean = trim((string) preg_replace('/\s*' . preg_quote($m[1], '/') . '$/i', '', $clean));
+        }
+
+        $variant = $size !== '' ? $size : ucfirst($unit);
+
+        return [
+            'group' => $clean !== '' ? $clean : $source,
+            'variant' => $variant,
+        ];
+    }
+
+    /**
+     * Auto-detect a single shared leading brand word (e.g. "Nirma", "Fortune", "Tata")
+     * if it starts at least 60% of the vendor's product names.
+     */
+    public function detectCommonBrandPrefix(iterable $productNames): ?string
+    {
+        $counts = [];
+        $total = 0;
+        foreach ($productNames as $n) {
+            $parts = preg_split('/\s+/', trim((string) $n));
+            if (!$parts || count($parts) < 2) {
+                continue;
+            }
+            $total++;
+            $first = $parts[0];
+            $key = mb_strtolower($first);
+            $counts[$key] = ['word' => $first, 'count' => ($counts[$key]['count'] ?? 0) + 1];
+        }
+        if ($total < 3) {
+            return null;
+        }
+        foreach ($counts as $entry) {
+            if ($entry['count'] / $total >= 0.6) {
+                return $entry['word'];
+            }
+        }
+        return null;
+    }
+
     public function normalizePair(int $main, int $loose, int $packSize): array
     {
         if ($packSize > 1 && $loose >= $packSize) {
@@ -840,24 +948,46 @@ class BookingRegisterExportService
     protected function pdfStylesheet(): string
     {
         return '
-            body { font-family: dejavusans, sans-serif; font-size: 7pt; color: #0f172a; }
-            .title-banner {
-                background: #1e3a5f;
-                color: #ffffff;
-                text-align: center;
-                font-size: 10pt;
+            body { font-family: dejavusans, sans-serif; font-size: 9pt; color: #0f172a; }
+            .title-table {
+                width: 100%;
+                border-collapse: collapse;
+                border-bottom: 2pt solid #1b365d;
+                margin-bottom: 3mm;
+            }
+            .title-table td {
+                border: none;
+                padding: 0 0 3px 0;
+                vertical-align: bottom;
+            }
+            .title-main {
+                font-size: 14.5pt;
                 font-weight: bold;
-                padding: 4px 6px;
+                color: #111827;
+                letter-spacing: 0.2px;
+                text-align: left;
+            }
+            .title-meta {
+                font-size: 9.2pt;
+                font-weight: bold;
+                color: #1f2937;
+                text-align: right;
+                white-space: nowrap;
+            }
+            .meta-line {
+                font-weight: normal;
+                color: #334155;
             }
             .day-block { margin-bottom: 5mm; }
             .day-block-keep { page-break-inside: avoid; margin-bottom: 5mm; }
             .header-strip {
                 background: #f1f5f9;
-                border: 0.7pt solid #334155;
+                border: 0.8pt solid #1b365d;
                 border-bottom: none;
-                padding: 3px 6px;
-                font-size: 7.2pt;
+                padding: 3.5px 7px;
+                font-size: 9.5pt;
                 font-weight: bold;
+                color: #1b365d;
             }
             .reg-table {
                 width: 100%;
@@ -865,69 +995,68 @@ class BookingRegisterExportService
                 table-layout: fixed;
             }
             .reg-table th, .reg-table td {
-                border: 0.5pt solid #475569;
-                padding: 2px 1.5px;
+                border: 0.55pt solid #1b365d;
+                padding: 3px 2px;
                 vertical-align: middle;
             }
             .th-fixed {
-                background: #1e3a5f;
+                background: #1b365d;
                 color: #ffffff;
                 font-weight: bold;
-                font-size: 6.5pt;
+                font-size: 9.5pt;
                 text-align: center;
             }
             .th-cat {
+                background: #1b365d;
                 color: #ffffff;
                 font-weight: bold;
-                font-size: 6pt;
+                font-size: 7.4pt;
                 text-align: center;
-                padding: 2px 1px;
+                padding: 3px 1px;
             }
             .th-grp {
-                background: #e2e8f0;
+                background: #eaf0f6;
                 color: #0f172a;
                 font-weight: bold;
-                font-size: 5.8pt;
+                font-size: 6.7pt;
                 text-align: center;
-                padding: 2px 1px;
+                padding: 3px 1px;
             }
             .th-var {
-                background: #f1f5f9;
-                color: #334155;
+                background: #ffffff;
+                color: #0f172a;
                 font-weight: bold;
-                font-size: 5.6pt;
+                font-size: 6.7pt;
                 text-align: center;
-                padding: 1.5px 1px;
+                padding: 2.5px 1px;
             }
-            .td-sr { font-size: 6.2pt; text-align: center; color: #334155; }
-            .td-area { font-size: 6.2pt; color: #334155; overflow: hidden; }
-            .td-amt { font-size: 6.4pt; text-align: right; font-weight: bold; padding-right: 2px; }
-            .td-party { font-size: 6.6pt; font-weight: bold; padding-left: 2px; text-align: left; overflow: hidden; }
-            .td-qty { font-size: 6.4pt; text-align: center; font-weight: bold; }
-            .td-row-total { font-size: 6.4pt; text-align: center; font-weight: bold; background: #eef2f6; }
+            .td-amt { font-size: 9.5pt; text-align: right; font-weight: bold; padding-right: 3px; background: #ffffff; }
+            .td-party { font-size: 10pt; font-weight: bold; padding-left: 4px; text-align: left; overflow: hidden; background: #ffffff; }
+            .td-qty { font-size: 9.5pt; text-align: center; font-weight: bold; background: #ffffff; }
             .qty-loose { color: #1d4ed8; }
-            .row-alt td { background: #f8fafc; }
-            .row-alt .td-row-total { background: #e2e8f0; }
+            .row-alt td { background: #ffffff; }
             .subtotal-row td {
-                background: #e8eef5;
+                background: #eaf0f6;
                 font-weight: bold;
-                font-size: 6.5pt;
-                border-top: 1pt solid #0f172a;
+                font-size: 9.5pt;
+                border-top: 1.2pt solid #1b365d;
+                padding: 4px 2px;
             }
             .grand-row td {
                 background: #dbeafe;
                 color: #0a2d6b;
                 font-weight: bold;
-                font-size: 6.8pt;
-                border-top: 1.2pt solid #0a2d6b;
-                border-bottom: 1.2pt solid #0a2d6b;
+                font-size: 10pt;
+                border-top: 1.4pt solid #0a2d6b;
+                border-bottom: 1.4pt solid #0a2d6b;
+                padding: 4px 2px;
             }
             .empty-box {
                 border: 0.7pt solid #cbd5e1;
                 padding: 20px;
                 text-align: center;
                 color: #64748b;
-                font-size: 9pt;
+                font-size: 10pt;
             }
         ';
     }
@@ -937,41 +1066,42 @@ class BookingRegisterExportService
         $blockClass = $keepTogether ? 'day-block-keep' : 'day-block';
         $dateLabel = Carbon::parse($day['date'])->format('d-M-Y (D)');
         $colCount = count($colSlice);
-        $partyW = 54.0;
-        $amtW = 14.0;
+        $partyW = 64.0;
+        $amtW = 19.0;
         $skuW = $colCount > 0 ? round((285.0 - $partyW - $amtW) / $colCount, 2) : 10.0;
 
         $html = '<div class="' . $blockClass . '">';
-        $html .= '<div class="title-banner">' . e(strtoupper($dataset['tenant_name'])) . ' — WHOLESALE ORDER SHEET' . e($chunkLabel) . '</div>';
-        $html .= '<div class="header-strip">'
-            . '<span>Name: ' . e($dataset['executive_name']) . '</span>'
-            . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Beat: ' . e($dataset['beat_label']) . '</span>'
-            . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Date: ' . e($dateLabel) . '</span>'
-            . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Orders: ' . count($day['rows']) . '</span>'
-            . '</div>';
+        $html .= '<table class="title-table"><tr>'
+            . '<td class="title-main">' . e(strtoupper($dataset['tenant_name'])) . ' — ORDER SHEET' . e($chunkLabel) . '</td>'
+            . '<td class="title-meta">'
+            . 'Name: <span class="meta-line">' . e($dataset['executive_name']) . '</span>'
+            . ' &nbsp;&nbsp;&nbsp; Beat: <span class="meta-line">' . e($dataset['beat_label']) . '</span>'
+            . ' &nbsp;&nbsp;&nbsp; Date: <span class="meta-line">' . e($dateLabel) . '</span>'
+            . '</td></tr></table>';
 
         $html .= '<table class="reg-table"><thead>';
-        // Row 1: Category Group Headers
+        // Row 1: Category Group Headers (clean uniform navy #1b365d matching reference sheet)
         $html .= '<tr>';
-        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $partyW . 'mm; text-align:left; padding-left:3px;">Party / Shop Name</th>';
+        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $partyW . 'mm; text-align:left; padding-left:5px;">Party / Shop Name</th>';
         $html .= '<th class="th-fixed" rowspan="3" style="width:' . $amtW . 'mm;">Amount<br/>(₹)</th>';
         foreach ($this->buildCategorySpans($colSlice) as $span) {
-            $bg = preg_match('/^#[0-9A-Fa-f]{6}$/', $span['color_hex']) ? $span['color_hex'] : '#2b4c7e';
-            $html .= '<th class="th-cat" colspan="' . $span['count'] . '" style="background:' . e($bg) . ';">' . e($span['name']) . '</th>';
+            $html .= '<th class="th-cat" colspan="' . $span['count'] . '">' . e($span['name']) . '</th>';
         }
         $html .= '</tr>';
 
-        // Row 2: Product Group Labels
+        // Row 2: Product Group Labels (merged & centered for repeated product names)
         $html .= '<tr>';
-        foreach ($colSlice as $prod) {
-            $html .= '<th class="th-grp" style="width:' . $skuW . 'mm;">' . e($prod['report_group_label']) . '</th>';
+        foreach ($this->buildGroupSpans($colSlice) as $span) {
+            $w = round($skuW * $span['count'], 2);
+            $colspanAttr = $span['count'] > 1 ? ' colspan="' . $span['count'] . '"' : '';
+            $html .= '<th class="th-grp"' . $colspanAttr . ' style="width:' . $w . 'mm;">' . e($span['name']) . '</th>';
         }
         $html .= '</tr>';
 
         // Row 3: Variant / Pack Size Labels
         $html .= '<tr>';
         foreach ($colSlice as $prod) {
-            $html .= '<th class="th-var" style="width:' . $skuW . 'mm;">' . e($prod['variant_label']) . '</th>';
+            $html .= '<th class="th-var" style="width:' . $skuW . 'mm;">' . nl2br(e($prod['variant_label'])) . '</th>';
         }
         $html .= '</tr></thead><tbody>';
 
@@ -1009,8 +1139,8 @@ class BookingRegisterExportService
     protected function renderPdfGrandTotalBlock(array $dataset, array $colSlice, string $chunkLabel): string
     {
         $colCount = count($colSlice);
-        $partyW = 54.0;
-        $amtW = 14.0;
+        $partyW = 64.0;
+        $amtW = 19.0;
         $skuW = $colCount > 0 ? round((285.0 - $partyW - $amtW) / $colCount, 2) : 10.0;
 
         $html = '<div class="day-block-keep">';
@@ -1023,7 +1153,7 @@ class BookingRegisterExportService
         $html .= '<th class="th-fixed" style="width:' . $partyW . 'mm; text-align:left; padding-left:3px;">Summary</th>';
         $html .= '<th class="th-fixed" style="width:' . $amtW . 'mm;">Total (₹)</th>';
         foreach ($colSlice as $prod) {
-            $html .= '<th class="th-grp" style="width:' . $skuW . 'mm;">' . e($prod['report_group_label']) . '<br/>' . e($prod['variant_label']) . '</th>';
+            $html .= '<th class="th-grp" style="width:' . $skuW . 'mm;">' . e($prod['report_group_label']) . '<br/>' . nl2br(e($prod['variant_label'])) . '</th>';
         }
         $html .= '</tr></thead><tbody><tr class="grand-row">';
         $html .= '<td style="text-align:left; padding-left:3px;">' . $dataset['total_orders'] . ' Orders Total</td>';

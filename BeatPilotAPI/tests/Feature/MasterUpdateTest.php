@@ -116,25 +116,19 @@ class MasterUpdateTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Attempted rename must fail with 422
+        // Renaming a product with past bookings is allowed (past booking_items keep their snapshot)
         $this->actingAs($mgr)
             ->putJson("/api/v1/master/products/{$locked->id}", [
-                'name' => 'Hacked Rename',
-                'unit' => 'bag',
-                'sort_order' => 9,
-            ])
-            ->assertStatus(422);
-
-        // Non-name update keeps existing name and succeeds
-        $this->actingAs($mgr)
-            ->putJson("/api/v1/master/products/{$locked->id}", [
-                'name' => $locked->name,
+                'name' => 'Super Cake 140 g',
                 'unit' => 'tin',
                 'sort_order' => 9,
+                'is_active' => false,
             ])
             ->assertStatus(200)
+            ->assertJsonPath('data.name', 'Super Cake 140 g')
             ->assertJsonPath('data.unit', 'tin')
-            ->assertJsonPath('data.sort_order', 9);
+            ->assertJsonPath('data.sort_order', 9)
+            ->assertJsonPath('data.is_active', false);
     }
 
     public function test_manager_can_update_party_and_executive(): void

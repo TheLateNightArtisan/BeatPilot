@@ -60,8 +60,7 @@ class ProductResource extends Resource
                     ->label('Product Name')
                     ->required()
                     ->maxLength(150)
-                    ->disabled(fn (?Product $record) => (bool) $record?->has_bookings)
-                    ->helperText(fn (?Product $record) => $record?->has_bookings ? '🔒 Permanently locked: this product has recorded bookings in the financial year database and cannot be renamed.' : 'Standard commercial product name.'),
+                    ->helperText('You can rename products anytime (e.g. 150 g → 140 g); past orders keep their saved snapshot name.'),
                 TextInput::make('short_name')
                     ->label('Short Print Label (Optional)')
                     ->placeholder('e.g. Yellow Pow 500g')
