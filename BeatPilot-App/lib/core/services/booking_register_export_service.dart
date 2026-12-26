@@ -366,6 +366,7 @@ class BookingRegisterExportService {
         }
         currentPage.add(
           _pdfDayBlock(
+            tenantName: tenantName,
             day: day,
             colSlice: colSlice,
             hasArea: hasArea,
@@ -455,17 +456,15 @@ class BookingRegisterExportService {
     );
   }
 
-  static Map<int, pw.TableColumnWidth> _pdfColWidths(int skuCount, bool hasArea) {
-    final double areaPt = hasArea ? 48.0 : 0.0;
-    const double amtPt = 44.0;
-    final double partyPt = hasArea ? 108.0 : 136.0;
-    final double skuPt = skuCount > 0 ? ((807.0 - areaPt - amtPt - partyPt) / skuCount) : 30.0;
+  static Map<int, pw.TableColumnWidth> _pdfColWidths(int skuCount) {
+    const double partyPt = 168.0;
+    const double amtPt = 46.0;
+    final double skuPt = skuCount > 0 ? ((807.0 - partyPt - amtPt) / skuCount) : 30.0;
 
     final Map<int, pw.TableColumnWidth> map = {};
     int idx = 0;
-    if (hasArea) map[idx++] = pw.FixedColumnWidth(areaPt);
+    map[idx++] = const pw.FixedColumnWidth(partyPt);
     map[idx++] = const pw.FixedColumnWidth(amtPt);
-    map[idx++] = pw.FixedColumnWidth(partyPt);
     for (int i = 0; i < skuCount; i++) {
       map[idx++] = pw.FixedColumnWidth(skuPt);
     }
@@ -473,6 +472,7 @@ class BookingRegisterExportService {
   }
 
   static pw.Widget _pdfDayBlock({
+    required String tenantName,
     required RegisterDaySection day,
     required List<RegisterProductCol> colSlice,
     required bool hasArea,
@@ -484,21 +484,20 @@ class BookingRegisterExportService {
         ? DateFormat('dd-MMM-yyyy (EEE)').format(DateTime.parse(day.date))
         : day.date;
 
-    final colWidths = _pdfColWidths(colSlice.length, hasArea);
+    final colWidths = _pdfColWidths(colSlice.length);
     final rows = <pw.TableRow>[];
 
-    // Header Row
+    // Header Row (Party Name first, no Area column, no Total column)
     rows.add(
       pw.TableRow(
         decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFF1F5F9)),
         children: [
-          if (hasArea)
-            pw.Container(
-              height: 74,
-              alignment: pw.Alignment.center,
-              padding: const pw.EdgeInsets.all(2),
-              child: pw.Text('AREA', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold)),
-            ),
+          pw.Container(
+            height: 74,
+            alignment: pw.Alignment.bottomLeft,
+            padding: const pw.EdgeInsets.fromLTRB(4, 2, 2, 4),
+            child: pw.Text('Party Name', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
+          ),
           pw.Container(
             height: 74,
             alignment: pw.Alignment.center,
@@ -506,12 +505,6 @@ class BookingRegisterExportService {
             child: pw.Text('Amount\n(Rs.)',
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold)),
-          ),
-          pw.Container(
-            height: 74,
-            alignment: pw.Alignment.bottomLeft,
-            padding: const pw.EdgeInsets.fromLTRB(4, 2, 2, 4),
-            child: pw.Text('Party Name', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
           ),
           ...colSlice.map(
             (prod) => pw.Container(
@@ -545,28 +538,19 @@ class BookingRegisterExportService {
         pw.TableRow(
           decoration: i.isOdd ? pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)) : null,
           children: [
-            if (hasArea)
-              pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 2, vertical: 3),
-                child: pw.Text(
-                  r['area_name']?.toString() ?? '-',
-                  maxLines: 1,
-                  style: const pw.TextStyle(fontSize: 6.5),
-                ),
-              ),
             pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+              padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
               child: pw.Text(
-                amt > 0 ? formatInrPlain(amt) : '-',
-                textAlign: pw.TextAlign.right,
+                r['party_name']?.toString() ?? 'Retailer',
+                maxLines: 1,
                 style: pw.TextStyle(fontSize: 6.8, fontWeight: pw.FontWeight.bold),
               ),
             ),
             pw.Padding(
               padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
               child: pw.Text(
-                r['party_name']?.toString() ?? 'Retailer',
-                maxLines: 1,
+                amt > 0 ? formatInrPlain(amt) : '-',
+                textAlign: pw.TextAlign.right,
                 style: pw.TextStyle(fontSize: 6.8, fontWeight: pw.FontWeight.bold),
               ),
             ),
@@ -597,25 +581,18 @@ class BookingRegisterExportService {
       pw.TableRow(
         decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFFEF3C7)),
         children: [
-          if (hasArea)
-            pw.Padding(
-              padding: const pw.EdgeInsets.all(3),
-              child: pw.Text('Total',
-                  textAlign: pw.TextAlign.center,
-                  style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold)),
-            ),
           pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
             child: pw.Text(
-              'Rs.${formatInrPlain(day.totalAmount)}',
-              textAlign: pw.TextAlign.right,
+              'TOTAL (${day.rows.length} Parties)',
               style: pw.TextStyle(fontSize: 6.8, fontWeight: pw.FontWeight.bold),
             ),
           ),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
             child: pw.Text(
-              '${day.rows.length} Parties Total',
+              'Rs.${formatInrPlain(day.totalAmount)}',
+              textAlign: pw.TextAlign.right,
               style: pw.TextStyle(fontSize: 6.8, fontWeight: pw.FontWeight.bold),
             ),
           ),
@@ -637,6 +614,15 @@ class BookingRegisterExportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          color: PdfColor.fromInt(0xFF1E3A5F),
+          child: pw.Text(
+            '${tenantName.toUpperCase()} - WHOLESALE ORDER SHEET$chunkTag',
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+          ),
+        ),
         _pdfHeaderStrip(
           dateLabel: dateFmt,
           beatLabel: beatLabel,
@@ -664,7 +650,7 @@ class BookingRegisterExportService {
     required int totalOrders,
     required String chunkTag,
   }) {
-    final colWidths = _pdfColWidths(colSlice.length, hasArea);
+    final colWidths = _pdfColWidths(colSlice.length);
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
@@ -690,24 +676,18 @@ class BookingRegisterExportService {
             pw.TableRow(
               decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFF1F5F9)),
               children: [
-                if (hasArea)
-                  pw.Container(
-                    height: 68,
-                    alignment: pw.Alignment.center,
-                    child: pw.Text('Summary', style: pw.TextStyle(fontSize: 6.8, fontWeight: pw.FontWeight.bold)),
-                  ),
+                pw.Container(
+                  height: 68,
+                  alignment: pw.Alignment.bottomLeft,
+                  padding: const pw.EdgeInsets.fromLTRB(4, 2, 2, 4),
+                  child: pw.Text('Item Totals', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold)),
+                ),
                 pw.Container(
                   height: 68,
                   alignment: pw.Alignment.center,
                   child: pw.Text('Total\n(Rs.)',
                       textAlign: pw.TextAlign.center,
                       style: pw.TextStyle(fontSize: 6.8, fontWeight: pw.FontWeight.bold)),
-                ),
-                pw.Container(
-                  height: 68,
-                  alignment: pw.Alignment.bottomLeft,
-                  padding: const pw.EdgeInsets.fromLTRB(4, 2, 2, 4),
-                  child: pw.Text('Item Totals', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold)),
                 ),
                 ...colSlice.map(
                   (prod) => pw.Container(
@@ -733,25 +713,18 @@ class BookingRegisterExportService {
             pw.TableRow(
               decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFDBEAFE)),
               children: [
-                if (hasArea)
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.all(3),
-                    child: pw.Text('ALL',
-                        textAlign: pw.TextAlign.center,
-                        style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold)),
-                  ),
                 pw.Padding(
                   padding: const pw.EdgeInsets.all(3),
                   child: pw.Text(
-                    'Rs.${formatInrPlain(grandAmount)}',
-                    textAlign: pw.TextAlign.right,
+                    '$totalOrders Orders Total',
                     style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
                   ),
                 ),
                 pw.Padding(
                   padding: const pw.EdgeInsets.all(3),
                   child: pw.Text(
-                    '$totalOrders Orders Total',
+                    'Rs.${formatInrPlain(grandAmount)}',
+                    textAlign: pw.TextAlign.right,
                     style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
                   ),
                 ),
@@ -806,7 +779,7 @@ class BookingRegisterExportService {
       return res;
     }
 
-    final fixedCols = hasArea ? 3 : 2;
+    const fixedCols = 2; // Party Name first, Amount (INR) second
     final totalCols = math.max(1, fixedCols + columns.length);
     final lastCol = colLetter(totalCols);
 
@@ -831,8 +804,8 @@ class BookingRegisterExportService {
     String formulaCell(int col, int r, String formula, {int style = 6}) =>
         '<c r="${colLetter(col)}$r" s="$style"><f>$formula</f></c>';
 
-    // Title
-    addRow([strCell(1, rowNum, '$tenantName — Booking & Collection Register ($fromDate to $toDate)', style: 1)]);
+    // Title (uses dynamic vendor name)
+    addRow([strCell(1, rowNum, '${tenantName.toUpperCase()} — WHOLESALE ORDER SHEET ($fromDate to $toDate)', style: 1)]);
     merges.add('A1:${lastCol}1');
     addRow([strCell(1, rowNum, 'Executive: $executiveName  |  Beat: $beatLabel  |  Orders: $totalOrders', style: 0)]);
     merges.add('A2:${lastCol}2');
@@ -842,20 +815,19 @@ class BookingRegisterExportService {
       addRow([strCell(1, rowNum, 'No active bookings found for selected period.', style: 0)]);
     } else {
       final dayTotalRefs = <String>[];
-      final amtColIdx = hasArea ? 2 : 1;
+      const amtColIdx = 2;
       final amtLetter = colLetter(amtColIdx);
-      final partyColIdx = hasArea ? 3 : 2;
+      const partyColIdx = 1;
 
       for (final day in days) {
         addRow([strCell(1, rowNum, 'Date: ${day.date}  |  Beat: $beatLabel  |  Executive: $executiveName', style: 2)]);
         merges.add('A${rowNum - 1}:$lastCol${rowNum - 1}');
 
-        // Rotated Headers
+        // Rotated Headers (Party Name first, Amount second, SKUs next)
         final headerCells = <String>[];
         int c = 1;
-        if (hasArea) headerCells.add(strCell(c++, rowNum, 'AREA', style: 2));
-        headerCells.add(strCell(c++, rowNum, 'Amount (INR)', style: 2));
         headerCells.add(strCell(c++, rowNum, 'Party Name', style: 2));
+        headerCells.add(strCell(c++, rowNum, 'Amount (INR)', style: 2));
         for (final p in columns) {
           headerCells.add(strCell(c++, rowNum, p.label, style: 3));
         }
@@ -865,9 +837,8 @@ class BookingRegisterExportService {
         for (final r in day.rows) {
           final cells = <String>[];
           int cc = 1;
-          if (hasArea) cells.add(strCell(cc++, rowNum, r['area_name']?.toString() ?? '-', style: 0));
-          cells.add(numCell(cc++, rowNum, r['collection_amount'] as double, style: 4));
           cells.add(strCell(cc++, rowNum, r['party_name']?.toString() ?? 'Retailer', style: 0));
+          cells.add(numCell(cc++, rowNum, r['collection_amount'] as double, style: 4));
 
           final items = r['items'] as Map<String, RegisterQtyPair>;
           for (final p in columns) {
@@ -884,9 +855,8 @@ class BookingRegisterExportService {
         // Day Subtotal Row
         dayTotalRefs.add('$amtLetter$rowNum');
         final subCells = <String>[];
-        if (hasArea) subCells.add(strCell(1, rowNum, 'Day Total', style: 6));
+        subCells.add(strCell(partyColIdx, rowNum, 'TOTAL (${day.rows.length} Parties)', style: 6));
         subCells.add(formulaCell(amtColIdx, rowNum, 'SUM($amtLetter$firstDataRow:$amtLetter$lastDataRow)', style: 6));
-        subCells.add(strCell(partyColIdx, rowNum, '${day.rows.length} Parties Total', style: 6));
         int sc = fixedCols + 1;
         for (final p in columns) {
           final t = day.totals[p.id] ?? const RegisterQtyPair();
@@ -898,9 +868,8 @@ class BookingRegisterExportService {
 
       if (days.length > 1) {
         final gCells = <String>[];
-        if (hasArea) gCells.add(strCell(1, rowNum, 'GRAND TOTAL', style: 7));
-        gCells.add(formulaCell(amtColIdx, rowNum, 'SUM(${dayTotalRefs.join(',')})', style: 7));
         gCells.add(strCell(partyColIdx, rowNum, 'Period Grand Total ($totalOrders Orders)', style: 7));
+        gCells.add(formulaCell(amtColIdx, rowNum, 'SUM(${dayTotalRefs.join(',')})', style: 7));
         int gc = fixedCols + 1;
         for (final p in columns) {
           final gt = grandTotals[p.id] ?? const RegisterQtyPair();
@@ -910,12 +879,11 @@ class BookingRegisterExportService {
       }
     }
 
-    // Col widths XML
+    // Col widths XML (wider Party Name column)
     final sbCols = StringBuffer('<cols>');
     int cw = 1;
-    if (hasArea) sbCols.write('<col min="$cw" max="${cw++}" width="14" customWidth="1"/>');
+    sbCols.write('<col min="$cw" max="${cw++}" width="36" customWidth="1"/>');
     sbCols.write('<col min="$cw" max="${cw++}" width="13" customWidth="1"/>');
-    sbCols.write('<col min="$cw" max="${cw++}" width="26" customWidth="1"/>');
     for (int i = 0; i < columns.length; i++) {
       sbCols.write('<col min="$cw" max="${cw++}" width="8" customWidth="1"/>');
     }
