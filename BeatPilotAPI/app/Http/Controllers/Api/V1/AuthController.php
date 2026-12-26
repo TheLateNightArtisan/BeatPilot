@@ -141,7 +141,7 @@ class AuthController extends Controller
             return $this->error('USER_INACTIVE', 'This user account has been deactivated.', [], 403);
         }
 
-        if ($user->tenant && $user->tenant->status === 'inactive') {
+        if ($user->tenant && $user->tenant->status !== 'active') {
             return $this->error('TENANT_INACTIVE', 'This vendor account has been deactivated.', [], 403);
         }
 
@@ -215,7 +215,7 @@ class AuthController extends Controller
             return $this->error('USER_INACTIVE', 'This user account has been deactivated.', [], 403);
         }
 
-        if ($user->tenant && $user->tenant->status === 'inactive') {
+        if ($user->tenant && $user->tenant->status !== 'active') {
             return $this->error('TENANT_INACTIVE', 'This vendor account has been deactivated.', [], 403);
         }
 
