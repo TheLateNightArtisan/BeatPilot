@@ -1,28 +1,16 @@
-name: Build BeatPilot Production APK
+name: Build BeatPilot Demo APK
 
 on:
   workflow_dispatch:
     inputs:
-      google_services_json_b64:
-        description: 'Optional Base64-encoded google-services.json'
-        required: false
-        default: ''
-      api_base_url:
-        description: 'API Base URL for the build'
-        required: false
-        default: 'https://api.beatpilot.app/api/v1/'
-      demo_mode:
-        description: 'Enable embedded offline Demo Showcase Mode (true/false)'
-        required: false
-        default: 'false'
       create_release:
-        description: 'Attach built APKs to a GitHub Release (true/false)'
+        description: 'Attach built Demo APKs to a GitHub Release (true/false)'
         required: false
         default: 'false'
 
 jobs:
   build-apk:
-    name: Build Production Release APKs
+    name: Build Demo Release APKs
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,51 +42,37 @@ jobs:
           echo "build=$BUILD" >> $GITHUB_OUTPUT
           echo "Extracted App Version: $VERSION (build $BUILD)"
 
-      - name: Inject Firebase Configuration
+      - name: Use Template Firebase Config (No Production Secrets)
         working-directory: BeatPilot-App/android/app
-        env:
-          INPUT_B64: ${{ github.event.inputs.google_services_json_b64 }}
-          SECRET_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$INPUT_B64" ]; then
-            echo "Injecting google-services.json from workflow input..."
-            echo "$INPUT_B64" | base64 -d > google-services.json
-          elif [ -n "$SECRET_B64" ]; then
-            echo "Injecting google-services.json from repository secret..."
-            echo "$SECRET_B64" | base64 -d > google-services.json
-          else
-            echo "Using template google-services.json.example..."
-            cp google-services.json.example google-services.json
-          fi
+          echo "Using sanitized template google-services.json.example for Demo build..."
+          cp google-services.json.example google-services.json
 
       - name: Install Flutter Dependencies
         working-directory: BeatPilot-App
         run: flutter pub get
 
-      - name: Build Split & Universal Release APKs
+      - name: Build Split & Universal Demo Release APKs
         working-directory: BeatPilot-App
-        env:
-          API_URL: ${{ github.event.inputs.api_base_url || 'https://api.beatpilot.app/api/v1/' }}
-          DEMO_FLAG: ${{ github.event.inputs.demo_mode || 'false' }}
         run: |
-          echo "Building with API Base URL: $API_URL (DEMO_MODE=$DEMO_FLAG)"
-          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL" --dart-define=DEMO_MODE="$DEMO_FLAG" || (echo "Retrying split APK build after 10s..." && sleep 10 && flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL" --dart-define=DEMO_MODE="$DEMO_FLAG")
-          flutter build apk --release --dart-define=API_BASE_URL="$API_URL" --dart-define=DEMO_MODE="$DEMO_FLAG" || (echo "Retrying universal APK build after 10s..." && sleep 10 && flutter build apk --release --dart-define=API_BASE_URL="$API_URL" --dart-define=DEMO_MODE="$DEMO_FLAG")
+          echo "Building Demo-Only APKs (DEMO_MODE=true, placeholder API URL — no production data)"
+          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="https://api.beatpilot.app/api/v1/" --dart-define=DEMO_MODE=true || (echo "Retrying split APK build after 10s..." && sleep 10 && flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="https://api.beatpilot.app/api/v1/" --dart-define=DEMO_MODE=true)
+          flutter build apk --release --dart-define=API_BASE_URL="https://api.beatpilot.app/api/v1/" --dart-define=DEMO_MODE=true || (echo "Retrying universal APK build after 10s..." && sleep 10 && flutter build apk --release --dart-define=API_BASE_URL="https://api.beatpilot.app/api/v1/" --dart-define=DEMO_MODE=true)
 
-      - name: Upload Release APKs
+      - name: Upload Demo Release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: beatpilot-production-apks
+          name: beatpilot-demo-apks
           path: BeatPilot-App/build/app/outputs/flutter-apk/*.apk
           retention-days: 14
 
-      - name: Create Public GitHub Release
+      - name: Create Public GitHub Demo Release
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' && github.event.inputs.create_release == 'true'
         with:
           files: BeatPilot-App/build/app/outputs/flutter-apk/*.apk
-          tag_name: v${{ steps.app_version.outputs.version }}-build-${{ github.run_number }}
-          name: BeatPilot Production Release v${{ steps.app_version.outputs.version }} (Build ${{ github.run_number }})
+          tag_name: v${{ steps.app_version.outputs.version }}-demo-${{ github.run_number }}
+          name: BeatPilot Demo Release v${{ steps.app_version.outputs.version }} (Build ${{ github.run_number }})
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
