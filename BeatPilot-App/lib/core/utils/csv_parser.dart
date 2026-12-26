@@ -123,6 +123,11 @@ class CsvParser {
     final headers = table.first.map(_cleanHeader).toList();
 
     int nameCol = -1;
+    int skuCol = -1;
+    int categoryCol = -1;
+    int reportGroupCol = -1;
+    int variantCol = -1;
+    int aliasCol = -1;
     int unitCol = -1;
     int packCol = -1;
     int secUnitCol = -1;
@@ -130,9 +135,19 @@ class CsvParser {
 
     for (int i = 0; i < headers.length; i++) {
       final h = headers[i];
-      if (['product_name', 'name', 'item_name', 'product', 'item', 'title'].contains(h)) {
+      if (['product_name', 'name', 'item_name', 'product', 'item', 'title', 'full_product_name'].contains(h)) {
         nameCol = i;
-      } else if (['unit', 'order_unit', 'packaging_unit', 'uom'].contains(h)) {
+      } else if (['sku', 'product_sku', 'item_sku', 'sku_code'].contains(h)) {
+        skuCol = i;
+      } else if (['category', 'category_name', 'category_code'].contains(h)) {
+        categoryCol = i;
+      } else if (['report_group', 'report_group_label', 'sub_group', 'group'].contains(h)) {
+        reportGroupCol = i;
+      } else if (['variant_label', 'variant', 'pack_label', 'weight', 'pack_size_label'].contains(h)) {
+        variantCol = i;
+      } else if (['alias_code', 'alias', 'original_sheet_code', 'sheet_code', 'vendor_code'].contains(h)) {
+        aliasCol = i;
+      } else if (['unit', 'order_unit', 'packaging_unit', 'uom', 'pack_type'].contains(h)) {
         unitCol = i;
       } else if (['pack_size', 'pack', 'size', 'packing'].contains(h)) {
         packCol = i;
@@ -143,11 +158,14 @@ class CsvParser {
       }
     }
 
+    final isExtendedCatalog = skuCol != -1 || categoryCol != -1;
     if (nameCol == -1) nameCol = 0;
-    if (unitCol == -1 && headers.length > 1) unitCol = 1;
-    if (packCol == -1 && headers.length > 2) packCol = 2;
-    if (secUnitCol == -1 && headers.length > 3) secUnitCol = 3;
-    if (sortCol == -1 && headers.length > 4) sortCol = 4;
+    if (!isExtendedCatalog) {
+      if (unitCol == -1 && headers.length > 1) unitCol = 1;
+      if (packCol == -1 && headers.length > 2) packCol = 2;
+      if (secUnitCol == -1 && headers.length > 3) secUnitCol = 3;
+      if (sortCol == -1 && headers.length > 4) sortCol = 4;
+    }
 
     final List<Map<String, dynamic>> result = [];
 
@@ -156,10 +174,12 @@ class CsvParser {
       if (row.length <= nameCol) continue;
 
       final name = row[nameCol].trim();
+      final lowerName = name.toLowerCase();
       if (name.isEmpty ||
-          name.toLowerCase() == 'product name' ||
-          name.toLowerCase() == 'name' ||
-          name.toLowerCase() == 'item name') {
+          lowerName == 'product name' ||
+          lowerName == 'name' ||
+          lowerName == 'item name' ||
+          lowerName == 'full product name') {
         continue;
       }
 
@@ -171,8 +191,13 @@ class CsvParser {
       final secondaryUnit = (secUnitCol >= 0 && row.length > secUnitCol && row[secUnitCol].isNotEmpty)
           ? row[secUnitCol].trim()
           : 'Nos';
-      final sortStr = (sortCol >= 0 && row.length > sortCol) ? row[sortCol].trim() : '${i}';
+      final sortStr = (sortCol >= 0 && row.length > sortCol) ? row[sortCol].trim() : '$i';
       final sortOrder = int.tryParse(sortStr) ?? i;
+      final sku = (skuCol >= 0 && row.length > skuCol) ? row[skuCol].trim() : '';
+      final category = (categoryCol >= 0 && row.length > categoryCol) ? row[categoryCol].trim() : '';
+      final reportGroup = (reportGroupCol >= 0 && row.length > reportGroupCol) ? row[reportGroupCol].trim() : '';
+      final variantLabel = (variantCol >= 0 && row.length > variantCol) ? row[variantCol].trim() : '';
+      final aliasCode = (aliasCol >= 0 && row.length > aliasCol) ? row[aliasCol].trim() : '';
 
       result.add({
         'name': name,
@@ -180,6 +205,11 @@ class CsvParser {
         'pack_size': packSize,
         'secondary_unit': secondaryUnit,
         'sort_order': sortOrder,
+        if (sku.isNotEmpty) 'sku': sku,
+        if (category.isNotEmpty) 'category': category,
+        if (reportGroup.isNotEmpty) 'report_group': reportGroup,
+        if (variantLabel.isNotEmpty) 'variant_label': variantLabel,
+        if (aliasCode.isNotEmpty) 'alias_code': aliasCode,
       });
     }
 

@@ -200,4 +200,75 @@ class EnhancedBulkUploadAndTemplateReportTest extends TestCase
         $dash = $this->getJson("/api/v1/dashboard/summary?tenant_id={$tenantB->id}")->assertStatus(200);
         $this->assertEquals(0, $dash->json('data.today_bookings'));
     }
+
+    public function test_bulk_upload_products_rejects_overlong_secondary_unit_without_500(): void
+    {
+        $tenant = $this->makeTenant('LEN');
+        $admin = $this->makeUser($tenant, 'admin');
+        Sanctum::actingAs($admin);
+
+        // JSON array branch
+        $resJson = $this->postJson('/api/v1/master/products/bulk-upload', [
+            'products' => [[
+                'name' => 'Test Long Secondary Unit',
+                'unit' => 'box',
+                'pack_size' => 1,
+                'secondary_unit' => 'Nirma Active Detergent Powder 500g',
+            ]],
+        ])->assertStatus(200);
+
+        $this->assertEquals(0, $resJson->json('data.imported'));
+        $this->assertEquals(1, $resJson->json('data.skipped'));
+        $this->assertNotEmpty($resJson->json('data.errors'));
+
+        // CSV branch
+        $csv = implode("\n", [
+            'Product Name,Unit,Pack Size,Secondary Unit,Display Order',
+            'Valid Product,box,1,Nos,1',
+            'Bad Unit Length,box,1,Nirma Active Detergent Powder 500g,2',
+        ]);
+        $resCsv = $this->postJson('/api/v1/master/products/bulk-upload', [
+            'csv_text' => $csv,
+        ])->assertStatus(200);
+
+        $this->assertEquals(1, $resCsv->json('data.imported'));
+        $this->assertEquals(1, $resCsv->json('data.skipped'));
+    }
+
+    public function test_super_admin_can_bulk_upload_products_to_explicit_tenant(): void
+    {
+        $tenantA = $this->makeTenant('SUPA');
+        $tenantB = $this->makeTenant('SUPB');
+        $superAdmin = User::create([
+            'tenant_id' => null,
+            'role' => 'super_admin',
+            'name' => 'Super Admin',
+            'username' => 'sa_' . Str::random(8),
+            'password' => Hash::make('StrongPass@123'),
+            'is_active' => true,
+        ]);
+
+        Category::create([
+            'tenant_id' => $tenantB->id,
+            'name' => 'Detergent Powder',
+            'code' => 'DET_POW',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($superAdmin);
+
+        $csv = implode("\n", [
+            'SKU_Code,Category,Brand,Product_Name,Variant,Pack_Size,Pack_Type',
+            'NRM-DP-500G,Detergent Powder,Nirma,Nirma Active Powder 500g,Active,500g,Pouch',
+        ]);
+
+        $res = $this->postJson('/api/v1/master/products/bulk-upload', [
+            'tenant_id' => $tenantB->id,
+            'csv_text' => $csv,
+        ])->assertStatus(200);
+
+        $this->assertEquals(1, $res->json('data.imported'));
+        $this->assertTrue(Product::where('tenant_id', $tenantB->id)->where('sku', 'NRM-DP-500G')->exists());
+        $this->assertFalse(Product::where('tenant_id', $tenantA->id)->where('sku', 'NRM-DP-500G')->exists());
+    }
 }

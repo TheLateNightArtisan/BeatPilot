@@ -56,12 +56,20 @@ class MasterDataController extends Controller
 
     protected function resolveTenantId(Request $request): ?string
     {
-        $tenantId = $request->user()->tenant_id;
-        if (empty($tenantId) && $request->user()->isSuperAdmin()) {
+        $user = $request->user();
+        if ($user->isSuperAdmin()) {
+            $requestedTenantId = trim((string) $request->input('tenant_id', ''));
+            if ($requestedTenantId !== '') {
+                $target = Tenant::where('id', $requestedTenantId)->where('status', 'active')->first();
+                return $target ? $target->id : null;
+            }
+            if (!empty($user->tenant_id)) {
+                return $user->tenant_id;
+            }
             $firstTenant = Tenant::where('status', 'active')->first();
-            $tenantId = $firstTenant ? $firstTenant->id : null;
+            return $firstTenant ? $firstTenant->id : null;
         }
-        return $tenantId;
+        return $user->tenant_id;
     }
 
     /**
@@ -831,28 +839,79 @@ class MasterDataController extends Controller
         if ($request->filled('products') && is_array($request->input('products'))) {
             $productsList = $request->input('products');
             $importedCount = 0;
+            $skippedCount = 0;
+            $errors = [];
+            $errorRows = [];
             $maxSort = (int) Product::where('tenant_id', $tenantId)->max('sort_order');
 
-            foreach ($productsList as $p) {
+            foreach ($productsList as $idx => $p) {
+                $rowNum = $idx + 1;
                 $name = $this->sanitizeCsvValue($p['name'] ?? $p['product_name'] ?? '');
-                if (empty($name)) continue;
+                if (empty($name)) {
+                    $skippedCount++;
+                    continue;
+                }
+                if (mb_strlen($name) > 150) {
+                    $errors[] = "Row {$rowNum} ({$name}): Product name exceeds 150 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => mb_substr($name, 0, 40), 'field' => 'Product Name', 'error' => 'Max length 150 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
 
+                $unit = $this->sanitizeCsvValue($p['unit'] ?? 'box') ?? 'box';
+                if (mb_strlen($unit) > 20) {
+                    $errors[] = "Row {$rowNum} ({$name}): Unit '{$unit}' exceeds 20 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Unit', 'error' => "Unit exceeds 20 characters ('{$unit}')", 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+
+                $secondaryUnit = $this->sanitizeCsvValue($p['secondary_unit'] ?? 'Nos') ?? 'Nos';
+                if (mb_strlen($secondaryUnit) > 20) {
+                    $errors[] = "Row {$rowNum} ({$name}): Secondary unit '{$secondaryUnit}' exceeds 20 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Secondary Unit', 'error' => "Secondary unit exceeds 20 characters ('{$secondaryUnit}')", 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+
+                if (Product::where('tenant_id', $tenantId)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->exists()) {
+                    $errors[] = "Row {$rowNum} ({$name}): Product with this name already exists.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Product Name', 'error' => 'Duplicate product name', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+
+                $rawPack = $p['pack_size'] ?? '';
+                $packSize = (is_numeric($rawPack) && (int) $rawPack >= 1) ? (int) $rawPack : 1;
                 $maxSort++;
-                Product::create([
-                    'tenant_id' => $tenantId,
-                    'name' => $name,
-                    'unit' => $this->sanitizeCsvValue($p['unit'] ?? 'box') ?? 'box',
-                    'pack_size' => max(1, isset($p['pack_size']) ? (int) $p['pack_size'] : 1),
-                    'secondary_unit' => $this->sanitizeCsvValue($p['secondary_unit'] ?? 'Nos') ?? 'Nos',
-                    'sort_order' => isset($p['sort_order']) ? (int) $p['sort_order'] : $maxSort,
-                    'is_active' => true,
-                ]);
 
-                $importedCount++;
+                try {
+                    Product::create([
+                        'tenant_id' => $tenantId,
+                        'name' => $name,
+                        'unit' => $unit,
+                        'pack_size' => $packSize,
+                        'secondary_unit' => $secondaryUnit,
+                        'sort_order' => isset($p['sort_order']) ? (int) $p['sort_order'] : $maxSort,
+                        'is_active' => true,
+                    ]);
+                    $importedCount++;
+                } catch (\Throwable $e) {
+                    $errors[] = "Row {$rowNum} ({$name}): Unable to save record due to a validation or duplicate conflict.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Record', 'error' => 'Validation or duplicate conflict', 'raw' => $name];
+                    $skippedCount++;
+                }
             }
+
+            $errorReportId = $this->storeBulkErrorReport($tenantId, 'products', $errorRows);
 
             return $this->successResponse([
                 'imported' => $importedCount,
+                'skipped' => $skippedCount,
+                'errors' => $errors,
+                'error_rows' => $errorRows,
+                'error_report_id' => $errorReportId,
+                'error_report_url' => $errorReportId ? url("/api/v1/master/bulk-upload/errors/{$errorReportId}") : null,
             ], "Successfully imported {$importedCount} products.");
         }
 
@@ -890,7 +949,7 @@ class MasterDataController extends Controller
                 $variantCol = $colIdx;
             } elseif (in_array($header, ['alias_code', 'alias', 'original_sheet_code', 'sheet_code', 'vendor_code'], true)) {
                 $aliasCol = $colIdx;
-            } elseif (in_array($header, ['unit', 'order_unit', 'packaging_unit', 'uom'], true)) {
+            } elseif (in_array($header, ['unit', 'order_unit', 'packaging_unit', 'uom', 'pack_type'], true)) {
                 $unitCol = $colIdx;
             } elseif (in_array($header, ['pack_size', 'pack', 'size', 'packing'], true)) {
                 $packCol = $colIdx;
@@ -902,10 +961,10 @@ class MasterDataController extends Controller
         }
 
         if ($nameCol === -1) $nameCol = 0;
-        if ($unitCol === -1 && $skuCol === -1 && count($headers) > 1) $unitCol = 1;
-        if ($packCol === -1 && $skuCol === -1 && count($headers) > 2) $packCol = 2;
-        if ($secUnitCol === -1 && $skuCol === -1 && count($headers) > 3) $secUnitCol = 3;
-        if ($sortCol === -1 && $skuCol === -1 && count($headers) > 4) $sortCol = 4;
+        if ($unitCol === -1 && $skuCol === -1 && $categoryCol === -1 && count($headers) > 1) $unitCol = 1;
+        if ($packCol === -1 && $skuCol === -1 && $categoryCol === -1 && count($headers) > 2) $packCol = 2;
+        if ($secUnitCol === -1 && $skuCol === -1 && $categoryCol === -1 && count($headers) > 3) $secUnitCol = 3;
+        if ($sortCol === -1 && $skuCol === -1 && $categoryCol === -1 && count($headers) > 4) $sortCol = 4;
 
         // Index existing active categories for fast validation & lookup
         $categoriesByKey = [];
@@ -933,6 +992,14 @@ class MasterDataController extends Controller
 
             $name = $this->sanitizeCsvValue($row[$nameCol] ?? '');
             if (empty($name) || in_array(strtolower($name), ['product name', 'name', 'item name', 'full product name'], true)) {
+                $skipped++;
+                continue;
+            }
+
+            if (mb_strlen($name) > 150) {
+                $msg = "Row {$rowNum} ({$name}): Product name exceeds 150 characters.";
+                $errors[] = $msg;
+                $errorRows[] = ['row' => $rowNum, 'identifier' => mb_substr($name, 0, 40), 'field' => 'Product Name', 'error' => 'Max length 150 characters', 'raw' => $rawJoined];
                 $skipped++;
                 continue;
             }
@@ -986,18 +1053,51 @@ class MasterDataController extends Controller
             }
 
             $unit = ($unitCol >= 0 && !empty($row[$unitCol])) ? ($this->sanitizeCsvValue($row[$unitCol]) ?? 'box') : 'box';
-            $rawPack = ($packCol >= 0) ? trim((string) ($row[$packCol] ?? '')) : '';
-            if ($rawPack !== '' && (!is_numeric($rawPack) || (int) $rawPack < 1)) {
-                $msg = "Row {$rowNum} ({$name}): Pack Size must be a positive integer.";
+            if (mb_strlen($unit) > 20) {
+                $msg = "Row {$rowNum} ({$name}): Unit '{$unit}' exceeds 20 characters.";
                 $errors[] = $msg;
-                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Pack Size', 'error' => "Invalid pack size '{$rawPack}' (must be >= 1)", 'raw' => $rawJoined];
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Unit', 'error' => "Unit exceeds 20 characters ('{$unit}')", 'raw' => $rawJoined];
                 $skipped++;
                 continue;
             }
-            $packSize = $rawPack !== '' ? (int) $rawPack : 1;
-            $secondaryUnit = ($secUnitCol >= 0 && !empty($row[$secUnitCol])) ? ($this->sanitizeCsvValue($row[$secUnitCol]) ?? 'Nos') : 'Nos';
+
+            $rawPack = ($packCol >= 0) ? trim((string) ($row[$packCol] ?? '')) : '';
             $reportGroupLabel = ($reportGroupCol >= 0 && !empty($row[$reportGroupCol])) ? $this->sanitizeCsvValue($row[$reportGroupCol]) : null;
             $variantLabel = ($variantCol >= 0 && !empty($row[$variantCol])) ? $this->sanitizeCsvValue($row[$variantCol]) : null;
+            $packSize = 1;
+            if ($rawPack !== '') {
+                if (is_numeric($rawPack)) {
+                    if ((int) $rawPack < 1) {
+                        $msg = "Row {$rowNum} ({$name}): Pack Size must be a positive integer.";
+                        $errors[] = $msg;
+                        $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Pack Size', 'error' => "Invalid pack size '{$rawPack}' (must be >= 1)", 'raw' => $rawJoined];
+                        $skipped++;
+                        continue;
+                    }
+                    $packSize = (int) $rawPack;
+                } elseif ($skuCol >= 0) {
+                    // External SKU sheets often put weight/size labels (e.g. "500g", "1L") in Pack_Size
+                    if ($variantLabel === null) {
+                        $variantLabel = $this->sanitizeCsvValue($rawPack);
+                    }
+                    $packSize = 1;
+                } else {
+                    $msg = "Row {$rowNum} ({$name}): Pack Size must be a positive integer.";
+                    $errors[] = $msg;
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Pack Size', 'error' => "Invalid pack size '{$rawPack}' (must be >= 1)", 'raw' => $rawJoined];
+                    $skipped++;
+                    continue;
+                }
+            }
+
+            $secondaryUnit = ($secUnitCol >= 0 && !empty($row[$secUnitCol])) ? ($this->sanitizeCsvValue($row[$secUnitCol]) ?? 'Nos') : 'Nos';
+            if (mb_strlen($secondaryUnit) > 20) {
+                $msg = "Row {$rowNum} ({$name}): Secondary unit '{$secondaryUnit}' exceeds 20 characters.";
+                $errors[] = $msg;
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Secondary Unit', 'error' => "Secondary unit exceeds 20 characters ('{$secondaryUnit}')", 'raw' => $rawJoined];
+                $skipped++;
+                continue;
+            }
 
             $currentSort++;
             $sortOrder = ($sortCol >= 0 && !empty($row[$sortCol])) ? (int) trim($row[$sortCol]) : $currentSort;
