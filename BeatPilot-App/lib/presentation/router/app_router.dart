@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/models/booking_draft.dart';
+import '../providers/auth_provider.dart';
 import '../providers/sync_provider.dart';
 import '../screens/admin/admin_dashboard_screen.dart';
 import '../screens/auth/login_screen.dart';
@@ -34,6 +36,95 @@ int _resolveBottomNavIndex(String path) {
   return 0;
 }
 
+String _resolveHomeRoute(String? role) {
+  if (role == 'super_admin' || role == 'admin') return '/admin';
+  if (role == 'manager') return '/manager';
+  return '/executive';
+}
+
+/// Resolves the logical parent route when Android back is pressed on a route with an empty stack.
+String? _resolveFallbackParentRoute(String path, String? role) {
+  final home = _resolveHomeRoute(role);
+  if (path == '/executive' || path == '/manager' || path == '/admin' || path == '/login') {
+    return null; // Already at a root screen
+  }
+  if (path.startsWith('/executive/new/review')) return '/executive/new/products';
+  if (path.startsWith('/executive/new/products')) return '/executive/new/party';
+  if (path.startsWith('/executive/new/party')) return home;
+  if (path.startsWith('/executive/booking/')) return '/executive/history';
+  return home;
+}
+
+class _AndroidBackGuard extends ConsumerStatefulWidget {
+  final String currentPath;
+  final Widget child;
+
+  const _AndroidBackGuard({
+    required this.currentPath,
+    required this.child,
+  });
+
+  @override
+  ConsumerState<_AndroidBackGuard> createState() => _AndroidBackGuardState();
+}
+
+class _AndroidBackGuardState extends ConsumerState<_AndroidBackGuard> {
+  DateTime? _lastBackPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final role = ref.watch(authNotifierProvider).role;
+
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+
+        // 1. Dismiss any open modal bottom sheet / dialog on the root navigator first
+        final rootNav = rootNavigatorKey.currentState;
+        if (rootNav != null && rootNav.canPop()) {
+          rootNav.pop();
+          return;
+        }
+
+        // 2. Pop within the shell navigator stack if there is a previous screen
+        final shellNav = shellNavigatorKey.currentState;
+        if (shellNav != null && shellNav.canPop()) {
+          shellNav.pop();
+          return;
+        }
+
+        // 3. Navigate to logical parent / role dashboard instead of closing the app
+        final fallback = _resolveFallbackParentRoute(widget.currentPath, role);
+        if (fallback != null && mounted) {
+          context.go(fallback);
+          return;
+        }
+
+        // 4. Root home screen: require double-back within 2 seconds to exit cleanly
+        final now = DateTime.now();
+        if (_lastBackPressed == null || now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+          _lastBackPressed = now;
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(
+                  content: Text('Press back again to exit BeatPilot'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+          }
+          return;
+        }
+
+        SystemNavigator.pop();
+      },
+      child: widget.child,
+    );
+  }
+}
+
 final appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: '/login',
@@ -50,10 +141,13 @@ final appRouter = GoRouter(
           builder: (context, ref, _) {
             // Keep connectivity & offline outbox auto-sync active across all routes
             ref.watch(syncProvider);
-            return Scaffold(
-              resizeToAvoidBottomInset: false,
-              body: child,
-              bottomNavigationBar: AppBottomNavBar(currentIndex: navIndex),
+            return _AndroidBackGuard(
+              currentPath: state.uri.path,
+              child: Scaffold(
+                resizeToAvoidBottomInset: false,
+                body: child,
+                bottomNavigationBar: AppBottomNavBar(currentIndex: navIndex),
+              ),
             );
           },
         );

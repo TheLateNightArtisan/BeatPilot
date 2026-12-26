@@ -6,16 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Area;
 use App\Models\Beat;
+use App\Models\Category;
 use App\Models\Party;
 use App\Models\Product;
+use App\Models\ProductAlias;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class MasterDataController extends Controller
 {
@@ -79,22 +86,34 @@ class MasterDataController extends Controller
     }
 
     /**
-     * Parse uploaded CSV file (max 2 MB) or pasted CSV text into bounded row arrays.
+     * Parse uploaded CSV or Excel (.xlsx/.xls) file (max 2 MB) or pasted CSV text into bounded row arrays.
      */
     protected function extractCsvRows(Request $request, int $maxRows = 1000): array
     {
         $rawRows = [];
-        if ($request->hasFile('csv_file')) {
+        $file = $request->file('csv_file') ?? $request->file('file');
+        if ($file) {
+            $ext = strtolower($file->getClientOriginalExtension());
             $request->validate([
-                'csv_file' => 'file|max:2048|mimes:csv,txt',
+                $request->hasFile('csv_file') ? 'csv_file' : 'file' => 'file|max:2048|mimes:csv,txt,xlsx,xls',
             ]);
-            $file = $request->file('csv_file');
-            $handle = fopen($file->getRealPath(), 'r');
-            if ($handle !== false) {
-                while (($line = fgetcsv($handle, 2048, ',')) !== false && count($rawRows) < $maxRows) {
-                    $rawRows[] = $line;
+            if (in_array($ext, ['xlsx', 'xls'], true)) {
+                $spreadsheet = IOFactory::load($file->getRealPath());
+                $sheet = $spreadsheet->getActiveSheet();
+                foreach ($sheet->toArray(null, true, true, false) as $row) {
+                    $rawRows[] = array_map(fn ($v) => $v === null ? '' : (string) $v, $row);
+                    if (count($rawRows) >= $maxRows) {
+                        break;
+                    }
                 }
-                fclose($handle);
+            } else {
+                $handle = fopen($file->getRealPath(), 'r');
+                if ($handle !== false) {
+                    while (($line = fgetcsv($handle, 2048, ',')) !== false && count($rawRows) < $maxRows) {
+                        $rawRows[] = $line;
+                    }
+                    fclose($handle);
+                }
             }
         } elseif ($request->filled('csv_text')) {
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", (string) $request->input('csv_text')));
@@ -105,6 +124,168 @@ class MasterDataController extends Controller
             }
         }
         return $rawRows;
+    }
+
+    /**
+     * Protect CSV output cells from formula injection when downloading error reports.
+     */
+    protected function escapeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
+    }
+
+    /**
+     * Store structured row-wise bulk upload errors in cache for downloadable report.
+     *
+     * @param array<int, array{row:int, identifier:string, field:string, error:string, raw?:string}> $errorRows
+     */
+    protected function storeBulkErrorReport(string $tenantId, string $entity, array $errorRows): ?string
+    {
+        if (empty($errorRows)) {
+            return null;
+        }
+        $reportId = (string) Str::uuid();
+        Cache::put("bulk_error_{$reportId}", [
+            'tenant_id' => $tenantId,
+            'entity' => $entity,
+            'rows' => $errorRows,
+            'created_at' => now('UTC')->toISOString(),
+        ], 3600);
+
+        return $reportId;
+    }
+
+    /**
+     * GET /api/v1/master/bulk-upload/errors/{errorReportId}
+     * Download CSV report of invalid rows from a bulk upload, strictly tenant-scoped.
+     */
+    public function downloadBulkErrorReport(Request $request, string $errorReportId): \Illuminate\Http\Response|JsonResponse
+    {
+        $report = Cache::get("bulk_error_{$errorReportId}");
+        if (!$report) {
+            return $this->errorResponse('Error report not found or expired.', 404);
+        }
+
+        $user = $request->user();
+        if (!$user->isSuperAdmin() && ($report['tenant_id'] ?? null) !== $user->tenant_id) {
+            return $this->errorResponse('Access denied to this error report.', 403);
+        }
+
+        $fp = fopen('php://temp', 'r+');
+        fputcsv($fp, ['Row Number', 'Identifier', 'Field', 'Error Reason', 'Raw Data']);
+        foreach ($report['rows'] as $err) {
+            fputcsv($fp, [
+                $err['row'] ?? '',
+                $this->escapeCsvCell((string) ($err['identifier'] ?? '')),
+                $this->escapeCsvCell((string) ($err['field'] ?? '')),
+                $this->escapeCsvCell((string) ($err['error'] ?? '')),
+                $this->escapeCsvCell((string) ($err['raw'] ?? '')),
+            ]);
+        }
+        rewind($fp);
+        $csv = stream_get_contents($fp);
+        fclose($fp);
+
+        $entity = preg_replace('/[^a-z0-9_]/', '', strtolower((string) ($report['entity'] ?? 'upload')));
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"beatpilot_{$entity}_errors.csv\"",
+        ]);
+    }
+
+    /**
+     * Helper to stream a styled Excel (.xlsx) sample template download.
+     */
+    protected function buildSampleXlsxResponse(string $filename, string $sheetTitle, array $headers, array $sampleRows): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(substr($sheetTitle, 0, 31));
+
+        foreach ($headers as $idx => $header) {
+            $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($idx + 1);
+            $sheet->setCellValue("{$col}1", $header);
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
+        $sheet->getStyle("A1:{$lastCol}1")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A5F']],
+        ]);
+
+        foreach ($sampleRows as $rIdx => $row) {
+            $excelRow = $rIdx + 2;
+            foreach ($row as $cIdx => $val) {
+                $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($cIdx + 1);
+                $sheet->setCellValue("{$col}{$excelRow}", $val);
+            }
+        }
+        $sheet->freezePane('A2');
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function sampleBeatAreaXlsx(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return $this->buildSampleXlsxResponse(
+            'beatpilot_beats_areas_template.xlsx',
+            'Beats & Areas',
+            ['Beat Name', 'Beat Code', 'Area Name'],
+            [
+                ['North Market Beat', 'BT-N01', 'Sector 1 Commercial Hub'],
+                ['North Market Beat', 'BT-N01', 'Station Road Market'],
+                ['Central Bazaar Beat', 'BT-C02', 'Old City Wholesale Lane'],
+            ]
+        );
+    }
+
+    public function sampleProductXlsx(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return $this->buildSampleXlsxResponse(
+            'beatpilot_products_template.xlsx',
+            'Products',
+            ['Product Name', 'SKU', 'Category', 'Report Group', 'Variant Label', 'Alias Code', 'Unit', 'Pack Size', 'Secondary Unit', 'Display Order'],
+            [
+                ['Nirma Yellow Washing Powder 2 kg', 'NRM-YP-2K', 'Detergent Powder', 'Yellow Powder', '2 kg', 'Yellow Powder - 2 K', 'Bag', 10, 'Pkt', 1],
+                ['Nirma Yellow Washing Powder 1 kg', 'NRM-YP-1K', 'Detergent Powder', 'Yellow Powder', '1 kg', 'Yellow Powder - 1 K', 'Bag', 25, 'Pkt', 2],
+                ['Nirma Super Detergent Cake 150 g', 'NRM-SC-150', 'Detergent Cake', 'Super Cake', '150 g', 'super - 150 GM', 'Box', 48, 'Bar', 7],
+                ['Nirma Beauty Soap 100 g White', 'NRM-BS-W100', 'Bathing Soap', 'Soap W (White)', '100 g', 'W - 100 GM', 'Box', 72, 'Nos', 16],
+            ]
+        );
+    }
+
+    public function samplePartyXlsx(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return $this->buildSampleXlsxResponse(
+            'beatpilot_parties_template.xlsx',
+            'Parties',
+            ['Shop Name', 'Beat Name', 'Area Name', 'Owner Name', 'Phone', 'Address'],
+            [
+                ['Sample Store 1', 'North Market Beat', 'Sector 1 Commercial Hub', 'Owner One', '9800000001', 'Shop 4, Commercial Complex'],
+                ['Sample Store 2', 'North Market Beat', '', 'Owner Two', '9800000002', '12 Cross Road Market'],
+            ]
+        );
+    }
+
+    public function sampleExecutiveXlsx(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return $this->buildSampleXlsxResponse(
+            'beatpilot_executives_template.xlsx',
+            'Executives',
+            ['Full Name', 'Username', 'Phone'],
+            [
+                ['Executive One', 'exec_user_1', '9800000001'],
+                ['Executive Two', 'exec_user_2', '9800000002'],
+            ]
+        );
     }
 
     /**
@@ -120,7 +301,7 @@ class MasterDataController extends Controller
         $productQuery = Product::query();
         $execQuery = User::where('role', 'executive');
 
-        if ($tenantId && !in_array($request->user()->role, ['super_admin', 'admin'], true)) {
+        if ($tenantId && !$request->user()->isSuperAdmin()) {
             $beatQuery->where('tenant_id', $tenantId);
             $areaQuery->where('tenant_id', $tenantId);
             $partyQuery->where('tenant_id', $tenantId);
@@ -400,10 +581,16 @@ class MasterDataController extends Controller
                     }
                 }
             } catch (\Throwable $e) {
-                $errors[] = "Row " . ($idx + 1) . " ({$beatName}): " . $e->getMessage();
+                $errors[] = "Row " . ($idx + 1) . " ({$beatName}): Unable to save record due to validation or duplicate conflict.";
                 $skipped++;
             }
         }
+
+        $errorRows = [];
+        foreach ($errors as $eIdx => $msg) {
+            $errorRows[] = ['row' => $eIdx + 1, 'identifier' => '', 'field' => 'Beat/Area', 'error' => $msg, 'raw' => ''];
+        }
+        $errorReportId = $this->storeBulkErrorReport($tenantId, 'beats', $errorRows);
 
         return $this->successResponse([
             'imported' => $beatsCreated + $areasCreated,
@@ -411,14 +598,41 @@ class MasterDataController extends Controller
             'areas_created' => $areasCreated,
             'skipped' => $skipped,
             'errors' => $errors,
+            'error_report_id' => $errorReportId,
+            'error_report_url' => $errorReportId ? url("/api/v1/master/bulk-upload/errors/{$errorReportId}") : null,
         ], "Import completed: {$beatsCreated} beats and {$areasCreated} areas added.");
     }
 
     // --- PRODUCTS ---
     public function getProducts(Request $request): JsonResponse
     {
-        $products = Product::orderBy('sort_order')->orderBy('name')->get();
-        return $this->successResponse($products);
+        $query = Product::with(['category:id,name,code,color_hex,sort_order', 'aliases' => fn ($aq) => $aq->where('is_active', true)])
+            ->orderBy('sort_order')
+            ->orderBy('name');
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->query('category_id'));
+        }
+        if ($request->filled('search')) {
+            $q = trim((string) $request->query('search'));
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $query->where(function ($sub) use ($like, $q) {
+                $sub->where('name', 'like', $like)
+                    ->orWhere('short_name', 'like', $like)
+                    ->orWhere('sku', 'like', $like)
+                    ->orWhereRaw('LOWER(sku) = ?', [mb_strtolower($q)])
+                    ->orWhereHas('aliases', function ($aq) use ($like, $q) {
+                        $aq->where('is_active', true)
+                            ->where(function ($inner) use ($like, $q) {
+                                $inner->where('alias_code', 'like', $like)
+                                    ->orWhereRaw('LOWER(alias_code) = ?', [mb_strtolower($q)])
+                                    ->orWhere('alias_name', 'like', $like);
+                            });
+                    });
+            });
+        }
+
+        return $this->successResponse($query->get());
     }
 
     public function createProduct(Request $request): JsonResponse
@@ -438,20 +652,49 @@ class MasterDataController extends Controller
                 Rule::unique('master.products', 'name')->where('tenant_id', $tenantId),
             ],
             'short_name' => 'nullable|string|max:40',
+            'sku' => [
+                'nullable',
+                'string',
+                'max:64',
+                Rule::unique('master.products', 'sku')->where('tenant_id', $tenantId),
+            ],
+            'category_id' => 'nullable|string|max:36',
+            'report_group_label' => 'nullable|string|max:60',
+            'variant_label' => 'nullable|string|max:40',
+            'report_notes' => 'nullable|string|max:255',
             'unit' => 'nullable|string|max:30',
             'pack_size' => 'nullable|integer|min:1',
             'secondary_unit' => 'nullable|string|max:20',
             'sort_order' => 'nullable|integer',
         ]);
 
+        $categoryId = !empty($validated['category_id']) ? trim($validated['category_id']) : null;
+        if ($categoryId) {
+            $categoryExists = Category::where('tenant_id', $tenantId)->where('is_active', true)->where('id', $categoryId)->exists();
+            if (!$categoryExists) {
+                return $this->errorResponse('Invalid or inactive category selected.', 422);
+            }
+        }
+
         $shortName = isset($validated['short_name']) && trim($validated['short_name']) !== ''
             ? trim($validated['short_name'])
+            : null;
+        $sku = isset($validated['sku']) && trim($validated['sku']) !== ''
+            ? strtoupper(trim($validated['sku']))
             : null;
 
         $product = Product::create([
             'tenant_id' => $tenantId,
+            'category_id' => $categoryId,
             'name' => trim($validated['name']),
             'short_name' => $shortName,
+            'sku' => $sku,
+            'report_group_label' => isset($validated['report_group_label']) && trim($validated['report_group_label']) !== ''
+                ? trim($validated['report_group_label']) : null,
+            'variant_label' => isset($validated['variant_label']) && trim($validated['variant_label']) !== ''
+                ? trim($validated['variant_label']) : null,
+            'report_notes' => isset($validated['report_notes']) && trim($validated['report_notes']) !== ''
+                ? trim($validated['report_notes']) : null,
             'unit' => $validated['unit'] ?? 'Bag',
             'pack_size' => $validated['pack_size'] ?? 1,
             'secondary_unit' => $validated['secondary_unit'] ?? 'Nos',
@@ -459,7 +702,7 @@ class MasterDataController extends Controller
             'is_active' => true,
         ]);
 
-        return $this->successResponse($product, 'Product created successfully', 201);
+        return $this->successResponse($product->load(['category:id,name,code,color_hex', 'aliases']), 'Product created successfully', 201);
     }
 
     public function updateProduct(Request $request, string $id): JsonResponse
@@ -486,12 +729,33 @@ class MasterDataController extends Controller
                     ->ignore($product->id),
             ],
             'short_name' => 'nullable|string|max:40',
+            'sku' => [
+                'nullable',
+                'string',
+                'max:64',
+                Rule::unique('master.products', 'sku')
+                    ->where('tenant_id', $tenantId)
+                    ->ignore($product->id),
+            ],
+            'category_id' => 'nullable|string|max:36',
+            'report_group_label' => 'nullable|string|max:60',
+            'variant_label' => 'nullable|string|max:40',
+            'report_notes' => 'nullable|string|max:255',
             'unit' => 'nullable|string|max:30',
             'pack_size' => 'nullable|integer|min:1',
             'secondary_unit' => 'nullable|string|max:20',
             'sort_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
+
+        if (array_key_exists('category_id', $validated) && !empty($validated['category_id'])) {
+            $categoryExists = Category::where('tenant_id', $tenantId)
+                ->where('id', trim($validated['category_id']))
+                ->exists();
+            if (!$categoryExists) {
+                return $this->errorResponse('Invalid category selected.', 422);
+            }
+        }
 
         $newName = trim($validated['name']);
         if ($product->isLocked() && $newName !== $product->name) {
@@ -506,6 +770,21 @@ class MasterDataController extends Controller
             'short_name' => array_key_exists('short_name', $validated)
                 ? (trim((string) $validated['short_name']) !== '' ? trim((string) $validated['short_name']) : null)
                 : $product->short_name,
+            'sku' => array_key_exists('sku', $validated)
+                ? (trim((string) $validated['sku']) !== '' ? strtoupper(trim((string) $validated['sku'])) : null)
+                : $product->sku,
+            'category_id' => array_key_exists('category_id', $validated)
+                ? (!empty($validated['category_id']) ? trim($validated['category_id']) : null)
+                : $product->category_id,
+            'report_group_label' => array_key_exists('report_group_label', $validated)
+                ? (trim((string) $validated['report_group_label']) !== '' ? trim((string) $validated['report_group_label']) : null)
+                : $product->report_group_label,
+            'variant_label' => array_key_exists('variant_label', $validated)
+                ? (trim((string) $validated['variant_label']) !== '' ? trim((string) $validated['variant_label']) : null)
+                : $product->variant_label,
+            'report_notes' => array_key_exists('report_notes', $validated)
+                ? (trim((string) $validated['report_notes']) !== '' ? trim((string) $validated['report_notes']) : null)
+                : $product->report_notes,
             'unit' => array_key_exists('unit', $validated) && $validated['unit'] !== null
                 ? trim($validated['unit'])
                 : $product->unit,
@@ -523,17 +802,16 @@ class MasterDataController extends Controller
                 : $product->is_active,
         ]);
 
-        return $this->successResponse($product->fresh(), 'Product updated successfully');
+        return $this->successResponse($product->fresh(['category:id,name,code,color_hex', 'aliases']), 'Product updated successfully');
     }
 
     public function sampleProductCsv(): \Illuminate\Http\Response
     {
-        $content = "Product Name,Unit,Pack Size,Secondary Unit,Display Order\n"
-                 . "Basmati Rice 5kg Box,box,1,Nos,1\n"
-                 . "Refined Sunflower Oil 1L Pouch,box,12,Pouch,2\n"
-                 . "Toor Dal Super 1kg Pack,box,20,Pack,3\n"
-                 . "Premium Tea Leaves 500g,case,24,Pouch,4\n"
-                 . "Sugar Crystal Pure 1kg,bag,50,Pack,5\n";
+        $content = "Product Name,SKU,Category,Report Group,Variant Label,Alias Code,Unit,Pack Size,Secondary Unit,Display Order\n"
+                 . "Nirma Yellow Washing Powder 2 kg,NRM-YP-2K,Detergent Powder,Yellow Powder,2 kg,Yellow Powder - 2 K,Bag,10,Pkt,1\n"
+                 . "Nirma Yellow Washing Powder 1 kg,NRM-YP-1K,Detergent Powder,Yellow Powder,1 kg,Yellow Powder - 1 K,Bag,25,Pkt,2\n"
+                 . "Nirma Super Detergent Cake 150 g,NRM-SC-150,Detergent Cake,Super Cake,150 g,super - 150 GM,Box,48,Bar,7\n"
+                 . "Nirma Beauty Soap 100 g White,NRM-BS-W100,Bathing Soap,Soap W (White),100 g,W - 100 GM,Box,72,Nos,16\n";
 
         return response($content, 200, [
             'Content-Type' => 'text/csv',
@@ -583,20 +861,35 @@ class MasterDataController extends Controller
             return $this->errorResponse('No CSV data detected. Please upload a CSV file or provide CSV text.', 422);
         }
 
-        // Process CSV with Header Detection
+        // Process CSV/Excel with Header Detection (backward-compatible with legacy 5-column & new 10-column templates)
         $headers = array_map(function ($h) {
             return strtolower(trim(preg_replace('/[^a-zA-Z0-9_]/', '', str_replace(' ', '_', $h))));
         }, $rawRows[0]);
 
         $nameCol = -1;
+        $skuCol = -1;
+        $categoryCol = -1;
+        $reportGroupCol = -1;
+        $variantCol = -1;
+        $aliasCol = -1;
         $unitCol = -1;
         $packCol = -1;
         $secUnitCol = -1;
         $sortCol = -1;
 
         foreach ($headers as $colIdx => $header) {
-            if (in_array($header, ['product_name', 'name', 'item_name', 'product', 'item', 'title'], true)) {
+            if (in_array($header, ['product_name', 'name', 'item_name', 'product', 'item', 'title', 'full_product_name'], true)) {
                 $nameCol = $colIdx;
+            } elseif (in_array($header, ['sku', 'product_sku', 'item_sku', 'sku_code'], true)) {
+                $skuCol = $colIdx;
+            } elseif (in_array($header, ['category', 'category_name', 'category_code'], true)) {
+                $categoryCol = $colIdx;
+            } elseif (in_array($header, ['report_group', 'report_group_label', 'sub_group', 'group'], true)) {
+                $reportGroupCol = $colIdx;
+            } elseif (in_array($header, ['variant_label', 'variant', 'pack_label', 'weight', 'pack_size_label'], true)) {
+                $variantCol = $colIdx;
+            } elseif (in_array($header, ['alias_code', 'alias', 'original_sheet_code', 'sheet_code', 'vendor_code'], true)) {
+                $aliasCol = $colIdx;
             } elseif (in_array($header, ['unit', 'order_unit', 'packaging_unit', 'uom'], true)) {
                 $unitCol = $colIdx;
             } elseif (in_array($header, ['pack_size', 'pack', 'size', 'packing'], true)) {
@@ -609,56 +902,152 @@ class MasterDataController extends Controller
         }
 
         if ($nameCol === -1) $nameCol = 0;
-        if ($unitCol === -1 && count($headers) > 1) $unitCol = 1;
-        if ($packCol === -1 && count($headers) > 2) $packCol = 2;
-        if ($secUnitCol === -1 && count($headers) > 3) $secUnitCol = 3;
-        if ($sortCol === -1 && count($headers) > 4) $sortCol = 4;
+        if ($unitCol === -1 && $skuCol === -1 && count($headers) > 1) $unitCol = 1;
+        if ($packCol === -1 && $skuCol === -1 && count($headers) > 2) $packCol = 2;
+        if ($secUnitCol === -1 && $skuCol === -1 && count($headers) > 3) $secUnitCol = 3;
+        if ($sortCol === -1 && $skuCol === -1 && count($headers) > 4) $sortCol = 4;
+
+        // Index existing active categories for fast validation & lookup
+        $categoriesByKey = [];
+        foreach (Category::where('tenant_id', $tenantId)->get(['id', 'name', 'code', 'is_active']) as $cat) {
+            $categoriesByKey[mb_strtolower(trim($cat->name))] = $cat;
+            if (!empty($cat->code)) {
+                $categoriesByKey[mb_strtolower(trim($cat->code))] = $cat;
+            }
+        }
 
         $imported = 0;
         $skipped = 0;
         $errors = [];
+        $errorRows = [];
         $currentSort = (int) Product::where('tenant_id', $tenantId)->max('sort_order');
 
         for ($i = 1; $i < count($rawRows); $i++) {
             $row = $rawRows[$i];
-            if (empty($row) || count($row) <= $nameCol) continue;
+            $rowNum = $i + 1;
+            $rawJoined = implode(',', array_map('strval', $row));
+            if (empty($row) || count($row) <= $nameCol) {
+                $skipped++;
+                continue;
+            }
 
             $name = $this->sanitizeCsvValue($row[$nameCol] ?? '');
-            if (empty($name) || strtolower($name) === 'product name' || strtolower($name) === 'name' || strtolower($name) === 'item name') {
+            if (empty($name) || in_array(strtolower($name), ['product name', 'name', 'item name', 'full product name'], true)) {
+                $skipped++;
+                continue;
+            }
+
+            // Duplicate product name check
+            if (Product::where('tenant_id', $tenantId)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->exists()) {
+                $msg = "Row {$rowNum} ({$name}): Product with this name already exists.";
+                $errors[] = $msg;
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Product Name', 'error' => 'Duplicate product name', 'raw' => $rawJoined];
+                $skipped++;
+                continue;
+            }
+
+            $sku = ($skuCol >= 0 && !empty($row[$skuCol])) ? strtoupper((string) $this->sanitizeCsvValue($row[$skuCol])) : null;
+            if ($sku !== null && Product::where('tenant_id', $tenantId)->whereRaw('LOWER(sku) = ?', [mb_strtolower($sku)])->exists()) {
+                $msg = "Row {$rowNum} ({$name}): Duplicate SKU '{$sku}'.";
+                $errors[] = $msg;
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'SKU', 'error' => "Duplicate SKU '{$sku}'", 'raw' => $rawJoined];
+                $skipped++;
+                continue;
+            }
+
+            $categoryId = null;
+            if ($categoryCol >= 0 && trim((string) ($row[$categoryCol] ?? '')) !== '') {
+                $catVal = $this->sanitizeCsvValue($row[$categoryCol]);
+                $catObj = $categoriesByKey[mb_strtolower((string) $catVal)] ?? null;
+                if (!$catObj) {
+                    $msg = "Row {$rowNum} ({$name}): Category '{$catVal}' not found in Category Master.";
+                    $errors[] = $msg;
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Category', 'error' => "Category '{$catVal}' not found in Category Master", 'raw' => $rawJoined];
+                    $skipped++;
+                    continue;
+                }
+                if (!$catObj->is_active) {
+                    $msg = "Row {$rowNum} ({$name}): Category '{$catVal}' is inactive.";
+                    $errors[] = $msg;
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Category', 'error' => "Category '{$catVal}' is inactive", 'raw' => $rawJoined];
+                    $skipped++;
+                    continue;
+                }
+                $categoryId = $catObj->id;
+            }
+
+            $aliasCode = ($aliasCol >= 0 && !empty($row[$aliasCol])) ? $this->sanitizeCsvValue($row[$aliasCol]) : null;
+            if ($aliasCode !== null && ProductAlias::where('tenant_id', $tenantId)->whereRaw('LOWER(alias_code) = ?', [mb_strtolower($aliasCode)])->exists()) {
+                $msg = "Row {$rowNum} ({$name}): Duplicate alias code '{$aliasCode}'.";
+                $errors[] = $msg;
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Alias Code', 'error' => "Duplicate alias code '{$aliasCode}'", 'raw' => $rawJoined];
                 $skipped++;
                 continue;
             }
 
             $unit = ($unitCol >= 0 && !empty($row[$unitCol])) ? ($this->sanitizeCsvValue($row[$unitCol]) ?? 'box') : 'box';
-            $packSize = ($packCol >= 0 && !empty($row[$packCol])) ? (int) trim($row[$packCol]) : 1;
-            if ($packSize < 1) $packSize = 1;
+            $rawPack = ($packCol >= 0) ? trim((string) ($row[$packCol] ?? '')) : '';
+            if ($rawPack !== '' && (!is_numeric($rawPack) || (int) $rawPack < 1)) {
+                $msg = "Row {$rowNum} ({$name}): Pack Size must be a positive integer.";
+                $errors[] = $msg;
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Pack Size', 'error' => "Invalid pack size '{$rawPack}' (must be >= 1)", 'raw' => $rawJoined];
+                $skipped++;
+                continue;
+            }
+            $packSize = $rawPack !== '' ? (int) $rawPack : 1;
             $secondaryUnit = ($secUnitCol >= 0 && !empty($row[$secUnitCol])) ? ($this->sanitizeCsvValue($row[$secUnitCol]) ?? 'Nos') : 'Nos';
+            $reportGroupLabel = ($reportGroupCol >= 0 && !empty($row[$reportGroupCol])) ? $this->sanitizeCsvValue($row[$reportGroupCol]) : null;
+            $variantLabel = ($variantCol >= 0 && !empty($row[$variantCol])) ? $this->sanitizeCsvValue($row[$variantCol]) : null;
 
             $currentSort++;
             $sortOrder = ($sortCol >= 0 && !empty($row[$sortCol])) ? (int) trim($row[$sortCol]) : $currentSort;
 
             try {
-                Product::create([
-                    'tenant_id' => $tenantId,
-                    'name' => $name,
-                    'unit' => $unit,
-                    'pack_size' => $packSize,
-                    'secondary_unit' => $secondaryUnit,
-                    'sort_order' => $sortOrder,
-                    'is_active' => true,
-                ]);
+                DB::connection('master')->transaction(function () use ($tenantId, $categoryId, $name, $sku, $reportGroupLabel, $variantLabel, $unit, $packSize, $secondaryUnit, $sortOrder, $aliasCode) {
+                    $product = Product::create([
+                        'tenant_id' => $tenantId,
+                        'category_id' => $categoryId,
+                        'name' => $name,
+                        'sku' => $sku,
+                        'report_group_label' => $reportGroupLabel,
+                        'variant_label' => $variantLabel,
+                        'unit' => $unit,
+                        'pack_size' => $packSize,
+                        'secondary_unit' => $secondaryUnit,
+                        'sort_order' => $sortOrder,
+                        'is_active' => true,
+                    ]);
+
+                    if (!empty($aliasCode)) {
+                        ProductAlias::create([
+                            'tenant_id' => $tenantId,
+                            'product_id' => $product->id,
+                            'alias_code' => $aliasCode,
+                            'alias_name' => $name,
+                            'source' => 'report_template',
+                            'is_primary' => true,
+                            'is_active' => true,
+                        ]);
+                    }
+                });
 
                 $imported++;
             } catch (\Throwable $e) {
-                $errors[] = "Row " . ($i + 1) . " ({$name}): " . $e->getMessage();
+                $errors[] = "Row {$rowNum} ({$name}): Unable to save record due to a validation or duplicate conflict.";
+                $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Record', 'error' => 'Validation or duplicate conflict', 'raw' => $rawJoined];
                 $skipped++;
             }
         }
+
+        $errorReportId = $this->storeBulkErrorReport($tenantId, 'products', $errorRows);
 
         return $this->successResponse([
             'imported' => $imported,
             'skipped' => $skipped,
             'errors' => $errors,
+            'error_rows' => $errorRows,
+            'error_report_id' => $errorReportId,
+            'error_report_url' => $errorReportId ? url("/api/v1/master/bulk-upload/errors/{$errorReportId}") : null,
         ], "Bulk import completed. {$imported} products successfully imported.");
     }
 

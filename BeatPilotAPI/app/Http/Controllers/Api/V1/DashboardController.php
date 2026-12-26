@@ -30,7 +30,7 @@ class DashboardController extends Controller
             ], 403);
         }
 
-        $tenantId = $user->isSuperAdmin() || $user->isAdmin()
+        $tenantId = $user->isSuperAdmin()
             ? $request->input('tenant_id')
             : $user->tenant_id;
 
@@ -87,7 +87,7 @@ class DashboardController extends Controller
             ], 403);
         }
 
-        $tenantId = $user->isSuperAdmin() || $user->isAdmin()
+        $tenantId = $user->isSuperAdmin()
             ? $request->input('tenant_id')
             : $user->tenant_id;
 

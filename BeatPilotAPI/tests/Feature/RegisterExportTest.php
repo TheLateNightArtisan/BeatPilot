@@ -200,7 +200,8 @@ class RegisterExportTest extends TestCase
         $xlsxFile = $xlsxDl->baseResponse->getFile()->getPathname();
         $spreadsheet = IOFactory::load($xlsxFile);
         $sheet = $spreadsheet->getActiveSheet();
-        $this->assertSame('Booking Register', $sheet->getTitle());
+        $this->assertSame('Order Sheet', $sheet->getTitle());
+        $this->assertSame(['Order Sheet', 'Product Reference & Summary'], $spreadsheet->getSheetNames());
 
         $this->app['auth']->forgetGuards();
 

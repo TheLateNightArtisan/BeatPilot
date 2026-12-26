@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_constants.dart';
 
 /// Shared modal bottom sheet for CSV bulk import across Master Data screens.
@@ -25,6 +27,22 @@ class BulkCsvUploadSheet {
     String? pickedFileName;
     List<Map<String, dynamic>> parsedRows = [];
     bool isProcessing = false;
+    List<String> rowErrors = [];
+    String? errorReportCsv;
+
+    String escapeCsvCell(String value) {
+      final safe = (value.isNotEmpty && ['=', '+', '-', '@', '\t', '\r'].contains(value[0]))
+          ? "'$value"
+          : value;
+      return '"${safe.replaceAll('"', '""')}"';
+    }
+
+    Future<void> shareCsvContent(String filename, String content) async {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/$filename');
+      await file.writeAsString(content, encoding: utf8);
+      await Share.shareXFiles([XFile(file.path)], text: filename);
+    }
 
     return showModalBottomSheet(
       context: context,
@@ -127,6 +145,22 @@ class BulkCsvUploadSheet {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
+                        tooltip: 'Download Sample Template CSV',
+                        icon: const Icon(Icons.download_rounded, color: AppConstants.royalBlue),
+                        onPressed: () async {
+                          try {
+                            final slug = entityPluralLabel.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+                            await shareCsvContent('beatpilot_${slug}_sample_template.csv', sampleCsv);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Could not export sample template: $e')),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                      IconButton(
                         tooltip: 'Copy Sample CSV Format',
                         icon: const Icon(Icons.copy_rounded, color: AppConstants.royalBlue),
                         onPressed: () {
@@ -192,6 +226,56 @@ class BulkCsvUploadSheet {
                     const SizedBox(height: 16),
                   ],
 
+                  if (rowErrors.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${rowErrors.length} invalid row(s) found',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFFB91C1C)),
+                                ),
+                              ),
+                              if (errorReportCsv != null)
+                                TextButton.icon(
+                                  onPressed: () async {
+                                    final slug = entityPluralLabel.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+                                    await shareCsvContent('beatpilot_${slug}_errors.csv', errorReportCsv!);
+                                  },
+                                  icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFFB91C1C)),
+                                  label: const Text('Error Report', style: TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+                                ),
+                            ],
+                          ),
+                          ...rowErrors.take(5).map((e) => Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text('• $e', style: const TextStyle(fontSize: 11, color: Color(0xFF7F1D1D))),
+                              )),
+                          if (rowErrors.length > 5)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                '+ ${rowErrors.length - 5} more errors. Download the Error Report CSV for full details.',
+                                style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF991B1B)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
                   Row(
                     children: [
                       Expanded(
@@ -207,21 +291,42 @@ class BulkCsvUploadSheet {
                           onPressed: (parsedRows.isEmpty || isProcessing)
                               ? null
                               : () async {
-                                  setSheetState(() => isProcessing = true);
+                                  setSheetState(() {
+                                    isProcessing = true;
+                                    rowErrors = [];
+                                    errorReportCsv = null;
+                                  });
                                   try {
                                     final res = await onSubmit(parsedRows, csvTextCtrl.text.trim());
                                     if (!ctx.mounted) return;
+                                    final errList = res['errors'] is List
+                                        ? (res['errors'] as List).map((e) => e.toString()).toList()
+                                        : <String>[];
+                                    final count = res['imported'] ?? parsedRows.length;
+                                    if (errList.isNotEmpty) {
+                                      final buffer = StringBuffer('Row,Error Reason\n');
+                                      for (int i = 0; i < errList.length; i++) {
+                                        buffer.writeln('${i + 1},${escapeCsvCell(errList[i])}');
+                                      }
+                                      setSheetState(() {
+                                        isProcessing = false;
+                                        rowErrors = errList;
+                                        errorReportCsv = buffer.toString();
+                                      });
+                                      onCompleted();
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Imported $count records (${errList.length} rows had validation errors).'),
+                                          backgroundColor: const Color(0xFFD97706),
+                                        ),
+                                      );
+                                      return;
+                                    }
                                     Navigator.pop(ctx);
                                     onCompleted();
-                                    final count = res['imported'] ?? parsedRows.length;
-                                    final errors = res['errors'] is List ? (res['errors'] as List).length : 0;
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                          errors > 0
-                                              ? 'Imported $count records ($errors skipped with errors).'
-                                              : 'Successfully imported $count $entityPluralLabel!',
-                                        ),
+                                        content: Text('Successfully imported $count $entityPluralLabel!'),
                                         backgroundColor: const Color(0xFF16A34A),
                                       ),
                                     );

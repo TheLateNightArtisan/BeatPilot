@@ -34,8 +34,8 @@ class BookingController extends Controller
 
         $query = DB::connection('fy')->table('bookings');
 
-        // Tenant scope
-        if (!$user->isAdmin()) {
+        // Tenant scope (only super_admin may query across tenants)
+        if (!$user->isSuperAdmin()) {
             $query->where('tenant_id', BinaryUuid::uuidToBinary($user->tenant_id));
         } elseif ($request->filled('tenant_id')) {
             $query->where('tenant_id', BinaryUuid::uuidToBinary($request->query('tenant_id')));
@@ -121,9 +121,9 @@ class BookingController extends Controller
             return $this->error('NOT_FOUND', 'Booking not found in target financial year.', [], 404);
         }
 
-        // Check tenant isolation
+        // Check tenant isolation (only super_admin may inspect another tenant's booking)
         $bookingTenantId = BinaryUuid::binaryToUuid($booking->tenant_id);
-        if (!$user->isAdmin() && $bookingTenantId !== $user->tenant_id) {
+        if (!$user->isSuperAdmin() && $bookingTenantId !== $user->tenant_id) {
             return $this->error('TENANT_MISMATCH', 'Access denied to another vendor\'s booking.', [], 404);
         }
 

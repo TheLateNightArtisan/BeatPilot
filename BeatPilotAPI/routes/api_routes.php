@@ -2,13 +2,16 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
+use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\FeatureRequestController;
 use App\Http\Controllers\Api\V1\FinancialYearController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MasterDataController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PrivacyController;
+use App\Http\Controllers\Api\V1\ProductAliasController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Middleware\EnsureActiveSession;
@@ -84,10 +87,35 @@ return function () {
         Route::post('/master/areas', [MasterDataController::class, 'createArea']);
         Route::match(['put', 'patch'], '/master/areas/{id}', [MasterDataController::class, 'updateArea']);
         Route::get('/master/products', [MasterDataController::class, 'getProducts']);
+        Route::get('/master/products/lookup', [ProductAliasController::class, 'lookup']);
         Route::post('/master/products', [MasterDataController::class, 'createProduct']);
         Route::match(['put', 'patch'], '/master/products/{id}', [MasterDataController::class, 'updateProduct']);
         Route::post('/master/products/bulk-upload', [MasterDataController::class, 'bulkUploadProducts']);
         Route::get('/master/products/sample-csv', [MasterDataController::class, 'sampleProductCsv']);
+        Route::get('/master/products/sample-xlsx', [MasterDataController::class, 'sampleProductXlsx']);
+        Route::get('/master/products/{productId}/aliases', [ProductAliasController::class, 'index']);
+        Route::post('/master/products/{productId}/aliases', [ProductAliasController::class, 'store']);
+        Route::delete('/master/products/{productId}/aliases/{aliasId}', [ProductAliasController::class, 'destroy']);
+
+        // Category Master
+        Route::get('/master/categories', [CategoryController::class, 'index']);
+        Route::post('/master/categories', [CategoryController::class, 'store']);
+        Route::match(['put', 'patch'], '/master/categories/{id}', [CategoryController::class, 'update']);
+        Route::post('/master/categories/{id}/deactivate', [CategoryController::class, 'deactivate']);
+
+        // Bulk Upload Sample Excel Downloads & Error Reports
+        Route::get('/master/beats/sample-xlsx', [MasterDataController::class, 'sampleBeatAreaXlsx']);
+        Route::get('/master/parties/sample-xlsx', [MasterDataController::class, 'samplePartyXlsx']);
+        Route::get('/master/executives/sample-xlsx', [MasterDataController::class, 'sampleExecutiveXlsx']);
+        Route::get('/master/bulk-upload/errors/{errorReportId}', [MasterDataController::class, 'downloadBulkErrorReport']);
+
+        // Vendor-Specific Feature Flags & Feature Requests
+        Route::get('/features', [FeatureRequestController::class, 'myFeatures']);
+        Route::get('/feature-requests', [FeatureRequestController::class, 'index']);
+        Route::post('/feature-requests', [FeatureRequestController::class, 'store']);
+        Route::get('/feature-requests/audit-logs', [FeatureRequestController::class, 'auditLogs']);
+        Route::post('/admin/feature-requests/{id}/review', [FeatureRequestController::class, 'review']);
+        Route::post('/admin/features/toggle', [FeatureRequestController::class, 'toggleFlag']);
         Route::get('/master/parties', [MasterDataController::class, 'getParties']);
         Route::post('/master/parties', [MasterDataController::class, 'createParty']);
         Route::match(['put', 'patch'], '/master/parties/{id}', [MasterDataController::class, 'updateParty']);

@@ -1,7 +1,23 @@
-Product Name,Unit,Pack Size,Secondary Unit,Display Order
-Yellow Wash Powder 1kg,bag,25,Pkt,1
-Yellow Wash Powder 2kg,bag,15,Pkt,2
-Super Cake Bar 150g,box,48,Bar,3
-Classic Beauty Soap 100g,box,72,Nos,4
-Pure Rock Salt 1kg,bag,25,Pkt,5
-Liquid Detergent 1Ltr,carton,12,Btl,6
+Product Name,SKU,Category,Report Group,Variant Label,Alias Code,Unit,Pack Size,Secondary Unit,Display Order
+Nirma Yellow Washing Powder 2 kg,NRM-YP-2K,Detergent Powder,Yellow Powder,2 kg,Yellow Powder - 2 K,Bag,10,Pkt,1
+Nirma Yellow Washing Powder 1 kg,NRM-YP-1K,Detergent Powder,Yellow Powder,1 kg,Yellow Powder - 1 K,Bag,25,Pkt,2
+Nirma Yellow Washing Powder 500 g,NRM-YP-500,Detergent Powder,Yellow Powder,500 g,Yellow Powder - 500 GM,Bag,50,Pkt,3
+Nirma Super Detergent Powder 500 g,NRM-SP-500,Detergent Powder,Super Powder,500 g,S POW - 500 GM,Bag,50,Pkt,4
+Nirma Washing / Baking Soda 50 g,NRM-SD-50,Soda,Washing Soda,50 g,Yellow Powder - soda 50g,Box,100,Pkt,5
+Nirma Washing Soda / Soda Ash 1 kg,NRM-SD-1K,Soda,Washing Soda,1 kg,Yellow Powder - soda 1k,Bag,25,Pkt,6
+Nirma Super Detergent Cake 150 g,NRM-SC-150,Detergent Cake,Super Cake,150 g,super - 150 GM,Box,48,Bar,7
+Nirma Super Detergent Cake (Jota),NRM-SC-JOTA,Detergent Cake,Super Jota,Pack,S CAKE - JOTA,Box,24,Pack,8
+Nirma Shakti Detergent Cake 200 g,NRM-SH-200,Detergent Cake,Shakti Cake,200 g,SHAKTI - 200 GM,Box,48,Bar,9
+Nirma Shakti Detergent Cake 250 g,NRM-SH-250,Detergent Cake,Shakti Cake,250 g,SHAKTI - 250 GM,Box,36,Bar,10
+Nirma Beauty Soap (Pink/Regular) 50 g,NRM-BS-P50,Bathing Soap,Beauty (Pink),50 g,BTY - 50 GM,Box,144,Nos,11
+Nirma Beauty White Soap 50 g,NRM-BS-W50,Bathing Soap,White Beauty,50 g,W BTY - 50 GM,Box,144,Nos,12
+Nirma Lime Fresh Soap 50 g,NRM-BS-L50,Bathing Soap,Lime Fresh,50 g,Lime - 50 GM,Box,144,Nos,13
+Nirma Lime Fresh Soap 125 g,NRM-BS-L125,Bathing Soap,Lime Fresh,125 g,Lime - 125 GM,Box,72,Nos,14
+Nirma Beauty Turmeric Soap 100 g,NRM-BS-T100,Bathing Soap,Soap T (Turmeric),100 g,T - 100 GM,Box,72,Nos,15
+Nirma Beauty White Soap 100 g,NRM-BS-W100,Bathing Soap,Soap W (White),100 g,W - 100 GM,Box,72,Nos,16
+Nirma Beauty Green Soap 100 g,NRM-BS-G100,Bathing Soap,Soap G (Green),100 g,G - 100 GM,Box,72,Nos,17
+Nirma Beauty Sandal Soap 100 g,NRM-BS-S100,Bathing Soap,Soap S (Sandal),100 g,S - 100 GM,Box,72,Nos,18
+Nirma Shudh Salt 1 kg,NRM-SL-1K,Salt,Shudh Salt,1 kg,SALT - 1 K,Bag,25,Pkt,19
+Nirma Shudh Salt 2 kg,NRM-SL-2K,Salt,Shudh Salt,2 kg,SALT - 2 K,Bag,12,Pkt,20
+Nirma Liquid Detergent Sachet 50 ml,NRM-LQ-50,Liquid,Liquid Det.,50 ml,LQ - 50 ML,Box,100,Pouch,21
+Nirma Liquid Detergent Bottle 1 Ltr,NRM-LQ-1L,Liquid,Liquid Det.,1 Ltr,LQ - 1 LT,Case,12,Btl,22

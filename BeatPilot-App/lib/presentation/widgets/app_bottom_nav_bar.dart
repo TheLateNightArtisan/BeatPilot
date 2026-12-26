@@ -39,13 +39,13 @@ class AppBottomNavBar extends ConsumerWidget {
         }
         break;
       case 1:
-        context.go('/executive/new/party');
+        context.push('/executive/new/party');
         break;
       case 2:
-        context.go('/executive/history');
+        context.push('/executive/history');
         break;
       case 3:
-        context.go('/sync-center');
+        context.push('/sync-center');
         break;
     }
   }
