@@ -170,6 +170,15 @@ class AppDrawer extends ConsumerWidget {
                       },
                     ),
                     ListTile(
+                      leading: const Icon(Icons.category_outlined, color: Color(0xFF7C3AED)),
+                      title: Text('Manage Categories', style: TextStyle(color: context.textPrimary)),
+                      subtitle: Text('Organize products by category', style: TextStyle(fontSize: 11, color: context.textSecondary)),
+                      onTap: () {
+                        Navigator.pop(context);
+                        context.push('/master/categories');
+                      },
+                    ),
+                    ListTile(
                       leading: const Icon(Icons.inventory_2_outlined, color: AppConstants.primaryOrange),
                       title: Text('Manage Products', style: TextStyle(color: context.textPrimary)),
                       subtitle: Text('Add catalog items and units', style: TextStyle(fontSize: 11, color: context.textSecondary)),

@@ -1173,6 +1173,73 @@ class MockDemoData {
     return {'id': id, 'name': name, 'username': username};
   }
 
+  static final List<Map<String, dynamic>> _demoCategories = [
+    {'id': 'cat-1', 'name': 'Detergent Powder', 'code': 'DET_POW', 'color_hex': '#2B4C7E', 'sort_order': 1, 'is_active': true, 'products_count': 6},
+    {'id': 'cat-2', 'name': 'Soap & Cake', 'code': 'SOAP', 'color_hex': '#EA580C', 'sort_order': 2, 'is_active': true, 'products_count': 5},
+    {'id': 'cat-3', 'name': 'Salt & Soda', 'code': 'SALT', 'color_hex': '#16A34A', 'sort_order': 3, 'is_active': true, 'products_count': 3},
+    {'id': 'cat-4', 'name': 'Liquid', 'code': 'LIQ', 'color_hex': '#7C3AED', 'sort_order': 4, 'is_active': true, 'products_count': 2},
+  ];
+
+  static List<Map<String, dynamic>> get categories {
+    ensureInitialized();
+    return _demoCategories.map((c) => Map<String, dynamic>.from(c)).toList();
+  }
+
+  static Map<String, dynamic> createCategory({
+    required String name,
+    String? code,
+    String colorHex = '#2B4C7E',
+    int sortOrder = 0,
+    bool isActive = true,
+  }) {
+    ensureInitialized();
+    final cat = <String, dynamic>{
+      'id': 'cat-${DateTime.now().millisecondsSinceEpoch}',
+      'name': name.trim(),
+      'code': (code?.trim().isNotEmpty == true) ? code!.trim().toUpperCase() : null,
+      'color_hex': colorHex,
+      'sort_order': sortOrder,
+      'is_active': isActive,
+      'products_count': 0,
+    };
+    _demoCategories.add(cat);
+    return Map<String, dynamic>.from(cat);
+  }
+
+  static Map<String, dynamic> updateCategory({
+    required String id,
+    required String name,
+    String? code,
+    String? colorHex,
+    int? sortOrder,
+    bool? isActive,
+  }) {
+    ensureInitialized();
+    final idx = _demoCategories.indexWhere((c) => c['id'] == id);
+    if (idx >= 0) {
+      _demoCategories[idx] = {
+        ..._demoCategories[idx],
+        'name': name.trim(),
+        if (code != null) 'code': code.trim().isEmpty ? null : code.trim().toUpperCase(),
+        if (colorHex != null) 'color_hex': colorHex,
+        if (sortOrder != null) 'sort_order': sortOrder,
+        if (isActive != null) 'is_active': isActive,
+      };
+      return Map<String, dynamic>.from(_demoCategories[idx]);
+    }
+    return {'id': id, 'name': name};
+  }
+
+  static Map<String, dynamic> deactivateCategory(String id) {
+    ensureInitialized();
+    final idx = _demoCategories.indexWhere((c) => c['id'] == id);
+    if (idx >= 0) {
+      _demoCategories[idx] = {..._demoCategories[idx], 'is_active': false};
+      return Map<String, dynamic>.from(_demoCategories[idx]);
+    }
+    return {'id': id, 'is_active': false};
+  }
+
   static Map<String, dynamic> bulkUploadExecutives(List<Map<String, dynamic>> rows) {
     ensureInitialized();
     int imported = 0;

@@ -17,6 +17,7 @@ import '../screens/executive/new_booking/select_beat_party_screen.dart';
 import '../screens/executive/new_booking/select_products_screen.dart';
 import '../screens/manager/manager_dashboard_screen.dart';
 import '../screens/master/master_beats_screen.dart';
+import '../screens/master/master_categories_screen.dart';
 import '../screens/master/master_executives_screen.dart';
 import '../screens/master/master_parties_screen.dart';
 import '../screens/master/master_products_screen.dart';
@@ -168,6 +169,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/master/beats',
           builder: (context, state) => const MasterBeatsScreen(),
+        ),
+        GoRoute(
+          path: '/master/categories',
+          builder: (context, state) => const MasterCategoriesScreen(),
         ),
         GoRoute(
           path: '/master/products',
