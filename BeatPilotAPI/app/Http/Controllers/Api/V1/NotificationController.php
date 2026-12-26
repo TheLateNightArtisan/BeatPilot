@@ -87,7 +87,7 @@ class NotificationController extends Controller
             ], 404);
         }
 
-        NotificationRead::updateOrCreate(
+        \Illuminate\Support\Facades\DB::connection('master')->table('notification_reads')->updateOrInsert(
             ['user_id' => $user->id, 'notification_id' => $id],
             ['read_at' => Carbon::now('UTC')]
         );

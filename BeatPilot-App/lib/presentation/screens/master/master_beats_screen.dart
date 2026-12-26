@@ -60,10 +60,13 @@ class _MasterBeatsScreenState extends ConsumerState<MasterBeatsScreen> {
         final area = (r['area_name']?.toString().isNotEmpty == true) ? ' → ${r['area_name']}' : '';
         return '${r['beat_name']}$code$area';
       },
-      onSubmit: (rows, rawCsv) => ref.read(masterApiProvider).bulkUploadBeats(
-            beats: rows,
-            csvText: rawCsv,
-          ),
+      onSubmit: (rows, rawCsv) {
+        final trimmed = rawCsv.trim();
+        return ref.read(masterApiProvider).bulkUploadBeats(
+              csvText: trimmed.isNotEmpty ? trimmed : null,
+              beats: trimmed.isEmpty ? rows : null,
+            );
+      },
       onCompleted: _loadData,
     );
   }

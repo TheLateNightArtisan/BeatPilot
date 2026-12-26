@@ -53,10 +53,13 @@ class _MasterExecutivesScreenState extends ConsumerState<MasterExecutivesScreen>
       entityPluralLabel: 'Executives',
       parser: CsvParser.parseExecutivesCsv,
       previewFormatter: (r) => '${r['name']} (@${r['username']})',
-      onSubmit: (rows, rawCsv) => ref.read(masterApiProvider).bulkUploadExecutives(
-            executives: rows,
-            csvText: rawCsv,
-          ),
+      onSubmit: (rows, rawCsv) {
+        final trimmed = rawCsv.trim();
+        return ref.read(masterApiProvider).bulkUploadExecutives(
+              csvText: trimmed.isNotEmpty ? trimmed : null,
+              executives: trimmed.isEmpty ? rows : null,
+            );
+      },
       onCompleted: _loadExecutives,
     );
   }

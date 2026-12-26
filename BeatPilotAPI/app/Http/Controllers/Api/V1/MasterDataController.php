@@ -550,6 +550,7 @@ class MasterDataController extends Controller
         $errors = [];
 
         foreach ($items as $idx => $item) {
+            $rowNum = $idx + 1;
             $beatName = $this->sanitizeCsvValue($item['beat_name'] ?? $item['name'] ?? '');
             if (empty($beatName) || in_array(strtolower($beatName), ['beat name', 'name'], true)) {
                 $skipped++;
@@ -557,6 +558,22 @@ class MasterDataController extends Controller
             }
             $code = $this->sanitizeCsvValue($item['code'] ?? $item['beat_code'] ?? '');
             $areaName = $this->sanitizeCsvValue($item['area_name'] ?? $item['area'] ?? '');
+
+            if (mb_strlen($beatName) > 150) {
+                $errors[] = "Row {$rowNum} ({$beatName}): Beat name exceeds 150 characters.";
+                $skipped++;
+                continue;
+            }
+            if ($code !== null && mb_strlen($code) > 50) {
+                $errors[] = "Row {$rowNum} ({$beatName}): Beat code '{$code}' exceeds 50 characters.";
+                $skipped++;
+                continue;
+            }
+            if ($areaName !== null && mb_strlen($areaName) > 150) {
+                $errors[] = "Row {$rowNum} ({$beatName}): Area name exceeds 150 characters.";
+                $skipped++;
+                continue;
+            }
 
             try {
                 $beat = Beat::where('tenant_id', $tenantId)->where('name', $beatName)->first();
@@ -1292,19 +1309,65 @@ class MasterDataController extends Controller
         if ($request->filled('parties') && is_array($request->input('parties'))) {
             $partiesList = $request->input('parties');
             $importedCount = 0;
+            $skippedCount = 0;
+            $errors = [];
+            $errorRows = [];
+            $beatCache = [];
+            $areaCache = [];
 
-            DB::connection('master')->transaction(function () use ($tenantId, $partiesList, &$importedCount) {
-                $beatCache = [];
-                $areaCache = [];
+            foreach ($partiesList as $idx => $p) {
+                $rowNum = $idx + 1;
+                $name = $this->sanitizeCsvValue($p['name'] ?? $p['party_name'] ?? '');
+                if (empty($name)) {
+                    $skippedCount++;
+                    continue;
+                }
 
-                foreach ($partiesList as $p) {
-                    $name = $this->sanitizeCsvValue($p['name'] ?? $p['party_name'] ?? '');
-                    if (empty($name)) continue;
+                $beatName = $this->sanitizeCsvValue($p['beat_name'] ?? $p['beat'] ?? 'General Beat') ?? 'General Beat';
+                $rawArea = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? '');
+                $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
+                $ownerName = $this->sanitizeCsvValue($p['owner_name'] ?? null);
+                $phone = $this->sanitizeCsvValue($p['phone'] ?? null);
+                $address = $this->sanitizeCsvValue($p['address'] ?? null);
 
-                    $beatName = $this->sanitizeCsvValue($p['beat_name'] ?? $p['beat'] ?? 'General Beat') ?? 'General Beat';
-                    $rawArea = $this->sanitizeCsvValue($p['area_name'] ?? $p['area'] ?? '');
-                    $areaName = ($rawArea !== null && trim($rawArea) !== '') ? trim($rawArea) : null;
+                if (mb_strlen($name) > 150) {
+                    $errors[] = "Row {$rowNum} ({$name}): Party name exceeds 150 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => mb_substr($name, 0, 40), 'field' => 'Shop Name', 'error' => 'Max length 150 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+                if (mb_strlen($beatName) > 150) {
+                    $errors[] = "Row {$rowNum} ({$name}): Beat name exceeds 150 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Beat Name', 'error' => 'Max length 150 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+                if ($areaName !== null && mb_strlen($areaName) > 150) {
+                    $errors[] = "Row {$rowNum} ({$name}): Area name exceeds 150 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Area Name', 'error' => 'Max length 150 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+                if ($ownerName !== null && mb_strlen($ownerName) > 120) {
+                    $errors[] = "Row {$rowNum} ({$name}): Owner name exceeds 120 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Owner Name', 'error' => 'Max length 120 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+                if ($phone !== null && mb_strlen($phone) > 20) {
+                    $errors[] = "Row {$rowNum} ({$name}): Phone '{$phone}' exceeds 20 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Phone', 'error' => 'Max length 20 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
+                if ($address !== null && mb_strlen($address) > 255) {
+                    $errors[] = "Row {$rowNum} ({$name}): Address exceeds 255 characters.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Address', 'error' => 'Max length 255 characters', 'raw' => $name];
+                    $skippedCount++;
+                    continue;
+                }
 
+                try {
                     $beatKey = mb_strtolower($beatName);
                     if (!isset($beatCache[$beatKey])) {
                         $beatCache[$beatKey] = Beat::firstOrCreate(
@@ -1331,18 +1394,29 @@ class MasterDataController extends Controller
                         'beat_id' => $beat->id,
                         'area_id' => $area?->id,
                         'name' => $name,
-                        'owner_name' => $this->sanitizeCsvValue($p['owner_name'] ?? null),
-                        'phone' => $this->sanitizeCsvValue($p['phone'] ?? null),
-                        'address' => $this->sanitizeCsvValue($p['address'] ?? null),
+                        'owner_name' => $ownerName,
+                        'phone' => $phone,
+                        'address' => $address,
                         'is_active' => true,
                     ]);
 
                     $importedCount++;
+                } catch (\Throwable $e) {
+                    $errors[] = "Row {$rowNum} ({$name}): Unable to save record due to validation or duplicate conflict.";
+                    $errorRows[] = ['row' => $rowNum, 'identifier' => $name, 'field' => 'Record', 'error' => 'Validation or duplicate conflict', 'raw' => $name];
+                    $skippedCount++;
                 }
-            });
+            }
+
+            $errorReportId = $this->storeBulkErrorReport($tenantId, 'parties', $errorRows);
 
             return $this->successResponse([
                 'imported' => $importedCount,
+                'skipped' => $skippedCount,
+                'errors' => $errors,
+                'error_rows' => $errorRows,
+                'error_report_id' => $errorReportId,
+                'error_report_url' => $errorReportId ? url("/api/v1/master/bulk-upload/errors/{$errorReportId}") : null,
             ], "Successfully imported {$importedCount} parties.");
         }
 
@@ -1411,6 +1485,37 @@ class MasterDataController extends Controller
                 $phone = ($phoneCol >= 0 && !empty($row[$phoneCol])) ? $this->sanitizeCsvValue($row[$phoneCol]) : null;
                 $address = ($addrCol >= 0 && !empty($row[$addrCol])) ? $this->sanitizeCsvValue($row[$addrCol]) : null;
 
+                if (mb_strlen($name) > 150) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Party name exceeds 150 characters.";
+                    $skipped++;
+                    continue;
+                }
+                if (mb_strlen($beatName) > 150) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Beat name exceeds 150 characters.";
+                    $skipped++;
+                    continue;
+                }
+                if ($areaName !== null && mb_strlen($areaName) > 150) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Area name exceeds 150 characters.";
+                    $skipped++;
+                    continue;
+                }
+                if ($ownerName !== null && mb_strlen($ownerName) > 120) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Owner name exceeds 120 characters.";
+                    $skipped++;
+                    continue;
+                }
+                if ($phone !== null && mb_strlen($phone) > 20) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Phone '{$phone}' exceeds 20 characters.";
+                    $skipped++;
+                    continue;
+                }
+                if ($address !== null && mb_strlen($address) > 255) {
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Address exceeds 255 characters.";
+                    $skipped++;
+                    continue;
+                }
+
                 try {
                     $beatKey = mb_strtolower($beatName);
                     if (!isset($beatCache[$beatKey])) {
@@ -1446,7 +1551,7 @@ class MasterDataController extends Controller
 
                     $imported++;
                 } catch (\Throwable $e) {
-                    $errors[] = "Row " . ($i + 1) . " ({$name}): " . $e->getMessage();
+                    $errors[] = "Row " . ($i + 1) . " ({$name}): Unable to save record due to validation or duplicate conflict.";
                     $skipped++;
                 }
             }
@@ -1686,6 +1791,16 @@ class MasterDataController extends Controller
                 $skipped++;
                 continue;
             }
+            if (mb_strlen($name) > 120) {
+                $errors[] = "Row " . ($idx + 1) . " ({$username}): Name exceeds 120 characters.";
+                $skipped++;
+                continue;
+            }
+            if ($phone !== null && mb_strlen($phone) > 20) {
+                $errors[] = "Row " . ($idx + 1) . " ({$username}): Phone '{$phone}' exceeds 20 characters.";
+                $skipped++;
+                continue;
+            }
 
             if (User::withoutTenantScope()->where('username', $username)->exists()) {
                 $errors[] = "Row " . ($idx + 1) . " ({$username}): Username already exists.";
@@ -1707,7 +1822,7 @@ class MasterDataController extends Controller
                 ]);
                 $imported++;
             } catch (\Throwable $e) {
-                $errors[] = "Row " . ($idx + 1) . " ({$username}): " . $e->getMessage();
+                $errors[] = "Row " . ($idx + 1) . " ({$username}): Unable to save executive record due to validation or duplicate conflict.";
                 $skipped++;
             }
         }
