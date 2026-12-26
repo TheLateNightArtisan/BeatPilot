@@ -20,7 +20,7 @@ class ProductionSeeder extends Seeder
             ['db_key' => 'fy_2026_27'],
             [
                 'fy_code' => '2026-27',
-                'db_name' => env('FY_DB_NAME_2026_27', 'beatbook_fy_2026_27'),
+                'db_name' => env('FY_DB_NAME_2026_27', env('FY_DB_DATABASE', 'beatbook_fy_2026_27')),
                 'start_date' => '2026-04-01',
                 'end_date' => '2027-03-31',
                 'status' => 'open',
@@ -33,7 +33,7 @@ class ProductionSeeder extends Seeder
             ['db_key' => 'fy_2027_28'],
             [
                 'fy_code' => '2027-28',
-                'db_name' => env('FY_DB_NAME_2027_28', 'beatbook_fy_2027_28'),
+                'db_name' => env('FY_DB_NAME_2027_28', env('FY_DB_DATABASE', 'beatbook_fy_2027_28')),
                 'start_date' => '2027-04-01',
                 'end_date' => '2028-03-31',
                 'status' => 'upcoming',

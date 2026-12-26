@@ -14,11 +14,15 @@ class CategoryController extends Controller
 {
     protected function resolveTenantId(Request $request): ?string
     {
-        $tenantId = $request->user()->tenant_id;
-        if (empty($tenantId) && $request->user()->isSuperAdmin()) {
-            $tenantId = $request->input('tenant_id') ?: Tenant::where('status', 'active')->value('id');
+        $user = $request->user();
+        if ($user->isSuperAdmin()) {
+            $requestedTenantId = trim((string) $request->input('tenant_id', ''));
+            if ($requestedTenantId !== '') {
+                return Tenant::where('id', $requestedTenantId)->where('status', 'active')->value('id');
+            }
+            return $user->tenant_id ?: Tenant::where('status', 'active')->value('id');
         }
-        return $tenantId;
+        return $user->tenant_id;
     }
 
     protected function checkManagerOrAdmin(Request $request): ?JsonResponse

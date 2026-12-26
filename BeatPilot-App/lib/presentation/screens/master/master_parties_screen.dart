@@ -241,18 +241,24 @@ class _MasterPartiesScreenState extends ConsumerState<MasterPartiesScreen> {
                               : () async {
                                   setSheetState(() => isProcessing = true);
                                   try {
+                                    final rawCsv = csvTextCtrl.text.trim();
                                     final res = await ref.read(masterApiProvider).bulkUploadParties(
-                                      parties: parsedRows,
-                                      csvText: csvTextCtrl.text.trim(),
+                                      csvText: rawCsv.isNotEmpty ? rawCsv : null,
+                                      parties: rawCsv.isEmpty ? parsedRows : null,
                                     );
                                     Navigator.pop(ctx);
                                     await _loadData();
                                     if (mounted) {
-                                      final count = res['imported'] ?? parsedRows.length;
+                                      final count = (res['imported'] as num?)?.toInt() ?? 0;
+                                      final skipped = (res['skipped'] as num?)?.toInt() ?? 0;
+                                      final errs = (res['errors'] is List) ? (res['errors'] as List) : const [];
+                                      final summary = skipped > 0
+                                          ? 'Imported $count retailers ($skipped skipped${errs.isNotEmpty ? ': ${errs.first}' : ''}).'
+                                          : 'Successfully imported $count retailers!';
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
-                                          content: Text('Successfully imported $count retailers!'),
-                                          backgroundColor: const Color(0xFF16A34A),
+                                          content: Text(summary),
+                                          backgroundColor: count > 0 ? const Color(0xFF16A34A) : AppConstants.primaryOrange,
                                         ),
                                       );
                                     }
