@@ -173,6 +173,84 @@ class MasterApi {
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
+  Future<List<Map<String, dynamic>>> getCategories() async {
+    if (await _isDemo()) {
+      return MockDemoData.categories;
+    }
+    final res = await client.dio.get('master/categories');
+    final data = res.data is Map ? res.data['data'] : null;
+    if (data is List) {
+      return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>> createCategory({
+    required String name,
+    String? code,
+    String colorHex = '#2B4C7E',
+    int sortOrder = 0,
+    bool isActive = true,
+  }) async {
+    if (await _isDemo()) {
+      return MockDemoData.createCategory(
+        name: name,
+        code: code,
+        colorHex: colorHex,
+        sortOrder: sortOrder,
+        isActive: isActive,
+      );
+    }
+    final cleanCode = code?.trim();
+    final res = await client.dio.post('master/categories', data: {
+      'name': name,
+      if (cleanCode != null && cleanCode.isNotEmpty) 'code': cleanCode,
+      'color_hex': colorHex,
+      'sort_order': sortOrder,
+      'is_active': isActive,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> updateCategory({
+    required String id,
+    required String name,
+    String? code,
+    String? colorHex,
+    int? sortOrder,
+    bool? isActive,
+  }) async {
+    if (await _isDemo()) {
+      return MockDemoData.updateCategory(
+        id: id,
+        name: name,
+        code: code,
+        colorHex: colorHex,
+        sortOrder: sortOrder,
+        isActive: isActive,
+      );
+    }
+    final res = await client.dio.put('master/categories/$id', data: {
+      'name': name,
+      if (code != null) 'code': code.trim().isEmpty ? null : code.trim(),
+      if (colorHex != null) 'color_hex': colorHex,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isActive != null) 'is_active': isActive,
+    });
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> deactivateCategory(String id) async {
+    if (await _isDemo()) {
+      return MockDemoData.deactivateCategory(id);
+    }
+    final res = await client.dio.post('master/categories/$id/deactivate');
+    final data = res.data is Map ? res.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   Future<List<Map<String, dynamic>>> getProducts() async {
     if (await _isDemo()) {
       return MockDemoData.products;

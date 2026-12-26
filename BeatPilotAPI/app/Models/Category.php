@@ -58,4 +58,9 @@ class Category extends Model
     {
         return $this->hasMany(Product::class, 'category_id')->orderBy('sort_order')->orderBy('name');
     }
+
+    public function tenant()
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
 }
