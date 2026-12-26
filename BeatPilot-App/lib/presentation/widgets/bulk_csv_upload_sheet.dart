@@ -3,13 +3,33 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_constants.dart';
 
 /// Shared modal bottom sheet for CSV bulk import across Master Data screens.
 class BulkCsvUploadSheet {
+  /// Writes a CSV template file and opens the platform save/share sheet.
+  static Future<void> downloadCsvTemplate(
+    BuildContext context, {
+    required String filename,
+    required String content,
+  }) async {
+    final safeName = filename.endsWith('.csv') ? filename : '$filename.csv';
+    Directory? dir;
+    if (!kIsWeb && Platform.isAndroid) {
+      dir = await getExternalStorageDirectory();
+    }
+    dir ??= await getTemporaryDirectory();
+    final file = File('${dir.path}/$safeName');
+    await file.writeAsString(content, encoding: utf8);
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'text/csv', name: safeName)],
+      subject: safeName,
+      text: safeName,
+    );
+  }
+
   static Future<void> show({
     required BuildContext context,
     required String title,
@@ -37,12 +57,8 @@ class BulkCsvUploadSheet {
       return '"${safe.replaceAll('"', '""')}"';
     }
 
-    Future<void> shareCsvContent(String filename, String content) async {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/$filename');
-      await file.writeAsString(content, encoding: utf8);
-      await Share.shareXFiles([XFile(file.path)], text: filename);
-    }
+    Future<void> shareCsvContent(String filename, String content) =>
+        downloadCsvTemplate(context, filename: filename, content: content);
 
     return showModalBottomSheet(
       context: context,
@@ -154,20 +170,10 @@ class BulkCsvUploadSheet {
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Could not export sample template: $e')),
+                                SnackBar(content: Text('Could not download sample template: $e')),
                               );
                             }
                           }
-                        },
-                      ),
-                      IconButton(
-                        tooltip: 'Copy Sample CSV Format',
-                        icon: const Icon(Icons.copy_rounded, color: AppConstants.royalBlue),
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: sampleCsv));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Sample CSV template copied to clipboard!')),
-                          );
                         },
                       ),
                     ],
