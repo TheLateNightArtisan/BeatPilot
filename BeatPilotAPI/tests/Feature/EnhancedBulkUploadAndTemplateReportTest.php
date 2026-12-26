@@ -160,12 +160,12 @@ class EnhancedBulkUploadAndTemplateReportTest extends TestCase
 
         $orderSheet = $spreadsheet->getSheet(0);
         $this->assertStringContainsString('WHOLESALE ORDER SHEET', (string) $orderSheet->getCell('A1')->getValue());
-        $this->assertEquals('DETERGENT POWDER', $orderSheet->getCell('E4')->getValue());
-        $this->assertEquals('=SUM(E7:Z7)', $orderSheet->getCell('AA7')->getValue());
-        $this->assertEquals('=SUM(D7:D7)', $orderSheet->getCell('D8')->getValue());
+        $this->assertEquals('Party / Shop Name', $orderSheet->getCell('A4')->getValue());
+        $this->assertEquals('DETERGENT POWDER', $orderSheet->getCell('C4')->getValue());
+        $this->assertEquals('=SUM(B7:B7)', $orderSheet->getCell('B8')->getValue());
 
         $summarySheet = $spreadsheet->getSheet(1);
-        $this->assertEquals("='Order Sheet'!E8", $summarySheet->getCell('F4')->getValue());
+        $this->assertEquals("='Order Sheet'!C8", $summarySheet->getCell('F4')->getValue());
         $this->assertStringContainsString('COUNTIF', (string) $summarySheet->getCell('C31')->getValue());
         $this->assertStringContainsString('SUMIF', (string) $summarySheet->getCell('D31')->getValue());
         @unlink($xlsxPath);

@@ -494,15 +494,13 @@ class BookingRegisterExportService
         $columns = $dataset['columns'];
         $days = $dataset['days'];
         $skuCount = count($columns);
-        // Fixed left: A=Sr. No., B=Area, C=Party / Shop Name, D=Amount (₹) => 4 cols
-        // Dynamic SKUs: E .. (4 + skuCount)
-        // Fixed right: Total Qty => (5 + skuCount)
-        $fixedLeft = 4;
-        $totalQtyColIdx = $fixedLeft + $skuCount + 1;
-        $lastColLetter = Coordinate::stringFromColumnIndex(max(5, $totalQtyColIdx));
+        // Fixed left: A=Party / Shop Name, B=Amount (₹) => 2 cols (Area, Sr. No., and Total Qty removed per client layout)
+        // Dynamic SKUs: C .. (2 + skuCount)
+        $fixedLeft = 2;
+        $lastColIdx = max($fixedLeft, $fixedLeft + $skuCount);
+        $lastColLetter = Coordinate::stringFromColumnIndex($lastColIdx);
         $firstSkuLetter = Coordinate::stringFromColumnIndex($fixedLeft + 1);
         $lastSkuLetter = $skuCount > 0 ? Coordinate::stringFromColumnIndex($fixedLeft + $skuCount) : $firstSkuLetter;
-        $totalQtyLetter = Coordinate::stringFromColumnIndex($totalQtyColIdx);
 
         // Row 1: Title Banner
         $sheet->setCellValue('A1', strtoupper($dataset['tenant_name']) . ' — WHOLESALE ORDER SHEET');
@@ -515,16 +513,14 @@ class BookingRegisterExportService
         $sheet->getRowDimension(1)->setRowHeight(24);
 
         // Row 2: Salesman / Route / Date bar
-        $sheet->setCellValue('A2', 'Salesman / Name:');
+        $sheet->setCellValue('A2', "Salesman / Name: {$dataset['executive_name']}");
         $sheet->mergeCells('A2:B2');
-        $sheet->setCellValue('C2', $dataset['executive_name']);
-        $sheet->mergeCells('C2:D2');
         $dateText = ($dataset['from_date'] === $dataset['to_date'])
             ? Carbon::parse($dataset['from_date'])->format('d-M-Y')
             : ($dataset['from_date'] . ' to ' . $dataset['to_date']);
-        $sheet->setCellValue('E2', "Route / Area: {$dataset['beat_label']}   |   Date: {$dateText}");
-        if ($totalQtyColIdx >= 5) {
-            $sheet->mergeCells("E2:{$lastColLetter}2");
+        if ($lastColIdx >= 3) {
+            $sheet->setCellValue('C2', "Beat: {$dataset['beat_label']}   |   Date: {$dateText}");
+            $sheet->mergeCells("C2:{$lastColLetter}2");
         }
         $sheet->getStyle("A2:{$lastColLetter}2")->applyFromArray([
             'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => '0F172A']],
@@ -540,10 +536,8 @@ class BookingRegisterExportService
         $headerBot = 6;
 
         $fixedHeaders = [
-            'A' => "Sr.\nNo.",
-            'B' => 'Area',
-            'C' => 'Party / Shop Name',
-            'D' => "Amount\n(₹)",
+            'A' => 'Party / Shop Name',
+            'B' => "Amount\n(₹)",
         ];
         foreach ($fixedHeaders as $colLet => $label) {
             $sheet->setCellValue("{$colLet}{$headerTop}", $label);
@@ -551,7 +545,7 @@ class BookingRegisterExportService
             $sheet->getStyle("{$colLet}{$headerTop}:{$colLet}{$headerBot}")->applyFromArray([
                 'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']],
                 'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A5F']],
-                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+                'alignment' => ['horizontal' => $colLet === 'A' ? Alignment::HORIZONTAL_LEFT : Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '334155']]],
             ]);
         }
@@ -602,25 +596,12 @@ class BookingRegisterExportService
             ]);
         }
 
-        // Fixed Right: Total Qty
-        $sheet->setCellValue("{$totalQtyLetter}{$headerTop}", "Total\nQty");
-        $sheet->mergeCells("{$totalQtyLetter}{$headerTop}:{$totalQtyLetter}{$headerBot}");
-        $sheet->getStyle("{$totalQtyLetter}{$headerTop}:{$totalQtyLetter}{$headerBot}")->applyFromArray([
-            'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A5F']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
-            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '334155']]],
-        ]);
-
-        $sheet->getColumnDimension('A')->setWidth(6);
-        $sheet->getColumnDimension('B')->setWidth(14);
-        $sheet->getColumnDimension('C')->setWidth(26);
-        $sheet->getColumnDimension('D')->setWidth(12);
-        $sheet->getColumnDimension($totalQtyLetter)->setWidth(9);
+        $sheet->getColumnDimension('A')->setWidth(36);
+        $sheet->getColumnDimension('B')->setWidth(12);
         $sheet->getRowDimension($headerTop)->setRowHeight(20);
         $sheet->getRowDimension($headerMid)->setRowHeight(26);
         $sheet->getRowDimension($headerBot)->setRowHeight(18);
-        $sheet->freezePane('E7');
+        $sheet->freezePane('C7');
 
         // Flatten all order rows chronologically
         $flatRows = [];
@@ -634,12 +615,10 @@ class BookingRegisterExportService
         $row = $firstDataRow;
         $sr = 1;
         foreach ($flatRows as $orderRow) {
-            $sheet->setCellValueExplicit("A{$row}", $sr, DataType::TYPE_NUMERIC);
-            $sheet->setCellValue("B{$row}", $orderRow['area_name']);
-            $sheet->setCellValue("C{$row}", $orderRow['party_name']);
+            $sheet->setCellValue("A{$row}", $orderRow['party_name']);
             if ($orderRow['collection_amount'] > 0) {
-                $sheet->setCellValueExplicit("D{$row}", $orderRow['collection_amount'], DataType::TYPE_NUMERIC);
-                $sheet->getStyle("D{$row}")->getNumberFormat()->setFormatCode('₹#,##0');
+                $sheet->setCellValueExplicit("B{$row}", $orderRow['collection_amount'], DataType::TYPE_NUMERIC);
+                $sheet->getStyle("B{$row}")->getNumberFormat()->setFormatCode('₹#,##0');
             }
 
             $c = $fixedLeft + 1;
@@ -653,23 +632,17 @@ class BookingRegisterExportService
                 }
             }
 
-            if ($skuCount > 0) {
-                $sheet->setCellValue("{$totalQtyLetter}{$row}", "=SUM({$firstSkuLetter}{$row}:{$lastSkuLetter}{$row})");
-            } else {
-                $sheet->setCellValueExplicit("{$totalQtyLetter}{$row}", 0, DataType::TYPE_NUMERIC);
-            }
-            $sheet->getStyle("{$totalQtyLetter}{$row}")->getNumberFormat()->setFormatCode('#,##0;-#,##0;""');
-            $sheet->getStyle("{$totalQtyLetter}{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('EEF2F6');
-
             $bg = ($sr % 2 === 1) ? 'FFFFFF' : 'F8FAFC';
-            $sheet->getStyle("A{$row}:D{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($bg);
-            $sheet->getStyle("A{$row}:{$totalQtyLetter}{$row}")->applyFromArray([
+            $sheet->getStyle("A{$row}:B{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($bg);
+            $sheet->getStyle("A{$row}:{$lastColLetter}{$row}")->applyFromArray([
                 'font' => ['size' => 9],
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
             ]);
-            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("D{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle("E{$row}:{$totalQtyLetter}{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+            $sheet->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            if ($skuCount > 0) {
+                $sheet->getStyle("{$firstSkuLetter}{$row}:{$lastSkuLetter}{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            }
 
             $row++;
             $sr++;
@@ -679,14 +652,13 @@ class BookingRegisterExportService
 
         // TOTAL Row
         $totalRow = $row;
-        $sheet->setCellValue("A{$totalRow}", 'TOTAL');
-        $sheet->mergeCells("A{$totalRow}:C{$totalRow}");
+        $sheet->setCellValue("A{$totalRow}", 'TOTAL (' . count($flatRows) . ' Parties)');
         if (!empty($flatRows)) {
-            $sheet->setCellValue("D{$totalRow}", "=SUM(D{$firstDataRow}:D{$lastDataRow})");
+            $sheet->setCellValue("B{$totalRow}", "=SUM(B{$firstDataRow}:B{$lastDataRow})");
         } else {
-            $sheet->setCellValueExplicit("D{$totalRow}", 0, DataType::TYPE_NUMERIC);
+            $sheet->setCellValueExplicit("B{$totalRow}", 0, DataType::TYPE_NUMERIC);
         }
-        $sheet->getStyle("D{$totalRow}")->getNumberFormat()->setFormatCode('₹#,##0');
+        $sheet->getStyle("B{$totalRow}")->getNumberFormat()->setFormatCode('₹#,##0');
 
         $c = $fixedLeft + 1;
         foreach ($columns as $_) {
@@ -698,20 +670,16 @@ class BookingRegisterExportService
             }
             $sheet->getStyle("{$let}{$totalRow}")->getNumberFormat()->setFormatCode('#,##0');
         }
-        if (!empty($flatRows)) {
-            $sheet->setCellValue("{$totalQtyLetter}{$totalRow}", "=SUM({$totalQtyLetter}{$firstDataRow}:{$totalQtyLetter}{$lastDataRow})");
-        } else {
-            $sheet->setCellValueExplicit("{$totalQtyLetter}{$totalRow}", 0, DataType::TYPE_NUMERIC);
-        }
-        $sheet->getStyle("{$totalQtyLetter}{$totalRow}")->getNumberFormat()->setFormatCode('#,##0');
-        $sheet->getStyle("A{$totalRow}:{$totalQtyLetter}{$totalRow}")->applyFromArray([
+        $sheet->getStyle("A{$totalRow}:{$lastColLetter}{$totalRow}")->applyFromArray([
             'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => '0F172A']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E8EEF5']],
             'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '334155']]],
         ]);
-        $sheet->getStyle("A{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("D{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-        $sheet->getStyle("E{$totalRow}:{$totalQtyLetter}{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("A{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle("B{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        if ($skuCount > 0) {
+            $sheet->getStyle("{$firstSkuLetter}{$totalRow}:{$lastSkuLetter}{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        }
 
         // Footnote if any product has report_notes
         $notes = [];
@@ -723,7 +691,7 @@ class BookingRegisterExportService
         if (!empty($notes)) {
             $noteRow = $totalRow + 2;
             $sheet->setCellValue("A{$noteRow}", '*Notes: ' . implode(' | ', $notes));
-            $sheet->mergeCells("A{$noteRow}:{$totalQtyLetter}{$noteRow}");
+            $sheet->mergeCells("A{$noteRow}:{$lastColLetter}{$noteRow}");
             $sheet->getStyle("A{$noteRow}")->getFont()->setItalic(true)->setSize(8.5)->getColor()->setRGB('475569');
         }
 
@@ -764,7 +732,7 @@ class BookingRegisterExportService
         $r = 4;
         $uniqueCats = [];
         foreach ($columns as $idx => $col) {
-            $orderLet = Coordinate::stringFromColumnIndex(5 + $idx);
+            $orderLet = Coordinate::stringFromColumnIndex(3 + $idx);
             $catName = $col['category_name'] ?? 'General';
             $uniqueCats[$catName] = true;
 
@@ -969,18 +937,15 @@ class BookingRegisterExportService
         $blockClass = $keepTogether ? 'day-block-keep' : 'day-block';
         $dateLabel = Carbon::parse($day['date'])->format('d-M-Y (D)');
         $colCount = count($colSlice);
-        $srW = 7.0;
-        $areaW = 16.0;
-        $partyW = 35.0;
+        $partyW = 54.0;
         $amtW = 14.0;
-        $totW = 10.0;
-        $skuW = $colCount > 0 ? round((285.0 - $srW - $areaW - $partyW - $amtW - $totW) / $colCount, 2) : 10.0;
+        $skuW = $colCount > 0 ? round((285.0 - $partyW - $amtW) / $colCount, 2) : 10.0;
 
         $html = '<div class="' . $blockClass . '">';
         $html .= '<div class="title-banner">' . e(strtoupper($dataset['tenant_name'])) . ' — WHOLESALE ORDER SHEET' . e($chunkLabel) . '</div>';
         $html .= '<div class="header-strip">'
             . '<span>Name: ' . e($dataset['executive_name']) . '</span>'
-            . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Area / Beat: ' . e($dataset['beat_label']) . '</span>'
+            . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Beat: ' . e($dataset['beat_label']) . '</span>'
             . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Date: ' . e($dateLabel) . '</span>'
             . ' &nbsp;&nbsp;|&nbsp;&nbsp; <span>Orders: ' . count($day['rows']) . '</span>'
             . '</div>';
@@ -988,15 +953,12 @@ class BookingRegisterExportService
         $html .= '<table class="reg-table"><thead>';
         // Row 1: Category Group Headers
         $html .= '<tr>';
-        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $srW . 'mm;">Sr.</th>';
-        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $areaW . 'mm;">Area</th>';
-        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $partyW . 'mm; text-align:left; padding-left:2px;">Party / Shop Name</th>';
+        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $partyW . 'mm; text-align:left; padding-left:3px;">Party / Shop Name</th>';
         $html .= '<th class="th-fixed" rowspan="3" style="width:' . $amtW . 'mm;">Amount<br/>(₹)</th>';
         foreach ($this->buildCategorySpans($colSlice) as $span) {
             $bg = preg_match('/^#[0-9A-Fa-f]{6}$/', $span['color_hex']) ? $span['color_hex'] : '#2b4c7e';
             $html .= '<th class="th-cat" colspan="' . $span['count'] . '" style="background:' . e($bg) . ';">' . e($span['name']) . '</th>';
         }
-        $html .= '<th class="th-fixed" rowspan="3" style="width:' . $totW . 'mm;">Total<br/>Qty</th>';
         $html .= '</tr>';
 
         // Row 2: Product Group Labels
@@ -1016,8 +978,6 @@ class BookingRegisterExportService
         foreach ($day['rows'] as $idx => $r) {
             $cls = ($idx % 2 === 1) ? ' class="row-alt"' : '';
             $html .= '<tr' . $cls . '>';
-            $html .= '<td class="td-sr">' . ($idx + 1) . '</td>';
-            $html .= '<td class="td-area">' . e($r['area_name']) . '</td>';
             $html .= '<td class="td-party">' . e($r['party_name']) . '</td>';
             $amtTxt = $r['collection_amount'] > 0 ? number_format($r['collection_amount'], 0) : '';
             $html .= '<td class="td-amt">' . e($amtTxt) . '</td>';
@@ -1029,21 +989,18 @@ class BookingRegisterExportService
                 $qCls = $isLooseOnly ? 'td-qty qty-loose' : 'td-qty';
                 $html .= '<td class="' . $qCls . '">' . e($qtyText) . '</td>';
             }
-            $rowTotTxt = $r['row_total_qty'] > 0 ? number_format($r['row_total_qty']) : '';
-            $html .= '<td class="td-row-total">' . e($rowTotTxt) . '</td>';
             $html .= '</tr>';
         }
 
         // Daily TOTAL Row
         $html .= '<tr class="subtotal-row">';
-        $html .= '<td colspan="3" style="text-align:center;">TOTAL (' . count($day['rows']) . ' Parties)</td>';
+        $html .= '<td style="text-align:left; padding-left:3px;">TOTAL (' . count($day['rows']) . ' Parties)</td>';
         $html .= '<td class="td-amt">₹' . number_format($day['total_amount'], 0) . '</td>';
         foreach ($colSlice as $prod) {
             $t = $day['totals'][$prod['id']] ?? ['main' => 0, 'loose' => 0];
             $tTxt = $this->formatMainLoose($t['main'], $t['loose'], showZero: true);
             $html .= '<td class="td-qty">' . e($tTxt) . '</td>';
         }
-        $html .= '<td class="td-row-total">' . number_format($day['total_qty']) . '</td>';
         $html .= '</tr></tbody></table></div>';
 
         return $html;
@@ -1052,12 +1009,9 @@ class BookingRegisterExportService
     protected function renderPdfGrandTotalBlock(array $dataset, array $colSlice, string $chunkLabel): string
     {
         $colCount = count($colSlice);
-        $srW = 7.0;
-        $areaW = 16.0;
-        $partyW = 35.0;
+        $partyW = 54.0;
         $amtW = 14.0;
-        $totW = 10.0;
-        $skuW = $colCount > 0 ? round((285.0 - $srW - $areaW - $partyW - $amtW - $totW) / $colCount, 2) : 10.0;
+        $skuW = $colCount > 0 ? round((285.0 - $partyW - $amtW) / $colCount, 2) : 10.0;
 
         $html = '<div class="day-block-keep">';
         $html .= '<div class="header-strip">'
@@ -1066,21 +1020,19 @@ class BookingRegisterExportService
             . '</div>';
 
         $html .= '<table class="reg-table"><thead><tr>';
-        $html .= '<th class="th-fixed" colspan="3" style="width:' . ($srW + $areaW + $partyW) . 'mm;">Summary</th>';
+        $html .= '<th class="th-fixed" style="width:' . $partyW . 'mm; text-align:left; padding-left:3px;">Summary</th>';
         $html .= '<th class="th-fixed" style="width:' . $amtW . 'mm;">Total (₹)</th>';
         foreach ($colSlice as $prod) {
             $html .= '<th class="th-grp" style="width:' . $skuW . 'mm;">' . e($prod['report_group_label']) . '<br/>' . e($prod['variant_label']) . '</th>';
         }
-        $html .= '<th class="th-fixed" style="width:' . $totW . 'mm;">Total Qty</th>';
         $html .= '</tr></thead><tbody><tr class="grand-row">';
-        $html .= '<td colspan="3" style="text-align:center;">' . $dataset['total_orders'] . ' Orders Total</td>';
+        $html .= '<td style="text-align:left; padding-left:3px;">' . $dataset['total_orders'] . ' Orders Total</td>';
         $html .= '<td class="td-amt">₹' . number_format($dataset['grand_amount'], 0) . '</td>';
         foreach ($colSlice as $prod) {
             $gt = $dataset['grand_totals'][$prod['id']] ?? ['main' => 0, 'loose' => 0];
             $gtTxt = $this->formatMainLoose($gt['main'], $gt['loose'], showZero: true);
             $html .= '<td class="td-qty">' . e($gtTxt) . '</td>';
         }
-        $html .= '<td class="td-row-total">' . number_format($dataset['grand_qty']) . '</td>';
         $html .= '</tr></tbody></table></div>';
 
         return $html;
