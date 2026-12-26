@@ -133,7 +133,7 @@ class GenerateReportExportJob implements ShouldQueue
                 'format' => $format,
                 'user_id' => $this->filters['user_id'] ?? null,
                 'tenant_id' => $this->filters['tenant_id'] ?? null,
-                'error' => $e->getMessage(),
+                'error' => 'Report generation failed. Please try again or contact support.',
                 'failed_at' => Carbon::now()->toISOString(),
             ], 3600);
         }

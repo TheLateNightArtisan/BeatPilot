@@ -19,8 +19,13 @@ class Product extends Model
     protected $fillable = [
         'id',
         'tenant_id',
+        'category_id',
         'name',
         'short_name',
+        'sku',
+        'report_group_label',
+        'variant_label',
+        'report_notes',
         'unit',
         'pack_size',
         'secondary_unit',
@@ -54,6 +59,16 @@ class Product extends Model
     public function nameHistory()
     {
         return $this->hasMany(ProductNameHistory::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    public function aliases()
+    {
+        return $this->hasMany(ProductAlias::class, 'product_id');
     }
 
     public function isLocked(): bool

@@ -14,7 +14,7 @@ class ProductPolicy
 
     public function view(User $user, Product $product): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
         return $user->tenant_id === $product->tenant_id;
@@ -27,7 +27,7 @@ class ProductPolicy
 
     public function update(User $user, Product $product): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
         return $user->tenant_id === $product->tenant_id;
@@ -40,7 +40,7 @@ class ProductPolicy
             return false;
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
 
