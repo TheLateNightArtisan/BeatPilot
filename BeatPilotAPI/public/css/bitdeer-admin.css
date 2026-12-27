@@ -1,0 +1,112 @@
+/* BeatPilot Developer Control Panel — bitdeer.ai-inspired Minimal High-Tech Dark Theme */
+
+:root {
+    --bp-bg: #121118;
+    --bp-surface: #181a24;
+    --bp-surface-elevated: #202330;
+    --bp-border: #2c3142;
+    --bp-accent: #36d0ac;
+    --bp-accent-soft: rgba(54, 208, 172, 0.14);
+    --bp-orange: #f76b1c;
+    --bp-text: #f8f8f8;
+    --bp-muted: #9aa3b2;
+}
+
+/* Dark mode canvas & surfaces */
+.dark body,
+.dark .fi-body,
+.dark .fi-layout {
+    background-color: var(--bp-bg) !important;
+    background-image:
+        radial-gradient(circle at 12% 0%, rgba(54, 208, 172, 0.08), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(247, 107, 28, 0.06), transparent 35%);
+    background-attachment: fixed;
+    color: var(--bp-text);
+}
+
+.dark .fi-sidebar,
+.dark .fi-topbar {
+    background-color: rgba(24, 26, 36, 0.92) !important;
+    backdrop-filter: blur(12px);
+    border-color: var(--bp-border) !important;
+}
+
+.dark .fi-sidebar-item-active > a,
+.dark .fi-sidebar-item-active > button {
+    background: linear-gradient(90deg, rgba(54, 208, 172, 0.18), rgba(54, 208, 172, 0.04)) !important;
+    border-left: 3px solid var(--bp-accent);
+    color: var(--bp-accent) !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat,
+.dark .fi-modal-window,
+.dark .fi-dropdown-panel {
+    background-color: var(--bp-surface) !important;
+    border: 1px solid var(--bp-border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.dark .fi-wi-stats-overview-stat {
+    transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.dark .fi-wi-stats-overview-stat:hover {
+    border-color: rgba(54, 208, 172, 0.45) !important;
+    transform: translateY(-2px);
+}
+
+.dark .fi-ta-header-cell {
+    background-color: var(--bp-surface-elevated) !important;
+    color: var(--bp-muted) !important;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.dark .fi-ta-row:hover {
+    background-color: rgba(54, 208, 172, 0.05) !important;
+}
+
+.dark .fi-btn-color-primary {
+    background: linear-gradient(135deg, #36d0ac 0%, #3bb78f 100%) !important;
+    color: #0b1414 !important;
+    font-weight: 700 !important;
+    border: none !important;
+    box-shadow: 0 4px 14px rgba(54, 208, 172, 0.25);
+}
+
+.dark .fi-btn-color-primary:hover {
+    filter: brightness(1.06);
+}
+
+.dark .fi-input-wrp {
+    background-color: var(--bp-surface-elevated) !important;
+    border-color: var(--bp-border) !important;
+}
+
+.dark .fi-input-wrp:focus-within {
+    border-color: var(--bp-accent) !important;
+    box-shadow: 0 0 0 2px var(--bp-accent-soft) !important;
+}
+
+/* Crisp subtle scrollbar */
+.dark ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.dark ::-webkit-scrollbar-track {
+    background: var(--bp-bg);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background: #313545;
+    border-radius: 999px;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: #36d0ac;
+}

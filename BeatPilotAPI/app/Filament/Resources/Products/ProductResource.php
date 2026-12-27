@@ -56,6 +56,16 @@ class ProductResource extends Resource
                     ->options(Tenant::pluck('name', 'id'))
                     ->searchable()
                     ->required(),
+                Select::make('category_id')
+                    ->label('Category')
+                    ->options(fn () => \App\Models\Category::where('is_active', true)->orderBy('sort_order')->orderBy('name')->pluck('name', 'id'))
+                    ->searchable()
+                    ->nullable()
+                    ->helperText('Groups this product cleanly on PDF & Excel order sheets.'),
+                TextInput::make('sku')
+                    ->label('SKU Code (Optional)')
+                    ->placeholder('e.g. NRM-YP-2K')
+                    ->maxLength(64),
                 TextInput::make('name')
                     ->label('Product Name')
                     ->required()
@@ -115,7 +125,13 @@ class ProductResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->description(fn (Product $record) => $record->has_bookings ? '🔒 Locked (has bookings)' : null),
+                    ->description(fn (Product $record) => $record->sku ? "SKU: {$record->sku}" : null),
+                TextColumn::make('category.name')
+                    ->label('Category')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('Uncategorized')
+                    ->sortable(),
                 TextColumn::make('unit')
                     ->label('Packaging Unit')
                     ->badge()
@@ -155,6 +171,9 @@ class ProductResource extends Resource
                 SelectFilter::make('tenant_id')
                     ->label('Vendor')
                     ->options(Tenant::pluck('name', 'id')),
+                SelectFilter::make('category_id')
+                    ->label('Category')
+                    ->options(fn () => \App\Models\Category::orderBy('sort_order')->orderBy('name')->pluck('name', 'id')),
                 TrashedFilter::make(),
             ])
             ->recordActions([

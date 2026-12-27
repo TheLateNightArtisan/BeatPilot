@@ -72,6 +72,19 @@ class BeatPilotApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
       routerConfig: appRouter,
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        // Preserve larger font accessibility while preventing extreme system scales (1.6x–2.0x)
+        // from overflowing tightly packed tables, chips, and bottom navigation bars.
+        final clampedScaler = mq.textScaler.clamp(
+          minScaleFactor: 0.9,
+          maxScaleFactor: 1.25,
+        );
+        return MediaQuery(
+          data: mq.copyWith(textScaler: clampedScaler),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }

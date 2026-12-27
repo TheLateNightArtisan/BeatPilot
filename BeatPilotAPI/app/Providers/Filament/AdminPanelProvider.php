@@ -32,17 +32,23 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('BeatPilot')
             ->brandLogo(fn () => asset('images/beatpilot_logo.png'))
             ->darkModeBrandLogo(fn () => asset('images/beatpilot_logo_dark.png'))
-            ->brandLogoHeight('2.4rem')
-            ->font('Montserrat')
+            ->brandLogoHeight('2.25rem')
+            ->darkMode(true, isForced: false)
+            ->defaultThemeMode(\Filament\Enums\ThemeMode::Dark)
+            ->font('Inter')
             ->colors([
-                'primary' => Color::hex('#0A2D6B'),   // Deep Blue
-                'secondary' => Color::hex('#FF8C00'), // Primary Orange
-                'info' => Color::hex('#1546B0'),      // Royal Blue
-                'warning' => Color::hex('#FFC107'),   // Accent Yellow
-                'gray' => Color::Slate,
-                'success' => Color::hex('#16A34A'),
-                'danger' => Color::hex('#DC2626'),
+                'primary' => Color::hex('#36D0AC'),   // Bitdeer-inspired Tech Emerald
+                'secondary' => Color::hex('#F76B1C'), // Bitdeer Action Orange
+                'info' => Color::hex('#38BDF8'),      // Cloud Cyan
+                'warning' => Color::hex('#FBDA61'),   // Warm Gold
+                'gray' => Color::hex('#1E2230'),      // Deep Midnight Slate
+                'success' => Color::hex('#3BB78F'),   // Emerald Green
+                'danger' => Color::hex('#F43F5E'),    // Crisp Rose Red
             ])
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::HEAD_END,
+                fn () => new \Illuminate\Support\HtmlString('<link rel="stylesheet" href="' . asset('css/bitdeer-admin.css') . '?v=1">')
+            )
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups([
                 NavigationGroup::make('Master Catalog')

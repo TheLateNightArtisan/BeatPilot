@@ -265,6 +265,9 @@ class MasterApi {
 
   Future<Map<String, dynamic>> createProduct({
     required String name,
+    String? categoryId,
+    String? sku,
+    String? shortName,
     String unit = 'box',
     int packSize = 1,
     String secondaryUnit = 'Nos',
@@ -273,14 +276,23 @@ class MasterApi {
     if (await _isDemo()) {
       return MockDemoData.createProduct(
         name: name,
+        categoryId: categoryId,
+        sku: sku,
+        shortName: shortName,
         unit: unit,
         packSize: packSize,
         secondaryUnit: secondaryUnit,
         sortOrder: sortOrder,
       );
     }
+    final cleanCat = categoryId?.trim();
+    final cleanSku = sku?.trim();
+    final cleanShort = shortName?.trim();
     final res = await client.dio.post('master/products', data: {
       'name': name,
+      if (cleanCat != null && cleanCat.isNotEmpty) 'category_id': cleanCat,
+      if (cleanSku != null && cleanSku.isNotEmpty) 'sku': cleanSku,
+      if (cleanShort != null && cleanShort.isNotEmpty) 'short_name': cleanShort,
       'unit': unit,
       'pack_size': packSize,
       'secondary_unit': secondaryUnit,
@@ -293,6 +305,10 @@ class MasterApi {
   Future<Map<String, dynamic>> updateProduct({
     required String id,
     required String name,
+    String? categoryId,
+    bool updateCategory = false,
+    String? sku,
+    String? shortName,
     String? unit,
     int? packSize,
     String? secondaryUnit,
@@ -303,6 +319,10 @@ class MasterApi {
       return MockDemoData.updateProduct(
         id: id,
         name: name,
+        categoryId: categoryId,
+        updateCategory: updateCategory,
+        sku: sku,
+        shortName: shortName,
         unit: unit,
         packSize: packSize,
         secondaryUnit: secondaryUnit,
@@ -310,8 +330,14 @@ class MasterApi {
         isActive: isActive,
       );
     }
+    final cleanCat = categoryId?.trim();
+    final cleanSku = sku?.trim();
+    final cleanShort = shortName?.trim();
     final res = await client.dio.put('master/products/$id', data: {
       'name': name,
+      if (updateCategory) 'category_id': (cleanCat != null && cleanCat.isNotEmpty) ? cleanCat : null,
+      if (sku != null) 'sku': (cleanSku != null && cleanSku.isNotEmpty) ? cleanSku : null,
+      if (shortName != null) 'short_name': (cleanShort != null && cleanShort.isNotEmpty) ? cleanShort : null,
       if (unit != null) 'unit': unit,
       if (packSize != null) 'pack_size': packSize,
       if (secondaryUnit != null) 'secondary_unit': secondaryUnit,

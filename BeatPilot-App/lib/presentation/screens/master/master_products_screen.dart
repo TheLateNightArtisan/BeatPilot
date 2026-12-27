@@ -20,6 +20,7 @@ class MasterProductsScreen extends ConsumerStatefulWidget {
 class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _products = [];
+  List<Map<String, dynamic>> _categories = [];
 
   @override
   void initState() {
@@ -31,11 +32,17 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
     setState(() => _isLoading = true);
     try {
       final masterApi = ref.read(masterApiProvider);
-      final list = await masterApi.getProducts();
-      setState(() {
-        _products = list;
-        _isLoading = false;
-      });
+      final results = await Future.wait([
+        masterApi.getProducts(),
+        masterApi.getCategories().catchError((_) => <Map<String, dynamic>>[]),
+      ]);
+      if (mounted) {
+        setState(() {
+          _products = results[0];
+          _categories = results[1];
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -294,12 +301,17 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
   void _showProductDialog({Map<String, dynamic>? existing}) {
     final isEdit = existing != null;
     final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final skuCtrl = TextEditingController(text: existing?['sku']?.toString() ?? '');
+    final shortNameCtrl = TextEditingController(text: existing?['short_name']?.toString() ?? '');
     final packCtrl = TextEditingController(text: '${existing?['pack_size'] ?? 1}');
     final secUnitCtrl = TextEditingController(text: existing?['secondary_unit']?.toString() ?? 'Nos');
     final sortCtrl = TextEditingController(
       text: isEdit ? '${existing['sort_order'] ?? 0}' : '${_products.length + 1}',
     );
     bool isActive = existing?['is_active'] != false;
+    final rawCatId = (existing?['category_id'] ?? existing?['category']?['id'])?.toString();
+    final hasCat = rawCatId != null && _categories.any((c) => c['id']?.toString() == rawCatId);
+    String? selectedCategoryId = hasCat ? rawCatId : null;
 
     const standardUnits = <MapEntry<String, String>>[
       MapEntry('box', 'Box'),
@@ -352,6 +364,54 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                     'Past orders keep their original item name snapshot when renamed.',
                     style: TextStyle(fontSize: 11, color: context.textSecondary),
                   ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  value: selectedCategoryId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Category (Optional)',
+                    prefixIcon: Icon(Icons.category_outlined),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Uncategorized / General'),
+                    ),
+                    ..._categories.map((c) => DropdownMenuItem<String?>(
+                          value: c['id']?.toString(),
+                          child: Text(
+                            c['name']?.toString() ?? 'Category',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )),
+                  ],
+                  onChanged: (val) => setDialogState(() => selectedCategoryId = val),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: skuCtrl,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: const InputDecoration(
+                          labelText: 'SKU (Optional)',
+                          hintText: 'e.g. NRM-SC-140',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: shortNameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Print Label',
+                          hintText: 'Optional short name',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -436,6 +496,10 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                     await api.updateProduct(
                       id: existing['id'].toString(),
                       name: name,
+                      categoryId: selectedCategoryId,
+                      updateCategory: true,
+                      sku: skuCtrl.text.trim(),
+                      shortName: shortNameCtrl.text.trim(),
                       unit: unit,
                       packSize: packSize,
                       secondaryUnit: secondaryUnit,
@@ -445,6 +509,9 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                   } else {
                     await api.createProduct(
                       name: name,
+                      categoryId: selectedCategoryId,
+                      sku: skuCtrl.text.trim(),
+                      shortName: shortNameCtrl.text.trim(),
                       unit: unit,
                       packSize: packSize,
                       secondaryUnit: secondaryUnit,
@@ -585,8 +652,10 @@ class _MasterProductsScreenState extends ConsumerState<MasterProductsScreen> {
                           ],
                         ),
                         subtitle: Text(
-                          '1 ${p['unit'] ?? 'box'} = ${p['pack_size'] ?? 1} ${p['secondary_unit'] ?? 'Nos'} • Order: #${p['sort_order'] ?? i + 1}',
+                          '${(p['category']?['name']?.toString().isNotEmpty == true) ? '${p['category']['name']} • ' : ''}1 ${p['unit'] ?? 'box'} = ${p['pack_size'] ?? 1} ${p['secondary_unit'] ?? 'Nos'} • Order: #${p['sort_order'] ?? i + 1}',
                           style: TextStyle(fontSize: 12, color: context.textSecondary),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         trailing: IconButton(
                           icon: const Icon(Icons.edit_outlined, size: 20),
