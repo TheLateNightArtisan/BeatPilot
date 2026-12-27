@@ -968,17 +968,28 @@ class MockDemoData {
 
   static Map<String, dynamic> createProduct({
     required String name,
+    String? categoryId,
+    String? sku,
+    String? shortName,
     String unit = 'box',
     int packSize = 1,
     String secondaryUnit = 'Nos',
     int sortOrder = 0,
   }) {
     ensureInitialized();
+    final cat = (categoryId != null && categoryId.isNotEmpty)
+        ? _demoCategories.where((c) => c['id'] == categoryId).firstOrNull
+        : null;
     final record = {
       'id': _nextId('demo-prod'),
       'tenant_id': tenantId,
+      if (categoryId != null && categoryId.isNotEmpty) 'category_id': categoryId,
+      if (cat != null) 'category': {'id': cat['id'], 'name': cat['name'], 'code': cat['code'], 'color_hex': cat['color_hex']},
+      if (sku != null && sku.isNotEmpty) 'sku': sku.toUpperCase(),
       'name': name,
-      'short_name': name.length > 10 ? name.substring(0, 10) : name,
+      'short_name': (shortName != null && shortName.trim().isNotEmpty)
+          ? shortName.trim()
+          : (name.length > 10 ? name.substring(0, 10) : name),
       'unit': unit,
       'pack_size': packSize,
       'secondary_unit': secondaryUnit,
@@ -993,6 +1004,10 @@ class MockDemoData {
   static Map<String, dynamic> updateProduct({
     required String id,
     required String name,
+    String? categoryId,
+    bool updateCategory = false,
+    String? sku,
+    String? shortName,
     String? unit,
     int? packSize,
     String? secondaryUnit,
@@ -1002,9 +1017,16 @@ class MockDemoData {
     ensureInitialized();
     final idx = _products.indexWhere((p) => p['id'] == id);
     if (idx != -1) {
+      final cat = (updateCategory && categoryId != null && categoryId.isNotEmpty)
+          ? _demoCategories.where((c) => c['id'] == categoryId).firstOrNull
+          : null;
       _products[idx] = {
         ..._products[idx],
         'name': name,
+        if (updateCategory) 'category_id': (categoryId != null && categoryId.isNotEmpty) ? categoryId : null,
+        if (updateCategory) 'category': cat == null ? null : {'id': cat['id'], 'name': cat['name'], 'code': cat['code'], 'color_hex': cat['color_hex']},
+        if (sku != null) 'sku': sku.trim().isEmpty ? null : sku.trim().toUpperCase(),
+        if (shortName != null) 'short_name': shortName.trim().isEmpty ? null : shortName.trim(),
         if (unit != null) 'unit': unit,
         if (packSize != null) 'pack_size': packSize,
         if (secondaryUnit != null) 'secondary_unit': secondaryUnit,
